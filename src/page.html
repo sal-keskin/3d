@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motion Lab</title>
+<meta name="claude:search" content="A 3D viewer for printable moving toys: a spring-suspension buggy driven by a rubber band, and a carousel of mini cars. Turn the model, play its motion, pull it apart, change sizes, see volume and weight, and save STL or 3MF files for a 3D printer. Coral and yellow models on a turquoise stage.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>/*CSS*/</style>
+</head>
+<body>
+<main>
+  <section class="stage" aria-label="3D view">
+    <canvas id="stage" aria-label="3D model. Drag to turn, scroll or pinch to zoom, tap a part to select it."></canvas>
+    <header>
+      <div id="models" class="seg" role="radiogroup" aria-label="Object"></div>
+      <div id="views" class="seg" role="radiogroup" aria-label="View">
+        <label><input type="radio" name="view" id="v-assembled" value="assembled" checked><span>Assembled</span></label>
+        <label><input type="radio" name="view" id="v-exploded" value="exploded"><span>Exploded</span></label>
+        <label><input type="radio" name="view" id="v-bed" value="bed"><span>Print bed</span></label>
+      </div>
+    </header>
+    <p id="busy" role="status">Building the parts…</p>
+    <p id="error" role="alert" hidden></p>
+    <div id="transport">
+      <button id="play" type="button">Pause</button>
+      <label for="time" id="phase">Ready</label>
+      <input type="range" id="time" min="0" max="14" step="0.01" value="0" aria-label="Motion position">
+      <button id="home" type="button" class="quiet">Reset view</button>
+    </div>
+  </section>
+  <aside>
+    <section>
+      <h1 id="title">Spring buggy</h1>
+      <p id="tagline">Pull it back to wind the rubber band, then let go.</p>
+      <dl id="facts"></dl>
+    </section>
+    <section class="weight">
+      <h2>Weight</h2>
+      <p class="big"><span id="total">–</span> g <small>ready to run</small></p>
+      <dl id="sums"></dl>
+      <div class="field"><label for="material">Plastic</label><select id="material"><option value="PLA">PLA</option><option value="PETG">PETG</option><option value="TPU">TPU (soft)</option></select></div>
+      <div class="field"><label for="infill">Infill</label><output id="o-infill" for="infill"></output><input type="range" id="infill" min="0" max="100" step="5" value="15"></div>
+      <div class="field"><label for="walls">Wall lines</label><output id="o-walls" for="walls"></output><input type="range" id="walls" min="1" max="6" step="1" value="3"></div>
+    </section>
+    <section>
+      <h2>Print it</h2>
+      <div class="buttons"><button id="save3mf" type="button">Print file (3MF)</button><button id="savestl" type="button" class="quiet">All parts (STL)</button></div>
+      <p id="plates"></p><p id="note" role="status"></p>
+      <table><thead><tr><th scope="col">Part</th><th scope="col">cm³ each</th><th scope="col">g each</th><th scope="col"><span class="sr">File</span></th></tr></thead><tbody id="parts"></tbody></table>
+    </section>
+    <section>
+      <h2>Sizes</h2>
+      <div id="params"></div>
+      <button id="reset" type="button" class="quiet">Reset sizes</button>
+    </section>
+    <section>
+      <h2>Parts to buy</h2>
+      <p>Tap the Turkish words to copy them into a shop's search box.</p>
+      <ul id="shop"></ul>
+    </section>
+    <section>
+      <h2>Put it together</h2>
+      <ol id="steps"></ol>
+    </section>
+  </aside>
+</main>
+<i id="probe" hidden></i>
+<script type="module">/*JS*/</script>
+</body>
+</html>

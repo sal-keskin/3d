@@ -1,0 +1,13 @@
+{
+  "name": "motion-lab",
+  "private": true,
+  "type": "module",
+  "description": "3D-printable moving objects with a motion viewer, STL/3MF export and a mass calculator",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/check.mjs",
+    "stl": "node test/export-stl.mjs"
+  },
+  "dependencies": { "fflate": "0.8.2", "manifold-3d": "4.0.0", "three": "0.188.0" },
+  "devDependencies": { "esbuild": "0.25.0" }
+}
