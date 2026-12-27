@@ -28,7 +28,7 @@ function clean(m, old = {}) {                                    // keep saved v
   }
   return v;
 }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ params: state.params, print: state.print, dyes: state.colors })); } catch { /* private window */ } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ params: state.params, print: state.print, dyes: state.colors, recent })); } catch { /* private window */ } };
 const def = () => MODELS.find(m => m.id === state.id);
 
 let model = null, plates = [], order = null, time = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, picked = null;
@@ -103,13 +103,28 @@ $('params').addEventListener('input', e => {
 });
 $('reset').addEventListener('click', () => { state.params[state.id] = defaults(def()); state.colors[state.id] = def().colors.map(c => c[1]); save(); drawParams(); rebuild(true); });
 
-$('models').innerHTML = MODELS.map(m => `<label><input type="radio" name="model" id="m-${m.id}" value="${m.id}"${m.id === state.id ? ' checked' : ''}><span>${esc(m.tab || m.title)}</span></label>`).join('');
+// Objects of one family share a tab, and a second row picks one of them
+const FAMILIES = { clock: 'Clocks' }, tabs = MODELS.filter((m, i) => !m.family || MODELS.findIndex(q => q.family === m.family) === i);
+const chip = (name, id, value, text, on) => `<label><input type="radio" name="${name}" id="${id}" value="${value}"${on ? ' checked' : ''}><span>${esc(text)}</span></label>`;
+const recent = { ...saved.recent };                                    // the last one opened in every family
+$('models').innerHTML = tabs.map(m => chip('model', `m-${m.family || m.id}`, m.family || m.id, FAMILIES[m.family] || m.tab || m.title, false)).join('');
+function drawTabs() {
+  const d = def(), kin = d.family ? MODELS.filter(m => m.family === d.family) : [], row = $('styles');
+  $(`m-${d.family || d.id}`).checked = true; row.hidden = !kin.length;
+  if (row.dataset.family !== (d.family || '')) { row.dataset.family = d.family || ''; row.innerHTML = kin.map(m => chip('style', `s-${m.id}`, m.id, m.tab || m.title, false)).join(''); }
+  const show = id => $(id).parentElement.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' });
+  show(`m-${d.family || d.id}`);
+  if (!d.family) return;
+  recent[d.family] = d.id; $(`s-${d.id}`).checked = true; show(`s-${d.id}`);
+}
 function openModel(id) {
   if (id === state.id && model) return;
-  state.id = id; picked = null; scene.highlight(null); $(`m-${id}`).checked = true;
-  drawParams(); rebuild(true);
+  state.id = id; picked = null; scene.highlight(null);
+  drawTabs(); drawParams(); rebuild(true); save();
 }
-$('models').addEventListener('change', e => { openModel(e.target.value); history.replaceState(null, '', `#${e.target.value}`); });
+const go = id => { openModel(id); history.replaceState(null, '', `#${id}`); };
+$('models').addEventListener('change', e => { const kin = MODELS.filter(m => m.family === e.target.value); go(kin.length ? (kin.find(m => m.id === recent[e.target.value]) || kin[0]).id : e.target.value); });
+$('styles').addEventListener('change', e => go(e.target.value));
 addEventListener('hashchange', () => { const id = location.hash.slice(1); if (MODELS.some(m => m.id === id)) openModel(id); });
 $('views').addEventListener('change', e => { state.view = e.target.value; scene.setView(state.view); for (const k of ['play', 'time', 'sound']) $(k).disabled = state.view === 'bed'; });
 
@@ -247,7 +262,7 @@ function loop(now) {
   }
   requestAnimationFrame(loop);
 }
-drawParams(); drawPrint(); drawPlay(); paint(); scene.resize();
+drawTabs(); drawParams(); drawPrint(); drawPlay(); paint(); scene.resize();
 initKit({ wasmBinary }).then(() => rebuild(true)).then(() => { requestAnimationFrame(loop); document.body.dataset.ready = '1'; })
   .catch(e => { console.error(e); $('busy').hidden = true; $('error').hidden = false; $('error').textContent = 'This browser could not start the 3D engine. Try a recent version of Chrome, Firefox or Safari.'; });
 window.motionLab = { state, player, get model() { return model; }, get order() { return order; }, seek: t => { playing = false; drawPlay(); time = t; } };

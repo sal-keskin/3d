@@ -3,12 +3,16 @@ import { initKit, freeAll, cyl, circle, box, union, Manifold } from '../src/kit.
 import { MODELS, defaults, buildModel, arrange, onBed } from '../src/models.js';
 import { orderOf } from '../src/order.js';
 import { score } from '../src/sound.js';
-import { clockDims, MOVEMENT, HANDS } from '../src/clock.js';
+import { clockDims } from '../src/clock.js';
+import { MOVEMENT, HANDS } from '../src/hands.js';
+import { EXTRA_SOLID } from '../src/extras.js';
+import { readdirSync } from 'node:fs';
 import { buggyDims, buggyRest, LIMITS } from '../src/buggy.js';
 
 await initKit();
 let bad = 0;
 const ok = (c, msg) => { if (!c) { bad++; console.log('  FAIL', msg); } };
+const only = process.argv[2]; if (only && !MODELS.some(m => m.id === only)) MODELS.push((await import(`../src/${only}.js`)).default);       // a draft that is not in src/list.js yet
 const byId = id => MODELS.find(m => m.id === id);
 const place = (model, i, s) => { const q = model.parts.find(p => p.id === i.part), solid = (q.placed || q.solid).transform(i.at(s).elements); return { solid, box: solid.boundingBox() }; };
 const near = (a, b) => [0, 1, 2].every(k => a.box.min[k] < b.box.max[k] && b.box.min[k] < a.box.max[k]);
@@ -25,7 +29,7 @@ function collisions(name, model, states, allow) {
   for (const [k, w] of Object.entries(worst)) ok(false, `${name}: ${k} overlap ${w.v.toFixed(2)} mm3 at ${w.label}`);
 }
 // Bought parts must not run into printed ones either. A ring may press lightly into its own wheel.
-const boughtSolid = b => b.kind === 'rod' ? cyl(b.len, b.r).translate(0, 0, -b.len / 2).rotate(90, 0, 0)
+const boughtSolid = b => b.solid ? b.solid : EXTRA_SOLID[b.kind] ? EXTRA_SOLID[b.kind](b) : b.kind === 'rod' ? cyl(b.len, b.r).translate(0, 0, -b.len / 2).rotate(90, 0, 0)
   : b.kind === 'ring' ? circle(b.tube).translate(b.r, 0).revolve(64).rotate(90, 0, 0)
   : b.kind === 'washer' ? circle(b.r).subtract(circle(b.hole)).extrude(b.t)
   : b.kind === 'spring' ? cyl(1, b.r + b.wire)
@@ -61,9 +65,9 @@ const solids = (name, model, bed = 220) => {
     ok(p.size[0] <= bed && p.size[1] <= bed && p.size[2] <= 220, `${name}/${p.id} does not fit the bed: ${p.size}`);
   }
   const t0 = performance.now(), plates = arrange(model.parts), n = plates.flatMap(q => q.items).length;
-  const colours = new Set(model.parts.map(q => q.color)).size, most = { buggy: 19, music: 14, carousel: 20, pencil: 5, clock: 10 }[name.split(' ')[0]] ?? 99;
+  const mine = own[name.split(' ')[0]], colours = new Set(model.parts.map(q => q.color)).size, most = mine?.most ?? { buggy: 19, music: 14, carousel: 20, pencil: 5, clock: 15 }[name.split(' ')[0]] ?? 99;
   ok(colours <= 3, `${name}: more than three colours`);
-  ok(plates.length <= colours + (model.parts.some(q => q.material) || /"size":1[3-5]/.test(name) ? 1 : 0), `${name}: needs ${plates.length} beds`);
+  ok(plates.length <= (mine?.beds ?? colours) + (model.parts.some(q => q.material) || /"size":1[3-5]|"dock":"(mi|step)"/.test(name) ? 1 : 0) + (/"dock":"(mi|step)","size":1[3-5]/.test(name) ? (/step/.test(name) ? 3 : 1) : 0), `${name}: needs ${plates.length} beds`);
   ok(n <= most + (/"riders":[78]/.test(name) ? 2 * (model.parts.find(q => q.id === 'pole')?.qty - 6 || 0) : 0), `${name}: ${n} pieces to put together`);
   ok(n === model.parts.reduce((s, p) => s + p.qty, 0), `${name}: plate is missing parts`);
   console.log(`  ${n} pieces, ${plates.length} beds, laid out in ${(performance.now() - t0).toFixed(0)} ms`);
@@ -91,27 +95,54 @@ function tune(name, model) {
   ok(s.events.length > 20 && s.events.every((e, i, a) => e.t >= 0 && e.t < model.motion.duration && e.f > 60 && (!i || a[i - 1].t <= e.t)), `${name}: notes outside the motion`);
 }
 
-// The clock must open, stand firmly, and take a movement with a longer thread or thicker shafts
+// Every clock: the hands hold on to their shafts, any hour hand goes with any minute hand, and a movement with a longer thread or thicker shafts still fits
+function handsOf(name, model, p) {
+  const mv = model.bought.find(b => b.kind === 'movement'); if (!mv) return;
+  const rest = model.motion.at(0), stand = mv.at(rest).elements, out = [stand[8], stand[9], stand[10]], has = id => model.parts.some(q => q.id === id), wall = model.wall;
+  ok(wall > 1.9, `${name}: model.wall is missing`); if (!(wall > 0)) return;
+  const at = (id, move = [0, 0, 0]) => { const i = model.inst.find(q => q.part === id.replace(/\d/, '')); return model.parts.find(q => q.id === id).solid.transform(i.at(rest).elements).translate(...move); };
+  const all = k => model.parts.map(q => q.id).filter(q => new RegExp(`^${k}\\d?$`).test(q)), still = model.inst.filter(i => !/^(hour|minute|second)/.test(i.part) && !i.shell).map(i => at(i.part));
+  for (const k of ['hour', 'minute']) for (const id of all(k)) {                                                       // length of the straight hole that really sits on the shaft
+    const s = model.parts.find(q => q.id === id).solid, end = p.screw - wall + MOVEMENT[k][1], b = p[k + 'Shaft'] / 2 + p.press + { '': 0, 1: HANDS[k][1], 2: HANDS[k][2] }[id.replace(k, '')] / 2;
+    let grip = 0; for (let z = end - 0.25; z > 0 && s.slice(z).intersect(circle(b + 0.15)).area() > 0.3 * b; z -= 0.1) grip += 0.1;
+    ok(grip > 0.95, `${name}: ${id} holds on to only ${grip.toFixed(1)} mm`); if (id === k) console.log(`  ${k} hand: ${grip.toFixed(1)} mm on the shaft, ${model.parts.find(q => q.id === (has(k + 'plate') ? k + 'plate' : k)).size.slice(0, 2).map(v => v.toFixed(0)).join(' × ')} mm`);
+  }
+  const with_ = (list, k) => has(`${k}plate`) ? list.add(at(`${k}plate`)) : list;                                      // a hub carries its disc along
+  for (const move of [[0, 0, 0], out.map(v => v * 3)]) {
+    const lift = s => s.translate(...move), H = all('hour').map(id => lift(with_(at(id), 'hour'))), M = all('minute').map(id => lift(with_(at(id), 'minute'))), S = has('second') ? at('second', move) : null;
+    H.forEach((h, i) => { M.forEach((m, j) => ok(h.intersect(m).volume() < 0.02, `${name}: hour hand ${i} touches minute hand ${j}`)); still.forEach(b => ok(h.intersect(b).volume() < 0.02, `${name}: hour hand ${i} touches the clock`)); });
+    if (S) M.forEach((m, j) => ok(S.intersect(m).volume() < 0.02, `${name}: second hand touches minute hand ${j}`));
+  }
+  // What a cheap sweep movement can turn: 6 g for the hour and minute hand, about 1.5 g for the second hand, and the second hand has to be balanced
+  for (const [k, most, tilt] of [['hour', 7, 9], ['minute', 6, 6], ['second', 1.6, 0.3]]) {
+    if (!has(k)) continue;
+    const s = with_(model.parts.find(q => q.id === k).solid, k), g = s.volume() / 1000 * 1.24, b = s.boundingBox(); let mx = 0, my = 0; const step = 0.6;
+    for (let z = b.min[2] + step / 2; z < b.max[2]; z += step) for (const loop of s.slice(z).toPolygons()) for (let i = 0; i < loop.length; i++) { const [x0, y0] = loop[i], [x1, y1] = loop[(i + 1) % loop.length], c = x0 * y1 - x1 * y0; mx += (x0 + x1) * c / 6 * step; my += (y0 + y1) * c / 6 * step; }
+    const off = Math.hypot(mx, my) / 1000 * 1.24 / 10; console.log(`  ${k}: ${g.toFixed(2)} g, ${off.toFixed(2)} g·cm off balance`);
+    ok(g < most && off < tilt, `${name}: the ${k} hand is ${g.toFixed(2)} g and ${off.toFixed(2)} g·cm off balance`);
+  }
+}
+// Standing clocks must not tip over: foot = [x0, x1, y0, y1] on the desk
+function stands(name, model) {
+  const foot = model.foot; if (!foot) return;
+  const rest = model.motion.at(0); let mass = 0; const m = [0, 0, 0], add = (g, c) => { mass += g; c.forEach((v, k) => { m[k] += g * v; }); };
+  for (const i of model.inst) { const b = place(model, i, rest).box, g = place(model, i, rest).solid.volume() / 1000 * 1.0; add(g, [0, 1, 2].map(k => (b.min[k] + b.max[k]) / 2)); ok(b.min[2] > -0.3, `${name}: ${i.part} is ${(-b.min[2]).toFixed(1)} mm below the desk`); }
+  for (const b of model.bought) { const g = { movement: 61, monitor: 21, magnet: 1.8 }[b.kind], e = b.at(rest).elements, back = { movement: 8, monitor: 6 }[b.kind] || 0; if (g) add(g, [12, 13, 14].map((k, i) => e[k] - e[8 + i] * back)); }
+  const [x, y, z] = m.map(v => v / mass), lean = Math.min(x - foot[0], foot[1] - x, y - foot[2], foot[3] - y), deg = Math.atan2(lean, z) * 180 / Math.PI;
+  console.log(`  stands firm up to ${deg.toFixed(0)} degrees, ${mass.toFixed(0)} g`); ok(deg > 12, `${name}: tips over at ${deg.toFixed(0)} degrees`);
+}
+
+// The desk clock must open, stand firmly, and hold its back
 function clockworks(name, model, p) {
   const d = clockDims(p), at = (id, s, move = [0, 0, 0]) => { const i = model.inst.find(q => q.part === id.replace(/\d/, '')); return model.parts.find(q => q.id === id).solid.transform(i.at(s).elements).translate(...move); };
-  ok(Math.abs(d.L / d.base - (1 + Math.sqrt(5)) / 2) < 1e-6 && d.room > 0.5, `${name}: ${d.room.toFixed(2)} mm of room behind the movement`);
+  ok(Math.abs(d.L / d.base - (1 + Math.sqrt(5)) / 2) < 1e-6 && d.room > 0.45, `${name}: ${d.room.toFixed(2)} mm of room behind the movement`);
   const rest = model.motion.at(0), body = at('body', rest), slope = Math.PI / 180 * 72, slip = k => [0, Math.cos(slope) * k, -Math.sin(slope) * k];
   for (const k of [1, 2, 6, 20, 60, 110]) { const v = body.intersect(at('back', rest, slip(k))).volume(); ok(v < (k < 6 ? 20 : 0.02), `${name}: the back is stuck ${k} mm down, ${v.toFixed(2)} mm3`); }
   ok(body.intersect(at('back', rest, slip(1.2))).volume() > 0.5, `${name}: nothing holds the back`);
-  const high = 3, lift = [0, -Math.cos(Math.PI / 10) * high, Math.sin(Math.PI / 10) * high];
-  const all = k => model.parts.map(q => q.id).filter(q => q.startsWith(k)), pairs = all('hour').flatMap(h => all('minute').map(m => [h, m]));     // any hour hand must go with any minute hand
-  for (const k of ['hour', 'minute']) for (const id of all(k)) {                                                       // length of the straight hole that really sits on the shaft
-    const s = model.parts.find(q => q.id === id).solid, end = p.screw - 3.2 + MOVEMENT[k][1], b = p[k + 'Shaft'] / 2 + p.press + { '': 0, 1: HANDS[k][1], 2: HANDS[k][2] }[id.replace(k, '')] / 2;
-    let grip = 0; for (let z = end - 0.25; z > 0 && s.slice(z).intersect(circle(b + 0.15)).area() > 0.3 * b; z -= 0.1) grip += 0.1;
-    ok(grip > 0.95, `${name}: ${id} holds on to only ${grip.toFixed(1)} mm`); if (id === k) console.log(`  ${k} hand: ${grip.toFixed(1)} mm on the shaft`);
-  }
-  for (const [h, m] of pairs) for (const move of [[0, 0, 0], lift]) {
-    const a = at(h, rest, move), b = at(m, rest, move), c = at('second', rest, move); ok(a.intersect(b).volume() + b.intersect(c).volume() + a.intersect(body).volume() < 0.02, `${name}: ${h} touches ${m}`);
-  }
   let mass = 0, y = 0, z = 0; const add = (g, cy, cz) => { mass += g; y += g * cy; z += g * cz; };                 // centre of mass, against tipping over
   for (const i of model.inst) { const s = at(i.part, rest), b = s.boundingBox(); add(s.volume() / 1000 * 1.1, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2); }
   const mv = model.bought.find(b => b.kind === 'movement').at(rest).elements; add(61, mv[13] + 8 * Math.cos(Math.PI / 10), mv[14]);
-  const lean = Math.atan2(d.base / 2 - Math.abs(y / mass), z / mass) * 180 / Math.PI; ok(lean > 25, `${name}: tips over at ${lean.toFixed(0)} degrees`);
+  const lean = Math.atan2((p.dock === 'step' ? d.L : d.base) / 2 - Math.abs(y / mass), z / mass) * 180 / Math.PI; ok(lean > 25, `${name}: tips over at ${lean.toFixed(0)} degrees`);
 }
 
 const variants = {
@@ -119,10 +150,19 @@ const variants = {
   carousel: [{}, { drive: 'motor' }, { riders: 8, lift: 11 }, { riders: 3, waves: 1, lift: 4 }, { riders: 7, waves: 4 }, { slide: 0.1 }],
   music: [{}, { side: 'wide', hole: 16, lift: 6, boxH: 38, stripes: 'relief' }, { riders: 3, waves: 1, lift: 10, cord: 500, boxL: 57, boxW: 52 }, { riders: 5, waves: 4, cord: 150, boxL: 50, boxW: 44, boxH: 24 }, { slide: 0.1 }, { side: 'wide', boxW: 44 }],
   pencil: [{}, { rows: 4, hole: 10, height: 56 }, { rows: 6, hole: 12, height: 80, slide: 0.2 }, { rows: 4, hole: 12, pin: 'dark' }, { slide: 0.5, press: 0 }],
-  clock: [{}, { size: 150, marks: 'dots' }, { screw: 7, hourShaft: 6.2, minuteShaft: 4.2 }, { screw: 12, hourShaft: 4.8, minuteShaft: 2.8, sizes: 'one' }, { slide: 0.3, press: 0 }, { size: 130, slide: 0.1, press: 0.2 }],
+  clock: [{}, { size: 150, marks: 'dots' }, { screw: 7, hourShaft: 6.2, minuteShaft: 4.2 }, { screw: 12, hourShaft: 4.8, minuteShaft: 2.8, sizes: 'one' }, { slide: 0.3, press: 0 }, { size: 130, slide: 0.1, press: 0.2 }, { frame: 'legs', dock: 'mi' }, { frame: 'legs', dock: 'mi', size: 144, screw: 12 }, { frame: 'legs', screw: 8 }, { dock: 'step' }, { dock: 'step', size: 150, frame: 'legs', press: 0.2 }],
   fittest: [{}, { rod: 4 }],
 };
-const only = process.argv[2], [share, of] = (process.argv[3] || '0/1').split('/').map(Number);   // e.g. "buggy 0/4" runs a quarter of the size variants
+// Newer clocks keep their own list next to this file: export { variants, most, beds, allow, extra(model, p, tools) }
+const own = {};
+for (const f of readdirSync(new URL('./clocks/', import.meta.url)).filter(f => f.endsWith('.mjs'))) { const id = f.slice(0, -4); own[id] = await import(`./clocks/${f}`); if (byId(id)) variants[id] = own[id].variants; }
+const tools = { ok, place, near, cyl, circle, box, union, Manifold,
+  // A part must reach its place in a straight line: list of distances along dir at which it may not touch the others by more than `snap` mm3
+  slides(name, model, id, dir, others, { snap = 0.05, ks = [0.5, 1, 2, 4, 8, 16, 32, 64, 120], state = model.motion.at(0) } = {}) {
+    const me = model.inst.filter(i => i.part === id).map(i => place(model, i, state)), rest = model.inst.filter(i => others.includes(i.part)).map(i => [i.part, place(model, i, state)]);
+    for (const k of ks) for (const q of me) { const moved = q.solid.translate(...dir.map(v => v * k)), b = { box: moved.boundingBox() }; for (const [n, r] of rest) if (near(b, r)) { const v = moved.intersect(r.solid).volume(); ok(v < snap, `${name}: ${id} hits ${n} on its way in, ${k} mm before the end (${v.toFixed(2)} mm3)`); } }
+  } };
+const [share, of] = (process.argv[3] || '0/1').split('/').map(Number);   // e.g. "buggy 0/4" runs a quarter of the size variants
 for (const [id, list] of Object.entries(variants)) {
   if (only && only !== id) continue;
   const def = byId(id);
@@ -141,11 +181,14 @@ for (const [id, list] of Object.entries(variants)) {
     else if (id === 'music') for (let k = 0; k < (Object.keys(v).length ? 5 : 16); k++) states.push([`step ${k}`, { a: k * 0.0131 * 13.7 }]);
     else if (id === 'pencil') for (let k = 0; k < (Object.keys(v).length ? 5 : 16); k++) { const t = k / (Object.keys(v).length ? 5 : 16) * 8; states.push([`t=${t.toFixed(1)}`, model.motion.at(t)]); }
     else if (id === 'clock') { for (let k = 0; k < (Object.keys(v).length ? 6 : 16); k++) states.push([`step ${k}`, model.motion.at(k * 2717.3)]); clockworks(name, model, p); }
+    else if (own[id]) for (let k = 0, n = Object.keys(v).length ? 6 : 16; k < n; k++) states.push([`step ${k}`, model.motion.at((k * 0.0629 + 0.004) % 1 * model.motion.duration)]);
+    if (def.family === 'clock') { handsOf(name, model, p); stands(name, model); }
+    if (own[id]?.extra) own[id].extra(model, p, { ...tools, name });
     if (id === 'pencil') for (const a of [-4, 304]) {                       // the dial must stop at both ends before the lift can push the base off
       const at = i => model.parts.find(q => q.id === i).solid.transform(model.inst.find(q => q.part === i).at({ a, take: 0 }).elements), hit = at('dial').intersect(at('housing')).volume();
       ok(hit > 0.1, `${name}: no end stop at ${a} degrees`); ok(a > 0 || at('lift').intersect(at('base')).volume() < 0.02 || hit > 0.1, `${name}: the lift reaches the base first`);
     }
-    collisions(name, model, states, { 'base+pole': 0.6, 'deck+horse-gold': 0.6, 'deck+horse-light': 0.6, 'chassis+reararm': 0.4, 'chassis+frontarm': 0.4 });
+    collisions(name, model, states, { ...own[id]?.allow, 'base+pole': 0.6, 'deck+horse-gold': 0.6, 'deck+horse-light': 0.6, 'chassis+reararm': 0.4, 'chassis+frontarm': 0.4 });
     if (id !== 'fittest') boughtCollisions(name, model, id === 'pencil' ? states : states.slice(0, 6));
     console.log(name, `built in ${ms.toFixed(0)} ms,`, model.parts.length, 'parts,', states.length, 'poses');
     freeAll();

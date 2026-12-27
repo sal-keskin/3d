@@ -40,6 +40,8 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), new THREE.ShadowMaterial({ opacity: 0.34 }));
   floor.receiveShadow = true; floor.position.z = -0.6;
   scene.add(floor);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000).rotateX(Math.PI / 2), floor.material);                  // things that hang throw their shadow on a wall behind them
+  wall.receiveShadow = true; scene.add(wall);
 
   const mats = Object.fromEntries(Object.entries(PAINT).map(([k, c]) => [k, new THREE.MeshStandardMaterial({ color: c, roughness: k === 'rubber' ? 0.9 : 0.55 })]));
   const glow = Object.fromEntries(Object.entries(mats).map(([k, m]) => { const g = m.clone(); g.emissive.set('#19b7a6'); g.emissiveIntensity = 0.55; return [k, g]; }));
@@ -59,7 +61,7 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
   const add = (parent, g, m, cast = true) => {
     const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; parent.add(o); return o;
   };
-  const clear = group => { group.traverse(o => o.geometry?.dispose()); group.clear(); };
+  const clear = group => { group.traverse(o => { o.geometry?.dispose(); o.userData.tex?.dispose(); }); group.clear(); };
 
   class Helix extends THREE.Curve {
     constructor(r, turns, len) { super(); Object.assign(this, { r, turns, len }); }
@@ -100,6 +102,22 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
       add(g, new THREE.CylinderGeometry(rim, b.r * 0.93, cone - tip, 24).rotateX(Math.PI / 2).translate(0, 0, body + (cone - tip) / 2), wood);
       add(g, new THREE.CylinderGeometry(0.3, rim, tip, 24).rotateX(Math.PI / 2).translate(0, 0, b.len - tip / 2), lead);
     }
+    if (b.view) add(g, smooth(b.view), new THREE.MeshStandardMaterial({ color: b.hex || '#c3cad1', roughness: b.metal ? 0.35 : 0.7, metalness: b.metal ? 0.6 : 0 }));     // any other bought thing: { kind: 'shape', solid, hex, metal }
+    if (b.kind === 'magnet') add(g, new THREE.CylinderGeometry(b.r, b.r, b.t, 40).rotateX(Math.PI / 2).translate(0, 0, b.t / 2), steel);
+    if (b.kind === 'screw') { add(g, new THREE.CylinderGeometry(b.r, b.r, b.out + 6, 20).rotateX(Math.PI / 2).translate(0, 0, -(b.out + 6) / 2), steel); add(g, new THREE.CylinderGeometry(b.head, b.r, b.t, 32).rotateX(Math.PI / 2).translate(0, 0, b.t / 2), steel); }
+    if (b.kind === 'monitor') {                                           // front at z = 0, top is +y
+      add(g, new RoundedBoxGeometry(b.w, b.w, b.d, 5, 1).translate(0, 0, -b.d / 2), white);
+      const tex = new THREE.CanvasTexture(display()); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      const m = add(g, new THREE.PlaneGeometry(b.window, b.window).translate(0, 0, 0.05), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.25 }), false); m.userData.tex = tex;
+    }
+    if (b.kind === 'frame') {                                             // front of the white frame at z = 0
+      const hole = (w, h) => { const q = new THREE.Path(); q.moveTo(-w / 2, -h / 2); q.lineTo(-w / 2, h / 2); q.lineTo(w / 2, h / 2); q.lineTo(w / 2, -h / 2); q.closePath(); return q; };
+      const ringOf = ([w, h], [iw, ih], z0, z1) => { const q = new THREE.Shape([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(v => new THREE.Vector2(...v))); q.holes.push(hole(iw, ih)); return new THREE.ExtrudeGeometry(q, { depth: z1 - z0, bevelEnabled: false }).translate(0, 0, z0); };
+      const coat = new THREE.MeshStandardMaterial({ color: '#f6f6f3', roughness: 0.6 }), pane = -b.lip - b.pane;
+      add(g, ringOf([b.w, b.h], b.open, -b.lip, 0), coat); add(g, ringOf([b.w, b.h], b.pocket, -b.d, -b.lip), coat); add(g, ringOf(b.pocket, b.open, pane - b.room, pane), coat);
+      add(g, new THREE.BoxGeometry(b.pocket[0], b.pocket[1], b.board).translate(0, 0, pane - b.room - b.board / 2), coat);
+      const glass = add(g, new THREE.PlaneGeometry(...b.open).translate(0, 0, -b.lip), new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.07, roughness: 0.08, metalness: 0, depthWrite: false }), false); glass.receiveShadow = false;
+    }
     if (b.kind === 'n20') {
       add(g, new THREE.BoxGeometry(12, 10, 9).translate(0, 0, -4.5), new THREE.MeshStandardMaterial({ color: '#d8b36a', roughness: 0.35, metalness: 0.6 }));
       add(g, new THREE.BoxGeometry(12, 10, 15).translate(0, 0, -16.5), steel);
@@ -113,6 +131,22 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
       g.userData.band = { legs, nose, wrap };
     }
     return g;
+  }
+
+  // What the monitor shows when a room feels right
+  function display() {
+    const c = document.createElement('canvas'), S = 512; c.width = c.height = S; const x = c.getContext('2d'), k = S / 28.2;
+    x.fillStyle = '#c3c7c2'; x.fillRect(0, 0, S, S); x.fillStyle = '#1e2120';
+    const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
+    const digit = (n, X, Y, w, h, t) => { const bar = { a: [0, 0, w, t], g: [0, h / 2 - t / 2, w, t], d: [0, h - t, w, t], f: [0, 0, t, h / 2], b: [w - t, 0, t, h / 2], e: [0, h / 2, t, h / 2], c: [w - t, h / 2, t, h / 2] }; for (const s of SEG[n]) { const [a, b, u, v] = bar[s]; x.fillRect((X + a) * k + 1.5, (Y + b) * k + 1.5, u * k - 3, v * k - 3); } };
+    digit(2, 3, 4.2, 5.4, 10.6, 1.35); digit(5, 9.9, 4.2, 5.4, 10.6, 1.35); x.fillRect(16.2 * k, 13.4 * k, 1.4 * k, 1.4 * k); digit(8, 18.5, 7.4, 3.8, 7.4, 1);
+    x.font = `700 ${3.4 * k}px sans-serif`; x.fillText('°C', 21.5 * k, 6.3 * k);
+    digit(3, 16.2, 17.6, 3, 5.9, 0.85); digit(6, 20.1, 17.6, 3, 5.9, 0.85); x.font = `700 ${2.6 * k}px sans-serif`; x.fillText('%', 23.7 * k, 23.4 * k);
+    x.lineWidth = 0.62 * k; x.strokeStyle = '#1e2120'; x.lineCap = 'round'; x.lineJoin = 'round';                     // the (^_^) face
+    const path = (...q) => { x.beginPath(); q.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a * k, b * k)); x.stroke(); };
+    path([5.2, 20.6], [6.1, 19.5], [7, 20.6]); path([9.6, 20.6], [10.5, 19.5], [11.4, 20.6]); path([7.4, 22.3], [9.2, 22.3]);
+    x.beginPath(); x.arc(8.6 * k, 20.7 * k, 5 * k, Math.PI * 0.8, Math.PI * 1.2); x.stroke(); x.beginPath(); x.arc(8 * k, 20.7 * k, 5 * k, -Math.PI * 0.2, Math.PI * 0.2); x.stroke();
+    return c;
   }
 
   function placeBand(g, st, off) {
@@ -239,6 +273,7 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
     view = v; explodeTo = v === 'exploded' ? 1 : 0;
     if (instant) explode = explodeTo;
     undress();
+    const hung = model?.look?.wall !== undefined && v !== 'bed'; floor.visible = !hung; wall.visible = hung && v === 'assembled'; if (hung) wall.position.y = model.look.wall;
     root.visible = v !== 'bed'; bedGroup.visible = v === 'bed'; road.visible = v !== 'bed' && modelId === 'buggy';
     frame(instant);
   }

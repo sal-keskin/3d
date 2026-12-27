@@ -7,6 +7,7 @@ import { plasticVolume, grams } from '../src/mass.js';
 
 await initKit();
 const [, , out = 'stl', list, only] = process.argv, table = [];
+if (only && !MODELS.some(m => m.id === only)) MODELS.push((await import(`../src/${only}.js`)).default);       // a draft that is not in src/list.js yet
 for (const def of MODELS.filter(m => !only || m.id === only)) {
   const model = await buildModel(def, defaults(def)), dir = `${out}/${def.id}`;
   rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });

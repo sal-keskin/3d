@@ -5,6 +5,7 @@ import { MODELS, defaults, buildModel, onBed } from '../src/models.js';
 await initKit();
 const [, , only, extra] = process.argv, H = 0.2;
 let bad = 0;
+if (only && !MODELS.some(m => m.id === only)) MODELS.push((await import(`../src/${only}.js`)).default);       // a draft that is not in src/list.js yet
 for (const def of MODELS) {
   if (only && only !== def.id) continue;
   const model = await buildModel(def, { ...defaults(def), ...JSON.parse(extra || '{}') }, { keep: true });

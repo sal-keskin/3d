@@ -38,7 +38,7 @@ export const TURKISH = {
   },
   clock: {
     title: 'Masa saati',
-    parts: { body: 'Gövde', marks: 'Çizgili kadran plakası', back: 'Sürgülü arka kapak', hour: ['Akrep', FINE], minute: ['Yelkovan', FINE], hour1: ['Yedek akrep, dar delikli', FINE], hour2: ['Yedek akrep, geniş delikli', FINE], minute1: ['Yedek yelkovan, dar delikli', FINE], minute2: ['Yedek yelkovan, geniş delikli', FINE], second: ['Saniye ibresi', FINE] },
+    parts: { body: 'Gövde', marks: 'Çizgili kadran plakası', back: 'Sürgülü arka kapak', holder: 'Saat mekanizması için taşıyıcı çerçeve', dock: 'Saat ve termometre standı', side: 'Taşıyıcı çerçeve, yan', top: 'Taşıyıcı çerçeve, üst raf', low: 'Taşıyıcı çerçeve, termometre yuvalı alt raf', hour: ['Akrep', FINE], minute: ['Yelkovan', FINE], hour1: ['Yedek akrep, dar delikli', FINE], hour2: ['Yedek akrep, geniş delikli', FINE], minute1: ['Yedek yelkovan, dar delikli', FINE], minute2: ['Yedek yelkovan, geniş delikli', FINE], second: ['Saniye ibresi', FINE] },
     notes: ['Gövde, kadran yüzü tablaya bakacak şekilde basılıyor. Saatte en çok o yüz görünecek, bu yüzden temiz ve pürüzlü (textured) PEI tabla kullanın.', 'Stokta varsa mat PLA kullanın. İpek ve parlak filament istemiyorum.', 'Akrep, yelkovan ve yedeklerini aynı anda basın, küçük parçalar arada soğusun.'],
     checks: () => ['Kadran plakasındaki 60 işaret, elle bastırınca gövdenin yarıklarına oturmalı.', 'Arka kapak, gövdenin yan kanallarında elle kaymalı.', 'Akrep ve yelkovanların delik ölçüleri bilerek farklı. Delmeyin, genişletmeyin.', 'Yarıkların içinde iplik veya çapak kalmasın.'],
   },
@@ -53,7 +53,8 @@ export const tr = n => String(+n).replace('.', ',');                    // decim
 export const plain = s => s.toLocaleLowerCase('tr').replace(/[çğıöşüâ]/g, c => 'cgiosua'['çğıöşüâ'.indexOf(c)]).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');   // safe in any file name
 
 // Everyday filament colour names, matched by how close the colours look
-const COLOURS = { siyah: '#1a1a1c', antrasit: '#3a3d42', gri: '#8b8f94', 'açık gri': '#c9ccce', beyaz: '#fdfdfb', krem: '#f3e8d0', bej: '#d9c3a0', altın: '#d3a044', bronz: '#94683a', 'gümüş gri': '#b4b9bf', 'gül kurusu': '#c98a94', petrol: '#1f4e5f', 'su yeşili': '#8fb8a8', haki: '#6f6b45', kırmızı: '#d02a1e', 'koyu kırmızı': '#a92a40', bordo: '#6d1526', pembe: '#f39abb', fuşya: '#d6277f', turuncu: '#f07a1a', sarı: '#f7cc1b', 'fıstık yeşili': '#9ccc3c', yeşil: '#2b9a4a', 'koyu yeşil': '#17492c', turkuaz: '#1fb5b0', 'açık mavi': '#8cc6ec', mavi: '#2463c8', lacivert: '#1b2858', mor: '#6b3aa0', lila: '#bda4de', kahverengi: '#68402a' };
+const COLOURS = { siyah: '#1a1a1c', antrasit: '#3a3d42', gri: '#8b8f94', 'açık gri': '#c9ccce', beyaz: '#fdfdfb', krem: '#f3e8d0', bej: '#d9c3a0', altın: '#d3a044', bronz: '#94683a', 'gümüş gri': '#b4b9bf', 'gül kurusu': '#c98a94', petrol: '#1f4e5f', 'su yeşili': '#8fb8a8', haki: '#6f6b45', kırmızı: '#d02a1e', 'koyu kırmızı': '#a92a40', bordo: '#6d1526', pembe: '#f39abb', fuşya: '#d6277f', turuncu: '#f07a1a', sarı: '#f7cc1b', 'fıstık yeşili': '#9ccc3c', yeşil: '#2b9a4a', 'koyu yeşil': '#17492c', turkuaz: '#1fb5b0', 'açık mavi': '#8cc6ec', mavi: '#2463c8', lacivert: '#1b2858', mor: '#6b3aa0', lila: '#bda4de', kahverengi: '#68402a', mercan: '#ee7460', hardal: '#dca31f' };
+const SHADES = [...Object.entries(COLOURS), ['turuncu', '#ee5a1e'], ['turuncu', '#e2703a'], ['açık mavi', '#a9c6d6'], ['petrol', '#2a8480'], ['yeşil', '#3f9b7d'], ['sarı', '#f4b71e'], ['koyu kahverengi', '#3b2a25']];
 const lab = hex => {
   const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92; });
   const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116, x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089);
@@ -61,6 +62,6 @@ const lab = hex => {
 };
 export function colourName(hex) {
   const c = lab(hex); let best = null, d = Infinity;
-  for (const [name, h] of Object.entries(COLOURS)) { const e = Math.hypot(...lab(h).map((v, i) => v - c[i])); if (e < d) [best, d] = [name, e]; }
+  for (const [name, h] of SHADES) { const e = Math.hypot(...lab(h).map((v, i) => v - c[i])); if (e < d) [best, d] = [name, e]; }
   return best;
 }

@@ -13,7 +13,10 @@
   <section class="stage" aria-label="3D view">
     <canvas id="stage" aria-label="3D model. Drag to turn, scroll or pinch to zoom, tap a part to select it."></canvas>
     <header>
-      <div id="models" class="seg" role="radiogroup" aria-label="Object"></div>
+      <div class="choose">
+        <div id="models" class="seg slim" role="radiogroup" aria-label="Object"></div>
+        <div id="styles" class="seg slim" role="radiogroup" aria-label="Clock" hidden></div>
+      </div>
       <div id="views" class="seg" role="radiogroup" aria-label="View">
         <label><input type="radio" name="view" id="v-assembled" value="assembled" checked><span>Assembled</span></label>
         <label><input type="radio" name="view" id="v-exploded" value="exploded"><span>Exploded</span></label>

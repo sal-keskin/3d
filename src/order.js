@@ -7,7 +7,7 @@ import { TURKISH, tr, plain, colourName } from './turkish.js';
 const cap = s => s[0].toLocaleUpperCase('tr') + s.slice(1);
 
 export function orderOf(def, model, params, colors, print) {
-  const words = TURKISH[def.id], groups = [];
+  const words = def.words || TURKISH[def.id], groups = [];
   const heavy = g => g < 10 ? tr(g.toFixed(1)) : tr(Math.round(g));
   let no = 0, total = 0;
   for (const key of [...new Set(model.parts.map(p => `${p.color}/${p.material || ''}`))].sort()) {
@@ -100,7 +100,8 @@ export function drawForm(order, { whole, part }) {
   const head = first => { say(first ? 'Parça listesi' : 'Parça listesi, devamı', M, y + 34, 44, 700); y += 86; };
   let named = false;                                                                  // column titles once a page
   const names = () => { if (named) return; named = true; y += 30; for (const [t, x, a] of [['No', col.no], ['Parça ve dosya adı', col.name], ['Adet', col.qty, 'right'], ['Ölçü ve ağırlık (tanesi)', col.size], ['Ayar', col.extra]]) say(t, x, y, 24, 400, SOFT, a); y += 18; };
-  page(); head(true);
+  if (pages.length > 1 && y < H * 0.4) y += 24; else page();                           // a second page that has only begun takes the list as well
+  head(true);
   order.groups.forEach((g, k) => {
     if (y + 150 + ROW > H - M) { page(); head(false); named = false; } else if (k) y += 34;
     box(M, y, W - 2 * M, 70, 16, PALE); swatch(M + 40, y + 35, 20, g.hex); say(`${cap(g.colour)} ${g.material}`, M + 78, y + 47, 34, 700); say(`Klasör: ${g.folder}`, W - M - 28, y + 46, 27, 400, SOFT, 'right'); y += 82; names();
@@ -109,7 +110,7 @@ export function drawForm(order, { whole, part }) {
       rule(y);
       say(String(r.no), col.no, y + 92, 36, 700); c.drawImage(part(r.part, g.hex, 232, ROW - 16), col.pic, y + 8, 232, ROW - 16);
       const keep = y, nm = wrap(r.name, 440, 33, 700).slice(0, 2); y += nm.length > 1 ? 48 : 68; for (const l of nm) { say(l, col.name, y, 33, 700); y += 40; }
-      say(r.file, col.name, y + 4, 22, 400, SOFT); y = keep;
+      c.font = face(22); say(r.file, col.name, y + 4, Math.min(22, 22 * 440 / c.measureText(r.file).width), 400, SOFT); y = keep;
       say(String(r.qty), col.qty, y + 96, 54, 700, INK, 'right'); say(`${r.size} mm`, col.size, y + 68, 25, 500); say(`${r.grams} g`, col.size, y + 106, 25, 400, SOFT);
       const strong = r.layer < 0.2 || r.walls > order.groups.flatMap(q => q.rows).reduce((m, q) => Math.min(m, q.walls), 9);
       say(`Katman ${r.layer.toFixed(2).replace('.', ',')} mm`, col.extra, y + 50, 25, r.layer < 0.2 ? 700 : 400); say(`${r.walls} duvar`, col.extra, y + 86, 25, strong && r.layer === 0.2 ? 700 : 400); say(r.brim ? 'Brim 5 mm' : 'Brim yok', col.extra, y + 122, 25, r.brim ? 700 : 400);

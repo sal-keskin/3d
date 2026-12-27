@@ -1,20 +1,8 @@
 import { freeAll, toMesh } from './kit.js';
 import { layerStats } from './mass.js';
-import { buggy, buildBuggy } from './buggy.js';
-import { carousel, buildCarousel } from './carousel.js';
-import { music, buildMusic } from './music.js';
-import { pencil, buildPencil } from './pencil.js';
-import { clock, buildClock } from './clock.js';
-import { fittest, buildFittest } from './fittest.js';
+import { MODELS } from './list.js';
 
-export const MODELS = [
-  { ...buggy, build: buildBuggy },
-  { ...carousel, build: buildCarousel },
-  { ...music, build: buildMusic },
-  { ...pencil, build: buildPencil },
-  { ...clock, build: buildClock },
-  { ...fittest, build: buildFittest },
-];
+export { MODELS };
 export const defaults = m => Object.fromEntries(m.params.map(p => [p.key, p.value]));
 
 // Put a part on the print bed: its print orientation, lowest point at z = 0, corner at the origin
@@ -37,6 +25,7 @@ export async function buildModel(def, params, { walls = 3, keep = false, pause }
     part.stats = layerStats(bed, walls);
     if (!keep) { delete part.solid; delete part.placed; }
   }
+  for (const b of model.bought) if (b.solid) { b.view = toMesh(b.solid); if (!keep) delete b.solid; }
   if (!keep) freeAll();
   return model;
 }
