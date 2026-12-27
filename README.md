@@ -10,7 +10,7 @@
 | **Car carousel** (117 × 101 × 109 mm, 144 g of plastic) | Turn the steering wheel: six mini cars circle and bob on a wavy track. 20 printed pieces, no glue. | Nothing, or one N20 motor |
 | **Music carousel** (101 × 101 × 158 mm, 200 g of plastic) | Turn the top by hand and let go: a pull-string music box plays, winds its string back in and turns six galloping horses. No battery. 14 printed pieces, no glue. | One battery-free pull-string music box, 55 × 50 × 32 mm (`ipli müzik kutusu pilsiz`) |
 | **Pencil holder** (150 × 82 × 73 mm, 214 g of plastic) | A desk radio for pencils, after Dieter Rams. 25 holes hold pens up to 10.5 mm thick, and the dial lifts them all by 29 mm so you can reach the short ones. 5 printed pieces, no glue, no screws. | 4 self-adhesive rubber feet, 8 mm |
-| **Desk clock** (120 × 115 × 76 mm, 126 g of plastic) | Square front, round dial, triangle from the side. Runs without a tick and has no alarm: the only control is the wheel that sets the time. 6 printed pieces and one nut, plus two spare hands. | One silent sweep clock movement with a 16 mm shaft (`akar sessiz saat mekanizması 16 mm`), 1 AA battery, 4 self-adhesive rubber feet, a drop of super glue |
+| **Desk clock** (120 × 115 × 76 mm, 128 g of plastic) | Square front, round dial, triangle from the side. Runs without a tick and has no alarm: the only control is the wheel that sets the time. 6 printed pieces and one nut, plus four spare hands. | One silent sweep clock movement with a 16 mm shaft (`askısız 16 mm akar sessiz saat mekanizması`), 1 AA battery, 4 self-adhesive rubber feet, a drop of super glue |
 | **Fit test** | A small bar with seven holes. Tells you which gaps your printer needs. | Your rod |
 
 **Three colors, three beds.** Each object uses three filaments and prints on three 220 × 220 mm beds, one color per bed, so there is
@@ -148,17 +148,21 @@ It borrows ideas, not the product: there is no Braun name or logo.
 
 ### Buy the movement first
 
-Search for `akar sessiz saat mekanizması 16 mm`. "Akar" means the second hand glides instead of jumping once a second, and that is what makes it silent. A
+The clock is drawn for the EXİZ TİCARET movement on Trendyol (`Askısız 16 mm Akar Sessiz Duvar Saati Mekanizması`). "Akar" means the second hand glides instead of jumping once a second, and that is what makes it silent. A
 real wind-up movement always ticks, so this clock runs on one AA battery and you only turn the wheel to set the time.
 
 | Measure on your movement | Drawn for | What to do if yours is different |
 |---|---|---|
-| Case | 56 × 56 × 16 mm | This is the usual size. Up to 17 mm deep fits. For a deeper one make the front larger: 124 mm gives 1.4 mm more room |
-| Threaded part of the shaft | 8 mm | 8 to 10 mm: leave it, the hands just sit a little higher. 6.5 to 7.5 mm: set "Thread length". The front needs 5.7 mm for wall and nut, so the versions with a 10 mm shaft are probably too short |
-| Hour shaft, minute shaft | 5.1 and 3.2 mm | Spare hands with 0.4 mm more room are printed too (one small dot below). For other sizes set "Hour shaft" and "Minute shaft" |
+| Case | 56 × 56 × 16 mm, raised ring around the shaft up to 16 mm wide | This is the usual size. Up to 17 mm deep fits. For a deeper one make the front larger: 124 mm gives 1.4 mm more room |
+| Threaded part of the shaft | 9 mm | 9 to 10 mm: leave it. 7 to 8.5 mm: set "Thread length". The front needs 6.2 mm for wall, washer and nut, so the versions with a 10 mm shaft are probably too short |
+| Hour shaft, minute shaft | 5.5 and 3.5 mm | Each hand is printed three times: no dot for this size, one dot below for a thinner shaft (5.1 and 3.2 mm), two dots for a thicker one (5.9 and 3.8 mm) |
 | Second hand | A 1 mm pin | A printed hole that small is not reliable. Cut the arms off the metal hand that comes with the movement and glue its middle into the yellow cone |
 
-The sizes come from the [drawing of a movement of the same type](https://static.rapidonline.com/pdf/85-1430.pdf), not from the Turkish seller.
+Case, thread and shaft length come from the Turkish seller's pictures. The seller does not give the thickness of the two shafts. A shop that sells the same kind of
+movement names [hand holes of 5.5 and 3.5 mm](https://clockshop.com.au/press-fit-sweep-clock-movement-16mm-shaft), and a
+[drawing of a similar one](https://static.rapidonline.com/pdf/85-1430.pdf) says 5.1 and 3.2 mm. That is why there are three sizes.
+
+The metal hands in the box do not fit this dial. The minute hand is 65 mm long and the front ends 60 mm from the center.
 
 The body prints on its face, so the visible side copies the surface of the print bed. The order form asks for a clean, textured bed and matte PLA. Fronts from
 124 mm up need a fourth bed, because the back and the dial plate no longer fit on one.
@@ -176,7 +180,7 @@ The body prints on its face, so the visible side copies the surface of the print
 `npm test` builds each object in many sizes and checks that every part is one closed solid, fits the bed, does not
 collide with other parts through its full motion, never starts printing in mid-air, and that each object needs at most three
 beds and three colors (soft TPU tires and clocks from 124 mm up need one more bed). For the clock it also checks that the back slides out, that the hands clear each
-other (also the spare pair) and that it does not tip over. It also checks that the order form lists every part and copy. `test/slice.mjs` slices each STL
+other in every mix of sizes, that they hold on to at least 1 mm of the shaft, and that it does not tip over. It also checks that the order form lists every part and copy. `test/slice.mjs` slices each STL
 with PrusaSlicer. The weight calculator came out within about 3% of the slicer
 in total for each object. Single parts are mostly within 10%.
 

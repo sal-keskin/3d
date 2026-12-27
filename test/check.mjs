@@ -3,7 +3,7 @@ import { initKit, freeAll, cyl, circle, box, union, Manifold } from '../src/kit.
 import { MODELS, defaults, buildModel, arrange, onBed } from '../src/models.js';
 import { orderOf } from '../src/order.js';
 import { score } from '../src/sound.js';
-import { clockDims } from '../src/clock.js';
+import { clockDims, MOVEMENT, HANDS } from '../src/clock.js';
 import { buggyDims, buggyRest, LIMITS } from '../src/buggy.js';
 
 await initKit();
@@ -32,7 +32,7 @@ const boughtSolid = b => b.kind === 'rod' ? cyl(b.len, b.r).translate(0, 0, -b.l
   : b.kind === 'pencil' || b.kind === 'foot' ? cyl(b.len, b.r)
   : b.kind === 'musicbox' ? box(-b.size[0] / 2, b.size[0] / 2, -b.size[1] / 2, b.size[1] / 2, 0, b.size[2])
   : b.kind === 'nut' ? cyl(b.t, b.r).subtract(cyl(b.t, b.hole))
-  : b.kind === 'movement' ? union([box(-b.w / 2, b.w / 2, -b.w / 2, b.w / 2, -b.d, 0), cyl(b.len, b.thread), cyl(b.hour[1], b.hourR).translate(0, 0, b.len), cyl(b.minute[1], b.minuteR).translate(0, 0, b.len)])
+  : b.kind === 'movement' ? union([box(-b.w / 2, b.w / 2, -b.w / 2, b.w / 2, -b.d, 0), cyl(b.len, b.thread), cyl(b.collar[1], b.collar[0]), cyl(b.hour[1], b.hourR).translate(0, 0, b.len), cyl(b.minute[1], b.minuteR).translate(0, 0, b.len)])
   : b.kind === 'cord' ? union(b.path.slice(1).map((q, i) => Manifold.hull([b.path[i], q].map(c => Manifold.sphere(b.r, 12).translate(...c)))))
   : b.kind === 'n20' ? box(-6, 6, -5, 5, -24, 0).add(cyl(10, 1.5)) : null;
 function boughtCollisions(name, model, states) {
@@ -61,7 +61,7 @@ const solids = (name, model, bed = 220) => {
     ok(p.size[0] <= bed && p.size[1] <= bed && p.size[2] <= 220, `${name}/${p.id} does not fit the bed: ${p.size}`);
   }
   const t0 = performance.now(), plates = arrange(model.parts), n = plates.flatMap(q => q.items).length;
-  const colours = new Set(model.parts.map(q => q.color)).size, most = { buggy: 19, music: 14, carousel: 20, pencil: 5, clock: 8 }[name.split(' ')[0]] ?? 99;
+  const colours = new Set(model.parts.map(q => q.color)).size, most = { buggy: 19, music: 14, carousel: 20, pencil: 5, clock: 10 }[name.split(' ')[0]] ?? 99;
   ok(colours <= 3, `${name}: more than three colours`);
   ok(plates.length <= colours + (model.parts.some(q => q.material) || /"size":1[3-5]/.test(name) ? 1 : 0), `${name}: needs ${plates.length} beds`);
   ok(n <= most + (/"riders":[78]/.test(name) ? 2 * (model.parts.find(q => q.id === 'pole')?.qty - 6 || 0) : 0), `${name}: ${n} pieces to put together`);
@@ -93,13 +93,19 @@ function tune(name, model) {
 
 // The clock must open, stand firmly, and take a movement with a longer thread or thicker shafts
 function clockworks(name, model, p) {
-  const d = clockDims(p), at = (id, s, move = [0, 0, 0]) => { const i = model.inst.find(q => q.part === id.replace('2', '')); return model.parts.find(q => q.id === id).solid.transform(i.at(s).elements).translate(...move); };
+  const d = clockDims(p), at = (id, s, move = [0, 0, 0]) => { const i = model.inst.find(q => q.part === id.replace(/\d/, '')); return model.parts.find(q => q.id === id).solid.transform(i.at(s).elements).translate(...move); };
   ok(Math.abs(d.L / d.base - (1 + Math.sqrt(5)) / 2) < 1e-6 && d.room > 0.5, `${name}: ${d.room.toFixed(2)} mm of room behind the movement`);
   const rest = model.motion.at(0), body = at('body', rest), slope = Math.PI / 180 * 72, slip = k => [0, Math.cos(slope) * k, -Math.sin(slope) * k];
   for (const k of [1, 2, 6, 20, 60, 110]) { const v = body.intersect(at('back', rest, slip(k))).volume(); ok(v < (k < 6 ? 20 : 0.02), `${name}: the back is stuck ${k} mm down, ${v.toFixed(2)} mm3`); }
   ok(body.intersect(at('back', rest, slip(1.2))).volume() > 0.5, `${name}: nothing holds the back`);
   const high = 3, lift = [0, -Math.cos(Math.PI / 10) * high, Math.sin(Math.PI / 10) * high];
-  for (const [h, m] of model.parts.some(q => q.id === 'hour2') ? [['hour2', 'minute2'], ['hour', 'minute2'], ['hour2', 'minute']] : []) for (const move of [[0, 0, 0], lift]) {
+  const all = k => model.parts.map(q => q.id).filter(q => q.startsWith(k)), pairs = all('hour').flatMap(h => all('minute').map(m => [h, m]));     // any hour hand must go with any minute hand
+  for (const k of ['hour', 'minute']) for (const id of all(k)) {                                                       // length of the straight hole that really sits on the shaft
+    const s = model.parts.find(q => q.id === id).solid, end = p.screw - 3.2 + MOVEMENT[k][1], b = p[k + 'Shaft'] / 2 + p.press + { '': 0, 1: HANDS[k][1], 2: HANDS[k][2] }[id.replace(k, '')] / 2;
+    let grip = 0; for (let z = end - 0.25; z > 0 && s.slice(z).intersect(circle(b + 0.15)).area() > 0.3 * b; z -= 0.1) grip += 0.1;
+    ok(grip > 0.95, `${name}: ${id} holds on to only ${grip.toFixed(1)} mm`); if (id === k) console.log(`  ${k} hand: ${grip.toFixed(1)} mm on the shaft`);
+  }
+  for (const [h, m] of pairs) for (const move of [[0, 0, 0], lift]) {
     const a = at(h, rest, move), b = at(m, rest, move), c = at('second', rest, move); ok(a.intersect(b).volume() + b.intersect(c).volume() + a.intersect(body).volume() < 0.02, `${name}: ${h} touches ${m}`);
   }
   let mass = 0, y = 0, z = 0; const add = (g, cy, cz) => { mass += g; y += g * cy; z += g * cz; };                 // centre of mass, against tipping over
@@ -113,7 +119,7 @@ const variants = {
   carousel: [{}, { drive: 'motor' }, { riders: 8, lift: 11 }, { riders: 3, waves: 1, lift: 4 }, { riders: 7, waves: 4 }, { slide: 0.1 }],
   music: [{}, { side: 'wide', hole: 16, lift: 6, boxH: 38, stripes: 'relief' }, { riders: 3, waves: 1, lift: 10, cord: 500, boxL: 57, boxW: 52 }, { riders: 5, waves: 4, cord: 150, boxL: 50, boxW: 44, boxH: 24 }, { slide: 0.1 }, { side: 'wide', boxW: 44 }],
   pencil: [{}, { rows: 4, hole: 10, height: 56 }, { rows: 6, hole: 12, height: 80, slide: 0.2 }, { rows: 4, hole: 12, pin: 'dark' }, { slide: 0.5, press: 0 }],
-  clock: [{}, { size: 150, marks: 'dots' }, { thread: 6.5, hour: 5.8, minute: 3.8 }, { thread: 12, hour: 4.8, minute: 2.8, spare: 'one' }, { slide: 0.3, press: 0 }, { size: 130, slide: 0.1, press: 0.2 }],
+  clock: [{}, { size: 150, marks: 'dots' }, { screw: 7, hourShaft: 6.2, minuteShaft: 4.2 }, { screw: 12, hourShaft: 4.8, minuteShaft: 2.8, sizes: 'one' }, { slide: 0.3, press: 0 }, { size: 130, slide: 0.1, press: 0.2 }],
   fittest: [{}, { rod: 4 }],
 };
 const only = process.argv[2], [share, of] = (process.argv[3] || '0/1').split('/').map(Number);   // e.g. "buggy 0/4" runs a quarter of the size variants

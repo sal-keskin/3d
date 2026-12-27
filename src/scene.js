@@ -82,7 +82,7 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
       add(g, new THREE.ExtrudeGeometry(hex, { depth: b.t, bevelEnabled: false, curveSegments: 32 }), brass);
     }
     if (b.kind === 'movement') {                                          // front at z = 0, battery at the top, setting wheel on the back
-      const h = b.w / 2, black = new THREE.MeshStandardMaterial({ color: '#1d1f22', roughness: 0.6 }), grey = new THREE.MeshStandardMaterial({ color: '#d7dadc', roughness: 0.6 });
+      const h = b.w / 2, black = new THREE.MeshStandardMaterial({ color: '#1d1f22', roughness: 0.6 }), grey = new THREE.MeshStandardMaterial({ color: '#d7dadc', roughness: 0.6 }), white = new THREE.MeshStandardMaterial({ color: '#f4f4f1', roughness: 0.5 });
       const slab = (y0, y1, z0, z1, r) => { const s = new THREE.Shape(), x = h; s.moveTo(-x + r, y0); s.lineTo(x - r, y0); s.quadraticCurveTo(x, y0, x, y0 + r); s.lineTo(x, y1 - r); s.quadraticCurveTo(x, y1, x - r, y1); s.lineTo(-x + r, y1); s.quadraticCurveTo(-x, y1, -x, y1 - r); s.lineTo(-x, y0 + r); s.quadraticCurveTo(-x, y0, -x + r, y0); return new THREE.ExtrudeGeometry(s, { depth: z1 - z0, bevelEnabled: false }).translate(0, 0, z0); };
       const shaft = (r, z0, z1, m, sides = 32) => add(g, new THREE.CylinderGeometry(r, r, z1 - z0, sides).rotateX(Math.PI / 2).translate(0, 0, (z0 + z1) / 2), m);
       add(g, slab(-h, h, -b.d * 0.5, 0, 7), black); add(g, slab(-h, h - 17, -b.d, -b.d * 0.5, 4), black);
@@ -90,7 +90,7 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
       cell(7, -24, 14, grey); cell(7.02, 14, 24, brass); cell(2.7, 24, 25.2, steel);
       const wheel = new THREE.Shape(Array.from({ length: 96 }, (_, i) => { const a = i / 48 * Math.PI, r = i % 4 < 2 ? 8.2 : 7.7; return new THREE.Vector2(b.wheel[0] + r * Math.cos(a), b.wheel[1] + r * Math.sin(a)); }));
       add(g, new THREE.ExtrudeGeometry(wheel, { depth: 0.8, bevelEnabled: false }).translate(0, 0, -b.d - 0.8), grey);
-      shaft(b.thread, 0, b.len, brass); shaft(b.hourR, b.len, b.len + b.hour[1], brass); shaft(b.minuteR, b.len, b.len + b.minute[1], brass); shaft(0.5, b.len, b.len + b.minute[1] + 1.2, steel);
+      shaft(b.collar[0], 0, b.collar[1], black); shaft(b.thread, 0, b.len, brass); shaft(b.hourR, b.len, b.len + b.hour[1], white); shaft(b.minuteR, b.len, b.len + b.minute[1], white); shaft(0.5, b.len, b.len + b.minute[1] + 1.2, steel);
     }
     if (b.kind === 'foot') add(g, new THREE.CylinderGeometry(b.r - 0.6, b.r, b.len, 32).rotateX(-Math.PI / 2).translate(0, 0, b.len / 2), rubber);
     if (b.kind === 'pencil') {                                           // six-sided pencil, point up

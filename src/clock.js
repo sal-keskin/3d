@@ -13,10 +13,10 @@ export const clock = {
   params: [
     { key: 'size', label: 'Front', unit: 'mm', min: 120, max: 150, step: 2, value: 120, group: 'Shape' },
     { key: 'marks', label: 'Minutes', options: [['lines', 'Lines'], ['dots', 'Dots']], value: 'lines', group: 'Shape' },
-    { key: 'thread', label: 'Thread length', unit: 'mm', min: 6.5, max: 12, step: 0.5, value: 8, group: 'Your movement' },
-    { key: 'hour', label: 'Hour shaft', unit: 'mm', min: 4.8, max: 5.8, step: 0.1, value: 5.1, group: 'Your movement' },
-    { key: 'minute', label: 'Minute shaft', unit: 'mm', min: 2.8, max: 3.8, step: 0.1, value: 3.2, group: 'Your movement' },
-    { key: 'spare', label: 'Hands', options: [['both', 'Two sizes'], ['one', 'One size']], value: 'both', group: 'Your movement' },
+    { key: 'screw', label: 'Thread length', unit: 'mm', min: 7, max: 12, step: 0.5, value: 9, group: 'Your movement' },
+    { key: 'hourShaft', label: 'Hour shaft', unit: 'mm', min: 4.8, max: 6.2, step: 0.1, value: 5.5, group: 'Your movement' },
+    { key: 'minuteShaft', label: 'Minute shaft', unit: 'mm', min: 2.8, max: 4.2, step: 0.1, value: 3.5, group: 'Your movement' },
+    { key: 'sizes', label: 'Hands', options: [['three', 'Three sizes'], ['one', 'One size']], value: 'three', group: 'Your movement' },
     { key: 'press', label: 'Gap for tight parts', unit: 'mm', min: 0, max: 0.2, step: 0.05, value: 0.05, group: 'Printer fit' },
     { key: 'slide', label: 'Gap for loose parts', unit: 'mm', min: 0.1, max: 0.3, step: 0.05, value: 0.15, group: 'Printer fit' },
   ],
@@ -25,13 +25,16 @@ export const clock = {
 const DEG = Math.PI / 180, LEAN = 18 * DEG, TOP = 36 * DEG, DESK = 72 * DEG, RIDGE = 1.6;                      // golden triangle: 36 degrees at the top, 72 at the desk, long side = base × 1.618
 const FACE = 2, DISC = 1.2, FLOOR = 2.4, SIDE = 3.2, SKIN = 1.6;                                               // front plate, plate with the marks, base, side wall, side wall beside the groove
 const SHADE = 1.4, BACK = 2, LOOSE = 0.35, FEET = 1.2;                                                           // how deep the back sits, its thickness, air in the groove, rubber feet
-// Usual sizes of a 56 mm movement, from the drawing of the TruMotion DM-2016. The shafts are counted from the end of the thread
-export const MOVEMENT = { w: 56, d: 16, thread: 4, nut: 2.5, nutR: 6.6, hour: [0.8, 3.8], minute: [4.5, 7.5], wheel: [19.9, 3.4] };
+// Silent sweep movement with a 16 mm shaft (EXİZ, "askısız 16 mm akar sessiz"). Case, thread and tip are from the seller's pictures, the steps
+// of the tip measured in them; nut and wheel are from the drawing of the TruMotion DM-2016. The shafts are counted from the end of the thread
+export const MOVEMENT = { w: 56, d: 16, thread: 4, collar: [7.5, 1], nut: 2.5, washer: 0.5, nutR: 6.6, hour: [0.4, 3.5], minute: [3.9, 7], wheel: [19.9, 3.4] };
+// Every hand is printed for the shaft itself, for a thinner one (one dot below) and for a thicker one (two dots)
+export const HANDS = { hour: [0, -0.4, 0.4], minute: [0, -0.3, 0.3] };
 
 export function clockDims(p) {
   const S = p.size, u = S / 12, L = S + RIDGE / (2 * Math.sin(LEAN)), base = 2 * L * Math.sin(LEAN);             // u is one twelfth of the front, L the long side of the triangle
   const behind = (y, off) => (L - S / 2 - y) * Math.tan(TOP) - off / Math.cos(TOP);                              // depth at height y of the back, or of a plane `off` inside it
-  return { S, u, L, base, behind, T: p.thread - FACE - DISC, high: L * Math.cos(LEAN) - RIDGE / 2 / Math.tan(LEAN), room: behind(MOVEMENT.w / 2, SHADE + BACK + LOOSE) - FACE - DISC - MOVEMENT.d };
+  return { S, u, L, base, behind, T: p.screw - FACE - DISC, high: L * Math.cos(LEAN) - RIDGE / 2 / Math.tan(LEAN), room: behind(MOVEMENT.w / 2, SHADE + BACK + LOOSE) - FACE - DISC - MOVEMENT.d };
 }
 
 const SWAP = new Matrix4().makeBasis({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, { x: 1, y: 0, z: 0 }).elements;
@@ -60,7 +63,7 @@ export function buildClock(p) {
   const body = solid.subtract(union([hollow, rail, open, marks.offset(p.slide, 'Miter', 2).extrude(FACE + 1).translate(0, 0, -FACE - 0.5), hole, union(feet.map(([x, y]) => cyl(1.8, 4.2).translate(x, y, -1))).transform(desk)]));
 
   // Plate with the marks: sits behind the front, held by the nut of the movement --------------------------------------------------------
-  const plate = circle(R + 0.8).extrude(DISC).add(marks.extrude(FACE + DISC - 0.15)).translate(0, 0, -FACE - DISC).subtract(hole);
+  const plate = circle(R + 0.8).extrude(DISC).add(marks.extrude(FACE + DISC - 0.15)).translate(0, 0, -FACE - DISC).subtract(cyl(DISC + 1, MOVEMENT.collar[0] + 1).translate(0, 0, -FACE - DISC - 1));                 // the raised ring around the shaft disappears in this hole
 
   // Back: slides up two grooves, and its holes are the handle. Drawn flat, outside down, y up the slope from the desk -----------------------
   const m = S / 8.8, r = 0.4 * m, from = (z, t = 0.3) => (t + (SHADE + z) * Math.cos(DESK)) / Math.sin(DESK), to = z => L - (FACE + 0.3 + (SHADE + z) * Math.cos(TOP)) / Math.sin(TOP);
@@ -78,19 +81,21 @@ export function buildClock(p) {
   const funnel = (r0, z0, r1, z1) => poly([[0, z0 - 30], [r0, z0 - 30], [r0, z0], [r1, z1], [r1, z1 + 60], [0, z1 + 60]]);                  // a cylinder that narrows to a bore
   const cone = (r0, z0, r1, z1) => poly([[0, z0], [r0, z0], [r0, z0 + BAR], [r1, z1], [0, z1]]);
   const steep = (r0, z0, r1, top) => z0 + (r0 - r1) * Math.min(0.95, Math.max(0.7, (top - 1.2 - z0) / (r0 - r1)));                      // where the bore starts: at least 1.2 mm of grip, never flatter than 35 degrees
-  const wide = MOVEMENT.nutR + 0.4, up = MOVEMENT.nut + 0.2, hourTop = T + MOVEMENT.hour[1] - 0.2, minuteTop = T + MOVEMENT.minute[1], low1 = 0.8, low2 = low1 + BAR + 0.8, low3 = low2 + BAR + 0.8, top3 = minuteTop + 3;
+  const wide = MOVEMENT.nutR + 0.4, up = MOVEMENT.nut + (p.screw < 8 ? 0 : MOVEMENT.washer) + 0.2, hourTop = T + MOVEMENT.hour[1] - 0.2, minuteTop = T + MOVEMENT.minute[1], low1 = 0.8, low2 = low1 + BAR + 0.8, low3 = low2 + BAR + 0.8, top3 = minuteTop + 3;
   const r2 = wide + WALL + AIR, r3 = r2 + WALL + AIR, rim = r3 + WALL;
-  const hourIn = extra => { const b = bore(p.hour, extra); return funnel(wide, up, b, steep(wide, up, b, hourTop)).add(funnel(MOVEMENT.thread + 0.5, T + 0.2, b, T + 0.2 + MOVEMENT.thread + 0.5 - b).intersect(layer(-30, hourTop))); };
-  const hourOut = extra => grow(hourIn(extra), WALL).intersect(layer(low1, hourTop)), widest = grow(hourOut(0.4), AIR), neck = bore(p.hour, 0.4) + WALL + AIR;
-  const minuteIn = extra => { const b = bore(p.minute, extra), z = hourTop + AIR; return widest.add(rect(0, r2, -30, low2)).add(funnel(neck, z, b, steep(neck, z, b, minuteTop))); };
+  const hours = p.sizes === 'three' ? HANDS.hour : [0], minutes = p.sizes === 'three' ? HANDS.minute : [0], thick = Math.max(...hours);
+  const hourIn = extra => { const b = bore(p.hourShaft, extra); return funnel(wide, up, b, steep(wide, up, b, hourTop)).add(funnel(MOVEMENT.thread + 0.5, T + 0.2, b, T + 0.2 + MOVEMENT.thread + 0.5 - b).intersect(layer(-30, hourTop))); };
+  const hourOut = extra => grow(hourIn(extra), WALL).intersect(layer(low1, hourTop)), widest = grow(hours.map(hourOut).reduce((a, b) => a.add(b)), AIR), neck = bore(p.hourShaft, thick) + WALL + AIR;
+  const minuteIn = extra => { const b = bore(p.minuteShaft, extra), z = hourTop + AIR; return widest.add(rect(0, r2, -30, low2)).add(funnel(neck, z, b, steep(neck, z, b, minuteTop))); };
   const minuteOut = extra => grow(minuteIn(extra), WALL).intersect(layer(low2, minuteTop));
-  const hand = (inside, outside, z0, from0, shape, dot) => outside.revolve(96).add(shape.extrude(BAR).translate(0, 0, z0)).subtract(union([inside.intersect(layer(-5, 40)).revolve(96), ...(dot ? [cyl(0.5, 0.8).translate(0, from0 + 5, z0 - 0.01)] : [])]));
-  const hour = extra => hand(hourIn(extra), hourOut(extra), low1, wide, rect(-2.5, 2.5, wide, 3 * u), extra);
-  const minute = extra => hand(minuteIn(extra), minuteOut(extra), low2, r2, rect(-1.6, 1.6, r2, 4.45 * u), extra);
+  const hand = (inside, outside, z0, from0, shape, dots = 0) => outside.revolve(96).add(shape.extrude(BAR).translate(0, 0, z0)).subtract(union([inside.intersect(layer(-5, 40)).revolve(96), ...[5, 8].slice(0, dots).map(y => cyl(0.5, 0.8).translate(0, from0 + y, z0 - 0.01))]));
+  const dots = extra => extra < 0 ? 1 : extra > 0 ? 2 : 0;
+  const hour = extra => hand(hourIn(extra), hourOut(extra), low1, wide, rect(-2.5, 2.5, wide, 3 * u), dots(extra));
+  const minute = extra => hand(minuteIn(extra), minuteOut(extra), low2, r2, rect(-1.6, 1.6, r2, 4.45 * u), dots(extra));
   // The yellow cone is closed on top. Inside sits the small round middle of the metal second hand that comes with the movement
-  const nose = top3 - 1, free = [[r3, low3 + BAR], ...[...minuteOut(0.4).toPolygons()[0]].filter(q => q[1] > low3 + BAR).map(q => [q[0] + AIR, q[1] + 0.2])];
+  const nose = top3 - 1, free = [[r3, low3 + BAR], ...minutes.flatMap(e => [...minuteOut(e).toPolygons()[0]]).filter(q => q[1] > low3 + BAR).map(q => [q[0] + AIR, q[1] + 0.2])];
   const reach = Math.max(...free.slice(1).map(([r, z]) => (z - low3 - BAR) / (r3 - r)).filter(k => k > 0 && k < 9), (nose - low3 - BAR) / (r3 - CAP + 1));          // steepness that clears the minute hand everywhere
-  const second = hand(poly([[0, low3 - 5], [r3, low3 - 5], [r3, low3 + BAR], [Math.max(CAP - 1, r3 - (nose - low3 - BAR) / reach), nose], [0, nose]]), cone(rim, low3, CAP, top3 - 0.5).add(cone(CAP, top3 - 0.5 - BAR, CAP - 0.6, top3)), low3, r3, rect(-0.7, 0.7, r3, 5 * u).add(rect(-2, 2, -2 * u, -r3)), 0);
+  const second = hand(poly([[0, low3 - 5], [r3, low3 - 5], [r3, low3 + BAR], [Math.max(CAP - 1, r3 - (nose - low3 - BAR) / reach), nose], [0, nose]]), cone(rim, low3, CAP, top3 - 0.5).add(cone(CAP, top3 - 0.5 - BAR, CAP - 0.6, top3)), low3, r3, rect(-0.7, 0.7, r3, 5 * u).add(rect(-2, 2, -2 * u, -r3)));
 
   const over = q => q.rotate(180, 0, 0), same = q => q, parts = [
     { id: 'body', name: 'Body', qty: 1, color: 'a', solid: body, print: over, note: 'Prints on its face' },
@@ -98,7 +103,8 @@ export function buildClock(p) {
     { id: 'back', name: 'Sliding back', qty: 1, color: 'b', solid: panel, print: same, note: 'Prints on its outside' },
     { id: 'hour', name: 'Hour hand', qty: 1, color: 'b', solid: hour(0), print: same, note: 'Use a brim' },
     { id: 'minute', name: 'Minute hand', qty: 1, color: 'b', solid: minute(0), print: same, note: 'Use a brim' },
-    ...(p.spare === 'both' ? [{ id: 'hour2', name: 'Spare hour hand', qty: 1, color: 'b', solid: hour(0.4), print: same, note: 'For a thicker shaft, one dot below. Use a brim' }, { id: 'minute2', name: 'Spare minute hand', qty: 1, color: 'b', solid: minute(0.4), print: same, note: 'For a thicker shaft, one dot below. Use a brim' }] : []),
+    ...hours.slice(1).map((e, i) => ({ id: `hour${i + 1}`, name: `Spare hour hand, ${e < 0 ? 'narrow' : 'wide'} hole`, qty: 1, color: 'b', solid: hour(e), print: same, note: `${e < 0 ? 'One dot' : 'Two dots'} below. Use a brim` })),
+    ...minutes.slice(1).map((e, i) => ({ id: `minute${i + 1}`, name: `Spare minute hand, ${e < 0 ? 'narrow' : 'wide'} hole`, qty: 1, color: 'b', solid: minute(e), print: same, note: `${e < 0 ? 'One dot' : 'Two dots'} below. Use a brim` })),
     { id: 'second', name: 'Second hand', qty: 1, color: 'c', solid: second, print: same, note: 'Use a brim' },
   ];
 
@@ -114,7 +120,7 @@ export function buildClock(p) {
     { part: 'second', at: s => turned(s.s), away: out(80) },
   ];
   const bought = [
-    { kind: 'movement', ...MOVEMENT, len: p.thread, hourR: p.hour / 2, minuteR: p.minute / 2, at: () => stand.clone().multiply(new Matrix4().makeTranslation(0, 0, -FACE - DISC)), away: out(-115) },
+    { kind: 'movement', ...MOVEMENT, len: p.screw, hourR: p.hourShaft / 2, minuteR: p.minuteShaft / 2, at: () => stand.clone().multiply(new Matrix4().makeTranslation(0, 0, -FACE - DISC)), away: out(-115) },
     { kind: 'nut', r: MOVEMENT.nutR, hole: MOVEMENT.thread, t: MOVEMENT.nut, at: still, away: out(12) },
     ...feet.map(([x, y]) => ({ kind: 'foot', r: 4, len: 2, at: () => new Matrix4().makeTranslation(x, y - base / 2, 0), away: [0, 0, 0] })),
   ];
@@ -128,17 +134,17 @@ export function buildClock(p) {
   const f = v => v.toFixed(0);
   return { parts, inst, bought, dims: d, motion, inside: true, look: { assembled: [0.5, -1.25, 0.3], exploded: [1.25, -0.85, 0.5], inside: [-0.75, 1.2, 0.5] },
     shopping: [
-      { name: '1 silent clock movement', detail: 'Continuous sweep, 56 × 56 mm, with nut and hands. Shaft 16 mm long, thread at least 7.5 mm. The version with a 10 mm shaft is probably too short', tr: 'akar sessiz saat mekanizması 16 mm akrep yelkovan saniye', grams: 38 },
+      { name: '1 silent clock movement', detail: 'Continuous sweep, 56 × 56 × 16 mm, without hanger, with nut and hands. Shaft 16 mm long, 9 mm of it is thread. The version with a 10 mm shaft is probably too short', tr: 'askısız 16 mm akar sessiz saat mekanizması akrep yelkovan saniye', grams: 38 },
       { name: '1 AA battery', detail: 'A normal alkaline one, 1.5 V', tr: 'AA kalem pil', grams: 23 },
       { name: '4 clear rubber feet, 8 mm wide', detail: 'About 2 mm thick, self-adhesive', tr: '8 mm yapışkanlı silikon tampon', grams: 0.4 },
       { name: 'Super glue', detail: 'One drop, only for the second hand', tr: 'süper yapıştırıcı', grams: 0 },
     ],
     steps: [
       'Lay the body on its face on a soft cloth. Press the plate with the marks in from behind until all 60 marks fill their slots.',
-      'Take the hanger and the rubber ring off the movement. Push its shaft through from behind, battery side up, and tighten the nut from the front.',
-      'Push the hour hand on so it points at 12, then the minute hand, also at 12. Press straight and gently. If they are too tight, use the spare pair with the dot below.',
+      'Take the rubber ring off the movement. Push its shaft through from behind, battery side up. Put the brass washer on from the front and tighten the nut.',
+      'Push the hour hand on so it points at 12, then the minute hand, also at 12. Press straight and gently, and leave a gap as thin as a bank card between them. Start with the hands without a dot. If one is loose, take the one with one dot below. If it is too tight, take the one with two dots.',
       'Cut both arms off the metal second hand that came with the movement. Glue its little round middle into the hollow of the yellow hand with one drop, and let it dry.',
-      'Push the yellow hand on, put the battery in and set the time with the wheel.',
+      'Push the yellow hand on, again with a thin gap. Turn the wheel through 12 hours and check that no hand touches another. Then put the battery in and set the time.',
       'Slide the back up from below until it clicks. To take it off again, put a fingertip in the lowest holes and pull down.',
       'Stick the four rubber feet into their hollows.',
     ],
