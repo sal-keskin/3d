@@ -20,7 +20,7 @@ export function stl(items) {
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const num = n => +n.toFixed(4);
 
-// parts: [{ name, mesh, size }], items: [{ index, x, y, turn }] -> 3MF, every copy a separate, named object on the bed
+// parts: [{ name, mesh }], items: [{ index, x, y, turn }], turn in quarter turns -> 3MF, every copy a separate, named object on the bed
 export function threeMF(parts, items) {
   const used = [...new Set(items.map(i => i.index))];
   const objects = used.map(i => {
@@ -29,7 +29,7 @@ export function threeMF(parts, items) {
     for (let k = 0; k < tri.length; k += 3) ts.push(`<triangle v1="${tri[k]}" v2="${tri[k + 1]}" v3="${tri[k + 2]}"/>`);
     return `<object id="${i + 1}" type="model" name="${esc(parts[i].name)}"><mesh><vertices>${vs.join('')}</vertices><triangles>${ts.join('')}</triangles></mesh></object>`;
   });
-  const build = items.map(i => `<item objectid="${i.index + 1}" transform="${i.turn ? '0 1 0 -1 0 0 0 0 1' : '1 0 0 0 1 0 0 0 1'} ${num(i.x + (i.turn ? parts[i.index].size[1] : 0))} ${num(i.y)} 0"/>`);
+  const build = items.map(i => `<item objectid="${i.index + 1}" transform="${['1 0 0 0 1', '0 1 0 -1 0', '-1 0 0 0 -1', '0 -1 0 1 0'][i.turn]} 0 0 0 1 ${num(i.x)} ${num(i.y)} 0"/>`);
   return zipSync({
     '[Content_Types].xml': strToU8('<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'),
     '_rels/.rels': strToU8('<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'),

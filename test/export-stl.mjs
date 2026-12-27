@@ -6,8 +6,8 @@ import { stl } from '../src/export.js';
 import { plasticVolume, grams } from '../src/mass.js';
 
 await initKit();
-const out = process.argv[2] ?? 'stl', table = [];
-for (const def of MODELS) {
+const [, , out = 'stl', list, only] = process.argv, table = [];
+for (const def of MODELS.filter(m => !only || m.id === only)) {
   const model = await buildModel(def, defaults(def)), dir = `${out}/${def.id}`;
   rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
   for (const p of model.parts) {
@@ -15,5 +15,5 @@ for (const def of MODELS) {
     table.push({ file: `${def.id}/${p.id}_x${p.qty}.stl`, qty: p.qty, cm3: p.stats.volume / 1000, g: grams(plasticVolume(p.stats, 0.15), 'PLA') });
   }
 }
-if (process.argv[3]) writeFileSync(process.argv[3], JSON.stringify(table));
+if (list) writeFileSync(list, JSON.stringify(table));
 console.log(table.map(r => `${r.file.padEnd(34)} ${r.cm3.toFixed(2).padStart(7)} cm3 ${r.g.toFixed(1).padStart(6)} g`).join('\n'));

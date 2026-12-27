@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TRACK } from './buggy.js';
 
 const PAINT = { a: '#d3271b', b: '#2a2d33', rubber: '#15171a' };
 const BED = 220;
 
-export function createScene(canvas, { onPick }) {
+export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -37,6 +38,7 @@ export function createScene(canvas, { onPick }) {
   const glow = Object.fromEntries(Object.entries(mats).map(([k, m]) => { const g = m.clone(); g.emissive.set('#19b7a6'); g.emissiveIntensity = 0.55; return [k, g]; }));
   function plastics(list) { ['a', 'b'].forEach((k, i) => { const c = list[i]; mats[k].color.set(c); glow[k].color.set(c); }); dirty = true; }
   const steel = new THREE.MeshStandardMaterial({ color: '#c3cad1', roughness: 0.32, metalness: 0.65 });
+  const white = new THREE.MeshStandardMaterial({ color: '#fbfbf8', roughness: 0.35 }), cord = new THREE.MeshStandardMaterial({ color: '#d8cfae', roughness: 0.9 });
   const rubber = mats.rubber, band = new THREE.MeshStandardMaterial({ color: '#c79a5b', roughness: 0.8 });
 
   const root = new THREE.Group(), extras = new THREE.Group(), bedGroup = new THREE.Group(), road = new THREE.Group();
@@ -64,7 +66,9 @@ export function createScene(canvas, { onPick }) {
   function makeBought(b) {
     const g = new THREE.Group(); extras.add(g); g.matrixAutoUpdate = false;
     if (b.kind === 'rod') add(g, new THREE.CylinderGeometry(b.r, b.r, b.len, 24), steel);
-    if (b.kind === 'ring') add(g, new THREE.TorusGeometry(b.r, b.tube, 14, 56).rotateX(Math.PI / 2), rubber);
+    if (b.kind === 'ring') add(g, new THREE.TorusGeometry(b.r, b.tube, 14, 56).rotateX(Math.PI / 2), b.cord ? cord : rubber);
+    if (b.kind === 'musicbox') add(g, new RoundedBoxGeometry(...b.size, 5, 6).translate(0, 0, b.size[2] / 2), white);
+    if (b.kind === 'cord') { const c = new THREE.CurvePath(), v = b.path.map(q => new THREE.Vector3(...q)); v.slice(1).forEach((q, i) => c.add(new THREE.LineCurve3(v[i], q))); add(g, new THREE.TubeGeometry(c, 160, b.r, 8), cord); }
     if (b.kind === 'spring') add(g, new THREE.TubeGeometry(new Helix(b.r, b.coils, 22), b.coils * 18, b.wire, 6).scale(1, 1, 1 / 22), steel);
     if (b.kind === 'washer') {
       const ring = new THREE.Shape().absarc(0, 0, b.r, 0, 2 * Math.PI); ring.holes.push(new THREE.Path().absarc(0, 0, b.hole, 0, 2 * Math.PI, true));
@@ -121,7 +125,7 @@ export function createScene(canvas, { onPick }) {
       const grid = new THREE.GridHelper(BED, 22, '#8c9ea2', '#a3b2b6'); grid.rotation.x = Math.PI / 2; grid.position.set(BED / 2, BED / 2, 0.02); g.add(grid);
       for (const it of items) {
         const p = m.parts[it.index], o = add(g, bedGeo[it.index], mats[p.color]);
-        o.position.set(it.x + (it.turn ? p.size[1] : 0), it.y, 0); if (it.turn) o.rotation.z = Math.PI / 2; o.userData = { id: p.id, paint: p.color };
+        o.position.set(it.x, it.y, 0); o.rotation.z = it.turn * Math.PI / 2; o.userData = { id: p.id, paint: p.color };
       }
     });
     clear(road);
@@ -159,6 +163,7 @@ export function createScene(canvas, { onPick }) {
     for (const { b, g } of boughtMeshes) {
       off.fromArray(b.away).multiplyScalar(explode);
       const m = b.at(s);
+      if (b.together) g.visible = explode < 0.05;
       if (b.kind === 'band') { g.visible = explode < 0.05; placeBand(g, m, off); }
       else { g.matrix.multiplyMatrices(shift.makeTranslation(off.x, off.y, off.z), m); g.matrixWorldNeedsUpdate = true; }
     }
@@ -176,18 +181,21 @@ export function createScene(canvas, { onPick }) {
     else {
       const e = explode; explode = explodeTo; pose(model.motion.start); root.updateMatrixWorld(true);
       for (const { mesh } of parts) if (mesh.visible) box.expandByObject(mesh);
+      if (view === 'inside') for (const { g } of boughtMeshes) if (g.visible) box.expandByObject(g);
       explode = e; pose(lastT);
     }
     const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
-    const dir = (view === 'bed' ? new THREE.Vector3(0, -0.62, 1) : modelId === 'carousel' ? new THREE.Vector3(0.8, -1.25, 0.22) : modelId === 'fittest' ? new THREE.Vector3(0.25, -1, 0.95) : view === 'inside' ? new THREE.Vector3(-0.95, -1.05, 1.05) : new THREE.Vector3(0.95, -1.25, 0.72)).normalize();
+    const dir = (view === 'bed' ? new THREE.Vector3(0, -0.62, 1) : modelId === 'music' ? (view === 'inside' ? new THREE.Vector3(1.1, 1.05, 0.5) : new THREE.Vector3(0.5, -1.3, 0.3)) : modelId === 'carousel' ? new THREE.Vector3(0.8, -1.25, 0.22) : modelId === 'fittest' ? new THREE.Vector3(0.25, -1, 0.95) : view === 'inside' ? new THREE.Vector3(-0.95, -1.05, 1.05) : new THREE.Vector3(0.95, -1.25, 0.72)).normalize();
     // distance at which every corner of the box is inside the view
     const fwd = dir.clone().negate(), right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize(), upv = new THREE.Vector3().crossVectors(right, fwd);
-    const ty = Math.tan(camera.fov * Math.PI / 360) * 0.92, tx = ty * camera.aspect;
+    const [above, below] = covered(), H = canvas.clientHeight || 1, open = Math.max(0.4, (H - above - below) / H);         // buttons lie over the top and bottom of the view
+    const full = Math.tan(camera.fov * Math.PI / 360), ty = full * 0.95 * open, tx = full * 0.92 * camera.aspect;
     let dist = 0;
     for (let i = 0; i < 8; i++) {
       const v = new THREE.Vector3((i & 1 ? 1 : -1) * size.x / 2, (i & 2 ? 1 : -1) * size.y / 2, (i & 4 ? 1 : -1) * size.z / 2);
       dist = Math.max(dist, Math.abs(v.dot(right)) / tx - v.dot(fwd), Math.abs(v.dot(upv)) / ty - v.dot(fwd));
     }
+    c.addScaledVector(upv, full * dist * (above - below) / H);
     goal = { pos: c.clone().addScaledVector(dir, dist), target: c, left: instant ? 0 : 1 };
     const span = Math.max(size.x, size.y, size.z) * 0.95 + 30, cam = sun.shadow.camera;
     sun.target.position.copy(c); sun.position.copy(c).add(new THREE.Vector3(-0.55, -0.65, 1.5).multiplyScalar(span * 1.6));

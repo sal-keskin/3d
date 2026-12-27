@@ -5,7 +5,7 @@ import { facet, engrave } from './inlay.js';
 
 export const carousel = {
   id: 'carousel',
-  title: 'Car carousel',
+  title: 'Car carousel', tab: 'Car carousel',
   tagline: 'Turn the steering wheel: the cars circle and bob up and down.',
   colors: [['Roof and base', '#c9281d'], ['Platform and trim', '#f3ead6']],
   params: [

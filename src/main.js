@@ -21,7 +21,7 @@ function clean(m, old = {}) {                                    // keep saved v
   const v = defaults(m);
   for (const p of m.params) {
     const o = old[p.key];
-    if (p.options ? p.options.some(x => x[0] === o) : typeof o === 'number' && o >= p.min && o <= p.max) v[p.key] = o;
+    if (p.text ? typeof o === 'string' && o.length <= p.text : p.options ? p.options.some(x => x[0] === o) : typeof o === 'number' && o >= p.min && o <= p.max) v[p.key] = o;
   }
   return v;
 }
@@ -29,7 +29,10 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ params: st
 const def = () => MODELS.find(m => m.id === state.id);
 
 let model = null, plates = [], time = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, picked = null;
-const scene = createScene($('stage'), { onPick: id => pick(id === picked ? null : id, true) });
+const scene = createScene($('stage'), { onPick: id => pick(id === picked ? null : id, true), covered: () => {
+  const s = $('stage').getBoundingClientRect();
+  return [document.querySelector('.stage header').getBoundingClientRect().bottom - s.top, s.bottom - $('transport').getBoundingClientRect().top];
+} });
 
 // ---- Building -------------------------------------------------------------
 const pause = () => new Promise(r => setTimeout(r));
@@ -66,7 +69,8 @@ const show = (p, v) => `${+(+v).toFixed(2)}${p.unit ? ` ${p.unit}` : ''}`;
 function drawParams() {
   const d = def(), v = state.params[d.id], groups = [...new Set(d.params.map(p => p.group))];
   $('title').textContent = d.title; $('tagline').textContent = d.tagline;
-  $('params').innerHTML = groups.map(g => `<fieldset><legend>${esc(g)}</legend>${d.params.filter(p => p.group === g).map(p => p.options
+  $('params').innerHTML = groups.map(g => `<fieldset><legend>${esc(g)}</legend>${d.params.filter(p => p.group === g).map(p => p.text
+    ? `<div class="field"><label for="p-${p.key}">${esc(p.label)}</label><input type="text" id="p-${p.key}" data-key="${p.key}" maxlength="${p.text}" autocomplete="off" spellcheck="false" value="${esc(v[p.key])}"></div>` : p.options
     ? `<div class="field"><span id="l-${p.key}">${esc(p.label)}</span><div class="seg" role="radiogroup" aria-labelledby="l-${p.key}">${p.options.map(([k, n]) => `<label><input type="radio" id="p-${p.key}-${k}" name="p-${p.key}" value="${k}" data-key="${p.key}"${v[p.key] === k ? ' checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div></div>`
     : `<div class="field"><label for="p-${p.key}">${esc(p.label)}</label><output id="o-${p.key}" for="p-${p.key}">${show(p, v[p.key])}</output><input type="range" id="p-${p.key}" data-key="${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" value="${v[p.key]}" aria-valuetext="${show(p, v[p.key])}"></div>`).join('')}</fieldset>`).join('');
   $('params').querySelectorAll('input[type=range]').forEach(fill);
@@ -80,14 +84,14 @@ function dye() {
 $('colors').addEventListener('input', e => { state.colors[state.id][+e.target.dataset.color] = e.target.value; dye(); save(); });
 $('params').addEventListener('input', e => {
   const p = def().params.find(q => q.key === e.target.dataset.key); if (!p) return;
-  const v = p.options ? e.target.value : +e.target.value;
+  const v = p.text || p.options ? e.target.value : +e.target.value;
   state.params[state.id][p.key] = v;
-  if (!p.options) { fill(e.target); $(`o-${p.key}`).textContent = show(p, v); e.target.setAttribute('aria-valuetext', show(p, v)); }
+  if (!p.text && !p.options) { fill(e.target); $(`o-${p.key}`).textContent = show(p, v); e.target.setAttribute('aria-valuetext', show(p, v)); }
   save(); later();
 });
 $('reset').addEventListener('click', () => { state.params[state.id] = defaults(def()); state.colors[state.id] = def().colors.map(c => c[1]); save(); drawParams(); rebuild(true); });
 
-$('models').innerHTML = MODELS.map(m => `<label><input type="radio" name="model" id="m-${m.id}" value="${m.id}"${m.id === state.id ? ' checked' : ''}><span>${esc(m.title)}</span></label>`).join('');
+$('models').innerHTML = MODELS.map(m => `<label><input type="radio" name="model" id="m-${m.id}" value="${m.id}"${m.id === state.id ? ' checked' : ''}><span>${esc(m.tab || m.title)}</span></label>`).join('');
 function openModel(id) {
   if (id === state.id && model) return;
   state.id = id; picked = null; scene.highlight(null); $(`m-${id}`).checked = true;
@@ -161,7 +165,7 @@ $('parts').addEventListener('click', e => {
 });
 $('save3mf').addEventListener('click', () => {
   if (!model) return;
-  const parts = model.parts.map(p => ({ name: p.name, mesh: p.bed, size: p.size })), files = plates.map(q => threeMF(parts, q.items));
+  const parts = model.parts.map(p => ({ name: p.name, mesh: p.bed })), files = plates.map(q => threeMF(parts, q.items));
   if (files.length === 1) give(`${state.id}.3mf`, files[0]);
   else give(`${state.id}-beds.zip`, zip(Object.fromEntries(files.map((f, i) => [`${state.id}-bed-${i + 1}-${plateName(plates[i]).toLowerCase().replace(/[^a-z]+/g, '-')}.3mf`, f]))));
 });

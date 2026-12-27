@@ -1,7 +1,7 @@
 // Thin layer over the Manifold solid-geometry kernel. All units are millimetres, Z is up.
 import Module from 'manifold-3d';
 
-export let Manifold, CrossSection;
+export let Manifold, CrossSection, Mesh;
 let pool = [];
 
 // Manifold objects live in WASM memory and must be freed by hand. Every object any call returns
@@ -16,9 +16,8 @@ function track(cls, statics) {
       return r;
     };
   };
-  for (const n of Object.getOwnPropertyNames(cls.prototype)) {
-    const d = Object.getOwnPropertyDescriptor(cls.prototype, n);
-    if (d.writable) wrap(cls.prototype, n);
+  for (let proto = cls.prototype; proto && !Object.hasOwn(proto, 'isDeleted') && proto !== Object.prototype; proto = Object.getPrototypeOf(proto)) {   // the methods sit on a parent class
+    for (const n of Object.getOwnPropertyNames(proto)) if (Object.getOwnPropertyDescriptor(proto, n).writable) wrap(proto, n);
   }
   for (const n of statics) wrap(cls, n);
 }
@@ -27,11 +26,12 @@ export async function initKit(options) {
   if (Manifold) return;
   const m = await Module(options);
   m.setup();
-  ({ Manifold, CrossSection } = m);
-  track(Manifold, ['cube', 'cylinder', 'sphere', 'extrude', 'revolve', 'union', 'difference', 'intersection', 'hull']);
+  ({ Manifold, CrossSection, Mesh } = m);
+  track(Manifold, ['cube', 'cylinder', 'sphere', 'extrude', 'revolve', 'union', 'difference', 'intersection', 'hull', 'levelSet']);
   track(CrossSection, ['square', 'circle', 'union', 'difference', 'intersection', 'hull']);
 }
 
+export const keep = o => { pool.push(o); return o; };          // remember an object made with `new`
 export function freeAll() {
   const seen = new Set();
   for (const o of pool) if (!seen.has(o)) { seen.add(o); try { o.delete(); } catch { /* already gone */ } }
@@ -45,9 +45,7 @@ export const box = (x0, x1, y0, y1, z0, z1) => Manifold.cube([x1 - x0, y1 - y0, 
 export const poly = pts => {
   let a = 0;
   for (let i = 0; i < pts.length; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length]; a += x0 * y1 - x1 * y0; }
-  const c = new CrossSection([a < 0 ? pts.slice().reverse() : pts]);
-  pool.push(c);
-  return c;
+  return keep(new CrossSection([a < 0 ? pts.slice().reverse() : pts]));
 };
 export const circle = r => CrossSection.circle(r, segs(r));
 export const union = list => Manifold.union(list);

@@ -5,7 +5,7 @@ import { facet, facet3, engrave, emboss } from './inlay.js';
 
 export const buggy = {
   id: 'buggy',
-  title: 'Muscle buggy',
+  title: 'Muscle buggy', tab: 'Buggy',
   tagline: 'Push it along the floor to spin up the steel flywheel, then let go.',
   colors: [['Body', '#d3271b'], ['Chassis and patterns', '#2a2d33']],
   params: [
