@@ -148,6 +148,7 @@ function clockworks(name, model, p) {
   let mass = 0, y = 0, z = 0; const add = (g, cy, cz) => { mass += g; y += g * cy; z += g * cz; };                 // centre of mass, against tipping over
   for (const i of model.inst) { const s = at(i.part, rest), b = s.boundingBox(); add(s.volume() / 1000 * 1.1, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2); }
   const mv = model.bought.find(b => b.kind === 'movement').at(rest).elements; add(61, mv[13] + 8 * Math.cos(Math.PI / 10), mv[14]);
+  if (p.frame === 'legs') for (const k of [1, 2, 4, 8, 12, 16]) ok(body.intersect(at('holder', rest, [8, 9, 10].map(j => -mv[j] * k))).volume() < 0.02, `${name}: the holder hits the clock ${k} mm before it is in place`);
   const lean = Math.atan2((p.dock === 'step' ? d.L : d.base) / 2 - Math.abs(y / mass), z / mass) * 180 / Math.PI; ok(lean > 25, `${name}: tips over at ${lean.toFixed(0)} degrees`);
 }
 

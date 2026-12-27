@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
 <title>Motion Lab</title>
-<meta name="claude:search" content="A 3D viewer for printable moving objects in three colors: a music box carousel with galloping horses, hearts and a golden crown, a muscle buggy with a friction flywheel and spring suspension, a carousel of mini cars, a pencil holder shaped like a classic pocket radio, whose dial lifts the pencils, and a silent desk clock with a square front, a round dial and a triangle from the side. Turn the model, play its motion, look inside, pick a color set, change sizes, see volume and weight, and save STL or 3MF files for a 3D printer.">
+<meta name="claude:search" content="A 3D viewer for printable objects in three colors: a buggy with a friction flywheel, a carousel of mini cars, a music box carousel, a pencil holder whose dial lifts the pencils, and a group of silent clocks: a triangle desk clock with a place for a room monitor, a harlequin star, a low sun over the sea in a picture frame, a cuckoo house, a daisy that holds notes with magnets, a skyscraper, a ghost clock with moving light, and Pierrot, a roly-poly holder for a monitor. Turn the model, play its motion, look inside, pick a color set, change sizes, see volume and weight, and save STL or 3MF files or a Turkish order package for a print shop.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
 <style>/*CSS*/</style>
 </head>
 <body>
 <main>
   <section class="stage" aria-label="3D view">
-    <canvas id="stage" aria-label="3D model. Drag to turn, scroll or pinch to zoom, tap a part to select it."></canvas>
+    <canvas id="stage" tabindex="0" role="application" aria-label="3D model" aria-describedby="how"></canvas>
+    <p id="how" class="sr">Arrow keys or dragging turn the model, plus and minus zoom, the Home key goes back. The list of parts below selects a part.</p>
     <header>
-      <div class="choose">
-        <div id="models" class="seg slim" role="radiogroup" aria-label="Object"></div>
-        <div id="styles" class="seg slim" role="radiogroup" aria-label="Clock" hidden></div>
-      </div>
+      <div id="models" class="seg slim" role="radiogroup" aria-label="Object"></div>
+      <div id="styles" class="seg slim" role="radiogroup" aria-label="Clock" hidden></div>
       <div id="views" class="seg" role="radiogroup" aria-label="View">
         <label><input type="radio" name="view" id="v-assembled" value="assembled" checked><span>Assembled</span></label>
         <label><input type="radio" name="view" id="v-exploded" value="exploded"><span>Exploded</span></label>
@@ -24,14 +24,16 @@
         <label><input type="radio" name="view" id="v-bed" value="bed"><span>Print bed</span></label>
       </div>
     </header>
-    <p id="busy" role="status">Building the parts…</p>
     <p id="error" role="alert" hidden></p>
+    <div class="foot">
+    <p id="busy" role="status">Building the parts…</p>
     <div id="transport">
       <button id="play" type="button">Pause</button>
       <label for="time" id="phase">Ready</label>
       <input type="range" id="time" min="0" max="14" step="0.01" value="0" aria-label="Motion position">
       <button id="sound" type="button" class="quiet" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="horn" d="M3 9h4l5-4.5v15L7 15H3z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>Sound</button>
       <button id="home" type="button" class="quiet">Reset view</button>
+    </div>
     </div>
   </section>
   <aside>

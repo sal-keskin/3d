@@ -10,17 +10,19 @@
 * { box-sizing: border-box; min-width: 0 }
 [hidden] { display: none !important }
 html, body { height: 100% }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.5 Rubik, ui-rounded, "Segoe UI", system-ui, sans-serif }
-main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; height: 100% }
-.stage { position: relative; background: var(--stage); overflow: hidden }
-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 Rubik, ui-rounded, "Segoe UI", system-ui, sans-serif }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 25rem; grid-template-rows: minmax(0, 1fr); height: 100% }
+/* The picture fills the stage. The buttons lie over it in rows that keep room for the object between them */
+.stage { position: relative; display: grid; grid-template-rows: auto minmax(9rem, 1fr) auto; padding: 16px; background: var(--stage); overflow: hidden; container: stage / inline-size }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab }
+canvas:focus-visible { outline: 3px solid var(--ink); outline-offset: -5px }
 canvas:active { cursor: grabbing }
-header { position: absolute; inset: 16px 16px auto; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: start; pointer-events: none }
-header > * { pointer-events: auto }
+header, .foot { position: relative; display: grid; pointer-events: none }
+:is(header, .foot) > * { pointer-events: auto }
+header { grid-template-columns: minmax(0, 1fr); gap: 8px 10px; justify-items: start; align-items: start }
+.foot { grid-row: 3; gap: 10px; justify-items: center; container: foot / inline-size }
 .seg { display: inline-flex; flex-wrap: wrap; max-inline-size: 100%; background: var(--bg); border-radius: 12px; padding: 4px }
 .seg label { position: relative; cursor: pointer }
-.choose { flex: 1 1 0; min-inline-size: min(100%, 440px); display: flex; flex-direction: column; align-items: start; gap: 8px; pointer-events: none }
-.choose > * { pointer-events: auto }
 /* Objects and clocks each stay on one row that scrolls. An edge fades only while there is more behind it */
 @property --fade-start { syntax: "<length>"; inherits: false; initial-value: 0px }
 @property --fade-end { syntax: "<length>"; inherits: false; initial-value: 0px }
@@ -30,15 +32,17 @@ header > * { pointer-events: auto }
 @keyframes fade-start { to { --fade-start: var(--fade) } }
 @keyframes fade-end { from { --fade-end: var(--fade) } }
 .seg.slim label { flex: none }
-.seg.slim input:focus-visible + span { outline-offset: -3px }
 .seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer }
-.seg span { display: grid; place-items: center; min-height: 40px; padding: 0 14px; border-radius: 9px; font-weight: 500; white-space: nowrap }
+.seg span { display: grid; place-items: center; min-height: 40px; padding: 0 .75rem; border-radius: 9px; font-weight: 500; white-space: nowrap }
 .seg input:checked + span { background: var(--ink); color: var(--bg) }
-.seg input:focus-visible + span { outline: 3px solid var(--hot); outline-offset: 2px }
-#busy, #error { position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; padding: 10px 18px; border-radius: 12px; background: var(--bg); font-weight: 500; max-width: 80% }
-#busy { top: auto; bottom: 92px; translate: -50% 0 }
+.seg input:focus-visible + span { outline: 3px solid var(--hot); outline-offset: -3px; box-shadow: inset 0 0 0 5px var(--bg) }       /* inside, because a row that scrolls would cut it */
+#busy, #error { margin: 0; padding: 10px 18px; border-radius: 12px; background: var(--bg); font-weight: 500 }
+#error { position: absolute; left: 50%; top: 50%; translate: -50% -50%; inline-size: max-content; max-inline-size: 80% }
+#busy:empty { position: absolute; padding: 0 }
 #error { color: var(--hot) }
-#transport { position: absolute; inset: auto 16px 16px; display: grid; grid-template-columns: 88px 210px minmax(0, 1fr) auto auto; gap: 14px; align-items: center; background: var(--bg); border-radius: 14px; padding: 8px 8px 8px 8px }
+#transport { inline-size: 100%; display: grid; grid-template-columns: auto 13rem minmax(0, 1fr); grid-auto-flow: column; gap: 14px; align-items: center; background: var(--bg); border-radius: 14px; padding: 8px }
+#play { min-inline-size: 5.5rem }
+#phase, #transport button:not(#play) { min-width: min-content }
 #transport :disabled { opacity: .35; cursor: default }
 #phase { font-weight: 500 }
 #sound { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px 0 12px }
@@ -46,26 +50,27 @@ header > * { pointer-events: auto }
 #sound .horn { fill: currentColor }
 #sound[aria-pressed=true] { background: var(--ink); color: var(--bg) }
 #sound[aria-pressed=true] .off, #sound[aria-pressed=false] .on { display: none }
-button, select { font: inherit; font-weight: 500; min-height: 44px; border: 0; border-radius: 10px; padding: 0 16px; cursor: pointer; color: var(--onhot); background: var(--hot) }
+button, select { font: inherit; font-weight: 500; min-height: 44px; border: 0; border-radius: 10px; padding: 6px 16px; cursor: pointer; color: var(--onhot); background: var(--hot) }
 button.quiet, select { background: var(--fill); color: var(--ink) }
 :is(button, select, a):focus-visible { outline: 3px solid var(--hot); outline-offset: 2px }
 button:focus-visible:not(.quiet, .link, .mini, .copy) { outline-color: var(--ink) }
 aside { overflow-y: auto; overscroll-behavior: contain; padding: 0 24px 40px }
 aside > section { padding: 24px 0; border-bottom: 1px solid var(--line) }
 aside > section:last-child { border: 0 }
-h1 { font-size: 34px; line-height: 1.05; margin: 0 0 8px; font-weight: 700 }
-h2 { font-size: 20px; line-height: 1.2; margin: 0 0 12px; font-weight: 700 }
+h1 { font-size: 2.125rem; line-height: 1.05; margin: 0 0 8px; font-weight: 700 }
+h2 { font-size: 1.25rem; line-height: 1.2; margin: 0 0 12px; font-weight: 700 }
 p { margin: 0 0 12px }
 #tagline, aside section > p, small { color: var(--soft) }
 dl { margin: 0 }
 dl div { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0 }
 dt { color: var(--soft); flex: none }
-dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 500 }
-aside .big { font-size: 24px; color: var(--ink); font-weight: 700; margin: 0 0 6px }
-.big span { font-size: 56px; line-height: 1; font-variant-numeric: tabular-nums }
-.big small { font-size: 16px; font-weight: 400; margin-left: 6px }
+dd { margin: 0 0 0 auto; text-align: right; font-variant-numeric: tabular-nums; font-weight: 500 }
+aside .big { font-size: 1.5rem; color: var(--ink); font-weight: 700; margin: 0 0 6px }
+.big span { font-size: 3.5rem; line-height: 1; font-variant-numeric: tabular-nums }
+.big small { font-size: 1rem; font-weight: 400; margin-left: 6px }
 .field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; margin-top: 10px }
 .field input[type=range] { grid-column: 1 / -1 }
+.field:has(select) { display: flex; flex-wrap: wrap; justify-content: space-between }
 .field .seg { background: var(--fill); grid-column: 1 / -1; justify-self: start; margin-top: 6px }
 #palettes { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin-bottom: 16px }
 #palettes[hidden] { display: none }
@@ -75,7 +80,7 @@ aside .big { font-size: 24px; color: var(--ink); font-weight: 700; margin: 0 0 6
 .palette input:checked + span { border-color: var(--ink) }
 .palette input:focus-visible + span { outline: 3px solid var(--hot); outline-offset: 2px }
 .bands { display: grid; grid-template-columns: 5fr 4fr 3fr; block-size: 36px; border-radius: 7px; overflow: hidden; border: 1px solid var(--track) }
-.bands, .bands i, .dot { forced-color-adjust: none }
+.bands, .bands i, .dot, #probe { forced-color-adjust: none }
 #colors { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-bottom: 20px }
 .swatch { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer }
 .swatch input { inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer }
@@ -98,20 +103,20 @@ input[type=range]::-moz-range-progress { height: 6px; border-radius: 9px; backgr
 input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--hot); border: 3px solid var(--bg); box-shadow: 0 0 0 1.5px var(--hot) }
 input[type=range]:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; border-radius: 8px }
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px }
-#note:empty { display: none }
-table { width: 100%; border-collapse: collapse; font-size: 15px }
-thead th { font-weight: 400; color: var(--soft); font-size: 13px; text-align: right; padding: 0 0 6px 8px; white-space: nowrap }
+#note:empty { margin: 0 }
+table { width: 100%; border-collapse: collapse; font-size: .9375rem }
+thead th { font-weight: 400; color: var(--soft); font-size: .8125rem; text-align: right; padding: 0 0 6px 8px; white-space: nowrap }
 thead th:first-child { text-align: left; padding-left: 0 }
 tbody th { position: relative; text-align: left; font-weight: 500; padding: 8px 0 8px 22px }
 tbody .dot { position: absolute; inset: 16px auto auto 0; margin: 0 }
 tbody td { text-align: right; padding: 8px 0 8px 10px; font-variant-numeric: tabular-nums }
 tbody tr { border-top: 1px solid var(--line) }
 tbody tr.on { background: var(--fill) }
-small { display: block; font-size: 13px; font-weight: 400 }
+small { display: block; font-size: .8125rem; font-weight: 400 }
 .big small { display: inline }
 button.link { min-height: 28px; padding: 0; background: none; color: var(--ink); text-align: left; text-decoration: underline; text-decoration-color: var(--track); text-underline-offset: 3px }
 button.link[aria-pressed=true] { color: var(--hot) }
-button.mini { min-height: 44px; padding: 0 12px; background: var(--fill); color: var(--ink); font-size: 14px }
+button.mini { min-height: 44px; padding: 0 12px; background: var(--fill); color: var(--ink); font-size: .875rem }
 tr.on button.mini { background: var(--bg) }
 ul, ol { margin: 0; padding: 0 }
 ul { list-style: none }
@@ -119,27 +124,56 @@ ul { list-style: none }
 #shop span { color: var(--soft) }
 button.copy { background: var(--fill); color: var(--ink); min-height: 44px; user-select: text }
 .copying { position: relative; display: inline-flex; align-items: center }
-.tip { position: absolute; inset: auto auto calc(100% + 6px) 50%; translate: -50% 0; padding: 4px 12px; border-radius: 9px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .15s }
+.tip { position: absolute; inset: auto auto calc(100% + 6px) 50%; translate: -50% 0; padding: 4px 12px; border-radius: 9px; background: var(--ink); color: var(--bg); font-size: .875rem; font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .15s }
 #shop .tip { color: var(--bg) }
 [data-copied] + .tip, [data-failed] + .tip { opacity: 1 }
 details { border-radius: 12px; background: var(--fill) }
 summary { min-height: 44px; padding: 10px 14px; font-weight: 500; cursor: pointer; border-radius: 12px }
 summary:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px }
-pre { margin: 0; padding: 4px 14px 16px; font: inherit; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere }
+pre { margin: 0; padding: 4px 14px 16px; font: inherit; font-size: .9375rem; white-space: pre-wrap; overflow-wrap: anywhere }
 ol { padding-left: 1.4em }
 ol li { padding: 4px 0 4px 4px }
 ol li::marker { font-weight: 700; color: var(--hot) }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
-@media (max-width: 1180px) { main { grid-template-columns: minmax(0, 1fr) 340px } #transport { grid-template-columns: 88px minmax(0, 1fr) auto } #phase { grid-column: 1 / 3; grid-row: 1; padding-left: 8px } #sound { grid-column: 3; grid-row: 1 } #play, #time, #home { grid-row: 2 } #play { grid-column: 1 } #time { grid-column: 2 } #home { grid-column: 3 } }
-@media (max-width: 859px) {
+body[data-stale] :is(#facts, .big, #sums, #plates, #message, #parts, #shop, #steps) { opacity: .4; transition: opacity .2s .15s }                    /* still the object before */
+
+/* Sizes in em and rem, so larger text gets the layout of a smaller screen */
+@container stage (inline-size >= 54rem) { header { grid-template: "models views" "styles styles" / minmax(0, 1fr) auto } #models { grid-area: models } #styles { grid-area: styles } #views { grid-area: views } }
+@container stage (inline-size < 58rem) { .seg span { padding: 0 .625rem; font-size: .9375rem } }
+@container foot (inline-size < 48rem) {
+  #transport { display: flex; flex-wrap: wrap; gap: 8px }
+  #phase { flex: 1 1 100%; padding-left: 8px }
+  #phase:has(~ #sound:not([hidden])) { flex-basis: calc(100% - 9rem) }
+  #sound { order: 1 } #play { order: 2 } #time { order: 3; flex: 1 1 5rem } #home { order: 4 }
+}
+@container foot (inline-size < 32rem) { #transport:has(#sound[hidden]) { #phase { flex-basis: calc(100% - 9rem) } #home { order: 1 } } }          /* no sound: the slider gets the whole row */
+@media (max-width: 73.75em) { main { grid-template-columns: minmax(0, 1fr) 21.25rem } }
+@media (max-width: 53.7em) {
   html, body { height: auto }
   main { display: block; height: auto }
-  .stage { height: min(74svh, 640px); min-height: 440px }
+  .stage { grid-template-rows: auto minmax(15rem, 1fr) auto; min-height: max(27.5rem, min(74svh, 40rem)); padding: 10px }
   canvas { touch-action: pan-y }
-  header { inset: 10px 10px auto; gap: 8px }
-  .seg span { padding: 0 11px; font-size: 15px }
-  #transport { inset: auto 10px 10px; gap: 8px }
   aside { overflow: visible; padding: 0 16px 40px }
 }
-@media (max-width: 400px) { .seg span { padding: 0 8px; font-size: 14px } #home { padding: 0 10px } }
-@media (forced-colors: active) { :is(.palette, .seg) input:checked + span { outline: 3px solid Highlight; outline-offset: -3px } }
+@media (max-width: 25em) { .seg span { padding: 0 .5rem; font-size: .875rem } #views span { padding: 0 .4rem } }
+@container foot (inline-size < 23rem) { #home { padding-inline: 10px } }
+/* A low screen, like a phone on its side: buttons on the left, the object on the right */
+@media (max-height: 30em) and (min-width: 34em) {
+  .stage { min-height: calc(100svh - 20px); grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 8px; padding: 10px }
+  header { grid-template: none / minmax(0, 1fr) }
+  header > * { grid-area: auto !important }
+}
+/* Very narrow for its text: the table keeps the columns that count */
+@media (max-width: 19em) { thead th { white-space: normal } tbody th { overflow-wrap: anywhere } :is(thead, tbody) tr > :nth-child(2) { display: none } }
+@media (max-width: 15em) { aside dl div { flex-wrap: wrap } dt { flex: initial } aside .big { overflow-wrap: anywhere } }
+@media (forced-colors: active) {
+  :is(button, select, .seg, .foot > *, #error) { border: 1px solid ButtonText }
+  #busy:empty { border: 0 }
+  .seg input:checked + span { forced-color-adjust: none; background: Highlight; color: HighlightText }
+  .seg input:focus-visible + span { outline: 3px solid ButtonText; outline-offset: 0; box-shadow: none }
+  .palette input:checked + span { border: 4px solid Highlight; padding: 6px 6px 7px }
+  input[type=range]::-webkit-slider-runnable-track { background: ButtonText }
+  input[type=range]::-moz-range-track { background: ButtonText }
+  input[type=range]::-webkit-slider-thumb { background: Highlight }
+  input[type=range]::-moz-range-thumb { background: Highlight }
+}

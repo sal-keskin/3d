@@ -20,16 +20,16 @@ export const harlequin = {
   ],
   words: {
     title: 'Işınlı duvar saati',
-    parts: { ...HAND_WORDS, hub: 'Dört ışınlı göbek', middle: 'Dört kısa ışınlı halka', long: 'Dört uzun ışınlı halka' },
+    parts: { ...HAND_WORDS, hub: 'Işınlı göbek (borulu)', middle: 'Kısa ışınlı halka', long: 'Uzun ışınlı halka' },
     notes: [
-      'Işınlı üç parça tablaya köşegen yerleşiyor. Dosyadaki yönü değiştirmeyin, başka türlü tablaya sığmıyor.',
-      'Bu üç parçanın önden görünen yüzü tablaya bakıyor. Temiz ve pürüzlü (textured) PEI tabla kullanın.',
-      'Stokta varsa mat PLA kullanın. İpek ve parlak filament istemiyorum.',
-      "Uzun ışınlardan birinde baklava dilimi şeklinde bir delik var. O delik bilerek orada, saatte 12'yi gösteriyor.",
-      'Akrep, yelkovan ve yedeklerini aynı anda basın, küçük parçalar arada soğusun.',
+      'Işınlı üç parça dosyada çapraz duruyor. Dosyadaki yönü değiştirmeyin, düz çevrilirse tablaya sığmayabilir.',
+      'Bu üç parçanın önden görünen yüzü tablaya bakıyor. Temiz ve dokulu (textured) PEI tabla kullanın.',
+      'Stokta varsa mat PLA kullanın. İpek (silk) ve parlak filament istemiyorum.',
+      "Uzun ışınlardan birindeki baklava biçimli delik tasarımın parçası, saatte 12'yi gösteriyor.",
+      'Akrep ve yelkovanların hepsini aynı anda basın, küçük parçalar arada soğusun.',
       'Işınlı parçaları kutuya düz yerleştirin, aralarına karton koyun.',
     ],
-    checks: () => ['İki halka, göbeğin borusuna elle geçmeli. Klik sesine kadar itmeyin, sonra geri çıkarmak zor.', 'Göbeğin borusundaki dört ince dili kırmayın.', HAND_CHECK],
+    checks: () => ['İki halka, göbeğin arkasındaki boruya elle geçmeli. Borudaki dört çıkıntıdan biri daha geniş, bu yüzden halkalar tek bir konumda oturuyor.', 'Halkaları tık sesine kadar itmeyin, geri çıkarmak zor. Borudaki dört ince dili kırmayın.', HAND_CHECK],
   },
 };
 
@@ -118,12 +118,12 @@ export function buildHarlequin(p) {
     steps: [
       'Lay the hub on its face on a soft cloth, tube up. Push the short cross down over the tube, with the cut side of its rays facing down, until it lies flat. One of the four ribs on the tube is wider, so the cross fits in one way only. Then push the long cross on in the same way until it clicks. Press on the rings, not on the rays.',
       `The ray with the window and the hook inside the tube are at 12 o'clock. ${HAND_STEPS.movement}`,
-      HAND_STEPS.hands,
+      `Now lay the clock on its back, that is easier for the hands. ${HAND_STEPS.hands}`,
       HAND_STEPS.middle,
       HAND_STEPS.set,
       `Put the screw into the wall, ${REST.toFixed(0)} mm above the place for the middle of the clock, and leave its head 3 mm out. Hold the clock flat on the wall so that the head goes into the wide hole at 12. Let the clock slide down 3 mm: it finds the middle by itself.`,
-      'For a new battery, lift the clock off the screw. The movement is open at the back.',
+      'For a new battery, or to set the time, lift the clock off the screw. The movement is open at the back.',
     ],
-    facts: () => [['Size', `${p.size} mm across, ${(DEEP + hands.top).toFixed(0)} mm deep`], ['Pieces', '6 printed, one nut'], ['Movement', 'Silent, 56 × 56 mm, one AA battery'], ['Hangs on', 'One screw behind the hub'], ['Looks best on', 'A light wall']] };
+    facts: () => [['Size', `${p.size} mm across, ${(DEEP + hands.top).toFixed(0)} mm deep`], ['Pieces', p.sizes === 'three' ? '6 printed and 4 spare hands' : '6 printed'], ['Movement', 'Silent, 56 × 56 mm, one AA battery'], ['Hangs on', 'One screw behind the hub'], ['Looks best on', 'A light wall']] };
 }
 export default { ...harlequin, build: buildHarlequin };

@@ -97,21 +97,18 @@ export const clockMotion = (start = 10 * 3600 + 8 * 60 + 37) => ({ duration: 12 
 export const BUY = {
   movement: { name: '1 silent clock movement', detail: 'Continuous sweep, 56 × 56 × 16 mm, without hanger, with nut and hands. Shaft 16 mm long, 9 mm of it is thread. The version with a 10 mm shaft is probably too short', tr: 'askısız 16 mm akar sessiz saat mekanizması akrep yelkovan saniye', grams: 38 },
   battery: { name: '1 AA battery', detail: 'A normal alkaline one, 1.5 V', tr: 'AA kalem pil', grams: 23 },
-  glue: { name: 'Super glue', detail: 'One drop, only for the second hand', tr: 'süper yapıştırıcı', grams: 0 },
+  glue: { name: 'Super glue', detail: 'One drop, only for the second hand', tr: 'Japon yapıştırıcısı', grams: 0 },
 };
 export const HAND_STEPS = {
-  movement: 'Take the rubber ring off the movement. Push its shaft through from behind, battery side up. Put the brass washer on from the front and tighten the nut.',
-  hands: 'Push the hour hand on so it points at 12, then the minute hand, also at 12. Press straight and gently, and leave a gap as thin as a bank card between them. Start with the hands without a dot. If one is loose, take the one with one dot below. If it is too tight, take the one with two dots.',
+  movement: 'Take the rubber ring off the movement. Push its shaft through from behind, with the battery at the top. Put the brass washer on from the front and tighten the nut.',
+  hands: 'You do not need the metal hour and minute hands that came with the movement. Push the hour hand on so it points at 12, then the minute hand, also at 12. Press straight and gently, and leave a gap as thin as a bank card between them. Start with the hands without a dot. If one is loose, take the one with one dot below. If it is too tight, take the one with two dots.',
   middle: 'Cut both arms off the metal second hand that came with the movement. Glue its little round middle into the hollow of the printed second hand with one drop, and let it dry.',
-  closed: 'Leave the metal second hand in the bag, this clock does not need it. Turn the wheel through 12 hours and check that nothing touches. Then put the battery in and set the time.',
-  set: 'Push the second hand on, again with a thin gap. Turn the wheel through 12 hours and check that no hand touches another. Then put the battery in and set the time.',
+  closed: 'Leave the metal second hand in the bag, this clock does not need it. Turn the small wheel on the back of the movement through 12 hours and check that nothing touches. Then put the battery in and set the time.',
+  set: 'Push the second hand on, again with a thin gap. Turn the small wheel on the back of the movement through 12 hours and check that no hand touches another. Then put the battery in and set the time.',
 };
 // Turkish names of the hands for the order form
 const FINE = { layer: 0.12 };
 export const HAND_WORDS = {
   hour: ['Akrep', FINE], minute: ['Yelkovan', FINE], second: ['Saniye ibresi', FINE], hour1: ['Yedek akrep, dar delikli', FINE], hour2: ['Yedek akrep, geniş delikli', FINE], minute1: ['Yedek yelkovan, dar delikli', FINE], minute2: ['Yedek yelkovan, geniş delikli', FINE],
-};
-export const HUB_WORDS = {
-  hour: ['Akrep göbeği', FINE], minute: ['Yelkovan göbeği', FINE], second: ['Saniye ibresi', FINE], hour1: ['Yedek akrep göbeği, dar delikli', FINE], hour2: ['Yedek akrep göbeği, geniş delikli', FINE], minute1: ['Yedek yelkovan göbeği, dar delikli', FINE], minute2: ['Yedek yelkovan göbeği, geniş delikli', FINE],
 };
 export const HAND_CHECK = 'Akrep ve yelkovanların delik ölçüleri bilerek farklı. Delmeyin, genişletmeyin.';

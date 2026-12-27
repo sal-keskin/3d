@@ -23,9 +23,9 @@ export const pierrot = {
   ],
   words: {
     title: 'Pierrot, hacıyatmaz termometre tutucu',
-    parts: { ball: ['Yuvarlak gövde', FINE], ruff: ['Fırfırlı yaka, termometre yuvalı', FINE], button: 'Düğme', hat: 'Şapka' },
-    notes: ['Yuvarlak gövde, ağzı tablaya bakacak şekilde basılıyor. Baskıda üstte kalan kubbe oyuncağın yere değen tarafı, hacıyatmaz onun üstünde sallanıyor. Orası pürüzsüz olsun, 0,12 mm katman kalınlığını değiştirmeyin.', 'Stokta varsa mat PLA kullanın. İpek ve parlak filament istemiyorum.'],
-    checks: p => ['Yaka, gövdenin ağzına elle bastırınca tık diye oturmalı. Arkadaki çıkıntı gövdedeki boşluğa denk gelmeli.', `Gövdenin içindeki yuvaya ${tr(p.coinD)} mm çapında madeni para rahatça girmeli. Yuvada iplik kalmasın.`, 'Yakanın altındaki altı ince dil esniyor. Onları koparmayın.', 'Düğme pimlerini ve şapkanın dört ayağını kırmadan brim kalıntılarını temizleyin.'],
+    parts: { ball: ['Yuvarlak gövde', FINE], ruff: ['Fırfırlı yaka (termometre yuvalı)', FINE], button: 'Pimli düğme', hat: 'Şapka' },
+    notes: ['Yuvarlak gövde, ağzı tablaya bakacak şekilde basılıyor. Baskıda üstte kalan kubbe kullanımda yere değecek, hacıyatmaz onun üstünde sallanacak. Kubbe pürüzsüz çıksın diye 0,12 mm katman kalınlığını değiştirmeyin.', 'Stokta varsa mat PLA kullanın. İpek (silk) ve parlak filament istemiyorum.'],
+    checks: p => ['Yaka, elle bastırınca gövdenin ağzına tık sesiyle oturmalı. Yakanın arkasındaki küçük çıkıntı, gövdenin ağzındaki boşluğa denk gelmeli.', `Gövdenin içindeki yuvaya ${tr(p.coinD)} mm çapında madeni para veya pul rahatça girmeli. Yuvada iplik kalmasın.`, 'Yakanın altındaki 6 ince dil esneyerek çalışıyor, onları kırmayın.', 'Brim kalıntılarını temizlerken düğmelerin pimlerini ve şapkanın dört ayağını kırmayın.'],
   },
 };
 
@@ -162,21 +162,21 @@ export function buildPierrot(p) {
     look: { assembled: [0.38, -1.28, 0.24], exploded: [1.15, -1, 0.34] },
     shopping: [
       SHOP.monitor, SHOP.coin,
-      washers ? { name: `${n} steel washers for M8 screws, 24 mm across`, detail: '2 mm thick, about 6 g each. Coins of the same size work too', tr: 'M8 çamurluk pulu 24 mm', grams: n * coin }
+      washers ? { name: `${n} steel washers for M8 screws, 24 mm across`, detail: '2 mm thick, about 6 g each. Coins of the same size work too', tr: 'M8 geniş pul DIN 9021 24 mm', grams: n * coin }
         : { name: is(26.15) ? `${n} coins of 1 Turkish lira` : is(28.15) ? `${n} coins of 5 Turkish lira` : `${n} coins or steel washers, ${p.coinD} mm across`,
-          detail: `${is(26.15) ? 'Old and new ones may be mixed. ' : ''}Steel washers for M8 screws work too, 24 mm across and 2 mm thick. Then set the coin to 24 and 2 mm before you order the print`, tr: 'M8 çamurluk pulu 24 mm', grams: n * coin },
-      { name: '1 paper napkin and a strip of tape', detail: 'So the coins do not rattle', tr: 'kağıt peçete, şeffaf bant', grams: 2 },
+          detail: `${is(26.15) ? 'Old and new ones may be mixed. ' : ''}Steel washers for M8 screws work too, 24 mm across and 2 mm thick. Then set the coin to 24 and 2 mm before you order the print`, tr: 'M8 geniş pul DIN 9021 24 mm', grams: n * coin },
+      { name: '1 paper napkin and a strip of tape', detail: `So the ${washers ? 'washers' : 'coins'} do not rattle`, tr: 'kağıt peçete, şeffaf bant', grams: 2 },
     ],
     steps: [
-      `Roll the ${n} coins up in a strip of tape. Drop the roll into the round well in the belly and push a crumpled napkin on top, so nothing rattles.`,
+      `Roll the ${n} ${washers ? 'washers' : 'coins'} up in a strip of tape. Drop the roll into the round well in the belly and push a crumpled napkin on top, so nothing rattles.`,
       'Press two buttons into the belly and the third one into the hat.',
       'Turn the ruff until its small rib is over the gap at the back of the ball. Press it down all around until it clicks.',
-      'Put the battery into the monitor. Slide the monitor into the neck, face to the front.',
+      'Take the back cover off the monitor, put its battery in and close it again. Slide the monitor into the neck, face to the front.',
       'Push the hat on from above. Its feet stand left and right of the air holes, so the monitor can breathe. If it sits loose, stick a small piece of tape inside one foot.',
       'Set him on a hard, flat table and give him a push. If he likes to stop in a wrong place, rub his round bottom on fine sandpaper for a minute. That takes off the steps of the print.',
       'For a new battery take the hat off and pull the monitor out. Small parts and a button cell are not for children under three.',
     ],
-    facts: () => [['Size', `${(2 * RUFF).toFixed(0)} mm across, ${high.toFixed(0)} mm high`], ['Pieces', '6 printed, no glue, no screws'], ['Belly', `${n} coins, ${(n * coin).toFixed(0)} g`], ['One swing', `${swing.period.toFixed(1)} seconds`], ['His face', `Looks up by ${(ALPHA / DEG - leans).toFixed(0)}°`]] };
+    facts: () => [['Size', `${(2 * RUFF).toFixed(0)} mm across, ${high.toFixed(0)} mm high`], ['Pieces', '6 printed, no glue, no screws'], ['Belly', `${n} ${washers ? 'washers' : 'coins'}, about ${(n * coin).toFixed(0)} g`], ['One swing', `${swing.period.toFixed(1)} seconds`], ['His face', `Looks up by ${(ALPHA / DEG - leans).toFixed(0)}°`]] };
 }
 
 // Rolling without sliding, solved in small steps: gravity on a centre of mass that hangs `d` below the centre of the ball, and a little friction

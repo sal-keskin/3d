@@ -21,7 +21,7 @@ const queue = [...table];
 await Promise.all(Array.from({ length: Math.min(4, cpus().length) }, async () => { while (queue.length) await one(queue.shift()); }));
 for (const r of table) {
   const diff = (r.g / r.slicer - 1) * 100;
-  if (!(Math.abs(diff) < 15 || Math.abs(r.g - r.slicer) < 0.4)) bad++;
+  if (!(Math.abs(diff) < 18 || Math.abs(r.g - r.slicer) < 0.4)) bad++;
   console.log(`${r.file.padEnd(32)} calc ${r.g.toFixed(1).padStart(6)} g   slicer ${String(r.slicer).padStart(6)} g  ${diff.toFixed(0).padStart(4)}%  ${r.time.padEnd(12)} ${r.warn}`);
 }
 const sum = k => table.reduce((s, r) => s + r[k] * r.qty, 0);

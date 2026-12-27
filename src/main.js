@@ -12,18 +12,20 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const KEY = 'motion-lab-1';
 const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
+const linked = () => MODELS.find(m => m.id === location.hash.slice(1))?.id;
 const state = {
-  id: MODELS.some(m => m.id === location.hash.slice(1)) ? location.hash.slice(1) : 'buggy',
+  id: linked() || 'buggy',
   view: 'assembled',
   params: Object.fromEntries(MODELS.map(m => [m.id, clean(m, saved.params?.[m.id])])),
-  print: { material: 'PLA', walls: 3, infill: 15, ...saved.print },
+  print: { material: 'PLA', walls: 3, infill: 15 },
   colors: Object.fromEntries(MODELS.map(m => [m.id, m.colors.map(([, c], i) => /^#[0-9a-f]{6}$/.test(saved.dyes?.[m.id]?.[i]) ? saved.dyes[m.id][i] : c)])),
 };
-if (!MATERIALS[state.print.material]) state.print.material = 'PLA';
-function clean(m, old = {}) {                                    // keep saved values only where they are still valid
+if (Object.hasOwn(MATERIALS, saved.print?.material)) state.print.material = saved.print.material;
+for (const k of ['walls', 'infill']) { const v = saved.print?.[k]; if (typeof v === 'number' && v >= $(k).min && v <= $(k).max) state.print[k] = v; }
+function clean(m, old) {                                         // keep saved values only where they are still valid
   const v = defaults(m);
   for (const p of m.params) {
-    const o = old[p.key];
+    const o = old?.[p.key];
     if (p.options ? p.options.some(x => x[0] === o) : typeof o === 'number' && o >= p.min && o <= p.max) v[p.key] = o;
   }
   return v;
@@ -33,47 +35,56 @@ const def = () => MODELS.find(m => m.id === state.id);
 
 let model = null, plates = [], order = null, time = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, picked = null;
 const player = createPlayer();
-const scene = createScene($('stage'), { onPick: id => pick(id === picked ? null : id, true), covered: () => {
-  const s = $('stage').getBoundingClientRect();
-  return [document.querySelector('.stage header').getBoundingClientRect().bottom - s.top, s.bottom - $('transport').getBoundingClientRect().top];
+const scene = createScene($('stage'), { onPick: id => pick(id === picked ? null : id, true), covered: () => {                    // how far the controls reach into the picture. On a low screen they stand beside it
+  const s = $('stage').getBoundingClientRect(), h = document.querySelector('.stage header').getBoundingClientRect(), t = $('transport').getBoundingClientRect(), beside = h.width < s.width * 0.6;
+  return beside ? { top: 0, right: 0, bottom: 0, left: h.right - s.left } : { top: h.bottom - s.top, right: 0, bottom: s.bottom - t.top, left: 0 };
 } });
 
 // ---- Building -------------------------------------------------------------
 const pause = () => new Promise(r => setTimeout(r));
-let busy = false, again = null;
-async function rebuild(reframe) {
-  if (busy) { again = again || reframe || 'same'; return; }
-  busy = true; $('busy').hidden = false;
-  try {
-    do {
-      const fresh = reframe === true || again === true; again = null; reframe = null;
-      const d = def(), id = state.id;
-      const next = await buildModel(d, state.params[id], { walls: state.print.walls, pause });
-      if (id !== state.id) { again = true; continue; }
-      model = next; plates = arrange(model.parts);
+let busy = false, again = null, shown = null, broken = false, timer;              // `again`: a newer wish waits, 'open' for another object or a reset, 'size' for a change. `shown`: id of the object in the picture
+async function rebuild() {
+  clearTimeout(timer); timer = null;
+  if (busy || !again) return;
+  busy = true; $('busy').textContent = 'Building the parts…';
+  while (again && !timer) {
+    const fresh = again === 'open', d = def(), id = d.id; again = null;
+    try {
+      const next = await buildModel(d, state.params[id], { walls: state.print.walls, pause: async () => { await pause(); if (again) throw new Error('old'); } });      // stop as soon as something newer is wanted
+      model = next; shown = id; plates = arrange(model.parts);
       if (fresh) { time = model.motion.start; $('time').step = model.motion.step || 0.01; $('time').max = model.motion.duration; }
       $('v-inside').parentElement.hidden = !model.inside;
       if (state.view === 'inside' && !model.inside) { state.view = 'assembled'; $('v-assembled').checked = true; }
       $('sound').hidden = !player.load(model);
-      scene.setModel(id, model, plates);
+      scene.setModel(id, model, plates); dye();
       scene.pose(time);
-      if (fresh) scene.setView(state.view, true); else if (state.view === 'bed') scene.setView('bed');
-      showResults(); $('error').hidden = true;
-    } while (again);
-  } catch (e) {
-    console.error(e);
-    $('error').textContent = 'This combination of sizes does not work. Undo the last change or reset the sizes.'; $('error').hidden = false;
+      if (fresh) scene.setView(state.view, true); else scene.refit();
+      showResults(); broken = false; $('error').hidden = true;
+    } catch (e) {
+      if (again) { if (fresh) again = 'open'; continue; }
+      console.error(e); broken = true;
+      $('error').textContent = 'This combination of sizes does not work. Undo the last change or reset the sizes.'; $('error').hidden = false;
+    }
+    document.body.toggleAttribute('data-stale', shown !== state.id);
   }
-  busy = false; $('busy').hidden = true;
+  busy = false; if (!timer) $('busy').textContent = '';
 }
-let timer; const later = () => { clearTimeout(timer); timer = setTimeout(() => rebuild(), 220); };
+const wish = kind => { if (again !== 'open') again = kind; };
+const later = (kind = 'size', wait = 220) => { wish(kind); $('busy').textContent = 'Building the parts…'; clearTimeout(timer); timer = setTimeout(rebuild, wait); };
+// Files are made from the finished parts, never from the object that was there before
+async function settled() {
+  if (busy || again) $('note').textContent = 'Building the parts first…';
+  while (busy || again) await new Promise(r => setTimeout(r, 60));
+  if (broken || !model) $('note').textContent = 'These sizes do not work. Reset them first.'; else if ($('note').textContent.startsWith('Building')) $('note').textContent = '';
+  return !broken && !!model;
+}
 
 // ---- Controls -------------------------------------------------------------
 const fill = el => el.style.setProperty('--p', `${(el.value - el.min) / (el.max - el.min) * 100}%`);
 const show = (p, v) => `${+(+v).toFixed(2)}${p.unit ? ` ${p.unit}` : ''}`;
 function drawParams() {
   const d = def(), v = state.params[d.id], groups = [...new Set(d.params.map(p => p.group))];
-  $('title').textContent = d.title; $('tagline').textContent = d.tagline;
+  $('title').textContent = d.title; $('tagline').textContent = d.tagline; document.title = `${d.title} · Motion Lab`;
   $('params').innerHTML = groups.map(g => `<fieldset><legend>${esc(g)}</legend>${d.params.filter(p => p.group === g).map(p => p.options
     ? `<div class="field"><span id="l-${p.key}">${esc(p.label)}</span><div class="seg" role="radiogroup" aria-labelledby="l-${p.key}">${p.options.map(([k, n]) => `<label><input type="radio" id="p-${p.key}-${k}" name="p-${p.key}" value="${k}" data-key="${p.key}"${v[p.key] === k ? ' checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div></div>`
     : `<div class="field"><label for="p-${p.key}">${esc(p.label)}</label><output id="o-${p.key}" for="p-${p.key}">${show(p, v[p.key])}</output><input type="range" id="p-${p.key}" data-key="${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" value="${v[p.key]}" aria-valuetext="${show(p, v[p.key])}"></div>`).join('')}</fieldset>`).join('');
@@ -85,7 +96,7 @@ function drawParams() {
 }
 function dye() {
   const c = state.colors[state.id];
-  scene.plastics(c); c.forEach((v, i) => document.documentElement.style.setProperty(`--c${i}`, v));
+  if (shown === state.id) { scene.plastics(c); c.forEach((v, i) => document.documentElement.style.setProperty(`--c${i}`, v)); }      // the object before keeps its colors until the new one is ready
   $('palettes').querySelectorAll('input').forEach((el, i) => { el.checked = def().palettes[i][1].every((v, k) => v === c[k]); });   // no set is marked once a color is changed by hand
 }
 $('palettes').addEventListener('change', e => {
@@ -101,7 +112,7 @@ $('params').addEventListener('input', e => {
   if (!p.options) { fill(e.target); $(`o-${p.key}`).textContent = show(p, v); e.target.setAttribute('aria-valuetext', show(p, v)); }
   save(); later();
 });
-$('reset').addEventListener('click', () => { state.params[state.id] = defaults(def()); state.colors[state.id] = def().colors.map(c => c[1]); save(); drawParams(); rebuild(true); });
+$('reset').addEventListener('click', () => { state.params[state.id] = defaults(def()); state.colors[state.id] = def().colors.map(c => c[1]); save(); drawParams(); again = 'open'; rebuild(); });
 
 // Objects of one family share a tab, and a second row picks one of them
 const FAMILIES = { clock: 'Clocks' }, tabs = MODELS.filter((m, i) => !m.family || MODELS.findIndex(q => q.family === m.family) === i);
@@ -118,14 +129,14 @@ function drawTabs() {
   recent[d.family] = d.id; $(`s-${d.id}`).checked = true; show(`s-${d.id}`);
 }
 function openModel(id) {
-  if (id === state.id && model) return;
-  state.id = id; picked = null; scene.highlight(null);
-  drawTabs(); drawParams(); rebuild(true); save();
+  if (id === state.id) return;
+  state.id = id; picked = null; scene.highlight(null); document.body.toggleAttribute('data-stale', shown !== id);
+  drawTabs(); drawParams(); later('open', 120); save();               // a short wait, so arrow keys can run along the row
 }
 const go = id => { openModel(id); history.replaceState(null, '', `#${id}`); };
 $('models').addEventListener('change', e => { const kin = MODELS.filter(m => m.family === e.target.value); go(kin.length ? (kin.find(m => m.id === recent[e.target.value]) || kin[0]).id : e.target.value); });
 $('styles').addEventListener('change', e => go(e.target.value));
-addEventListener('hashchange', () => { const id = location.hash.slice(1); if (MODELS.some(m => m.id === id)) openModel(id); });
+addEventListener('hashchange', () => { if (linked()) openModel(linked()); });
 $('views').addEventListener('change', e => { state.view = e.target.value; scene.setView(state.view); for (const k of ['play', 'time', 'sound']) $(k).disabled = state.view === 'bed'; });
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) player.tick(time, false); });
@@ -165,12 +176,12 @@ function showResults() {
   $('facts').innerHTML = model.facts(printed + extra).map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('');
   $('shop').innerHTML = model.shopping.map((b, i) => `<li><strong>${esc(b.name)}</strong><span>${esc(b.detail)}</span>${b.tr ? `<span class="copying"><button type="button" class="copy" command="--copy" commandfor="tr-${i}"><span class="sr">Copy </span><span id="tr-${i}" lang="tr">${esc(b.tr)}</span></button><span class="tip" role="status"></span></span>` : ''}</li>`).join('');
   $('steps').innerHTML = model.steps.map(s => `<li>${esc(s)}</li>`).join('');
-  const names = plates.map(plateName);
-  $('plates').textContent = plates.length === 1 ? 'Everything fits on one 220 × 220 mm bed.' : `${plates.length} beds of 220 × 220 mm, one color each: ${names.join(', ').toLowerCase()}. No filament swaps.`;
+  const all = plates.map(plateName), names = [...new Set(all)].map(n => { const k = all.filter(m => m === n).length; return n.toLowerCase() + (k > 1 ? ` (${k} beds)` : ''); });
+  $('plates').textContent = plates.length === 1 ? 'Everything fits on one 220 × 220 mm bed.' : `${plates.length} beds of 220 × 220 mm, one color each: ${names.join('; ')}. No filament swaps.`;
   $('save3mf').textContent = plates.length === 1 ? 'Print file (3MF)' : `Print files (${plates.length} × 3MF)`;
   showOrder();
 }
-function showOrder() { if (model) { order = orderOf(def(), model, state.params[state.id], state.colors[state.id], state.print); $('message').textContent = order.message; } }
+function showOrder() { if (model && shown === state.id) { order = orderOf(def(), model, state.params[state.id], state.colors[state.id], state.print); $('message').textContent = order.message; } }
 const plateName = q => q.material ? `${q.material} parts` : def().colors['abc'.indexOf(q.color)][0];
 function pick(id, scroll) {
   picked = id; scene.highlight(id);
@@ -193,24 +204,26 @@ async function give(filename, data) {
   say(`${filename} downloaded.`);
 }
 const partFile = p => `${state.id}-${p.id}_x${p.qty}.stl`;
-$('parts').addEventListener('click', e => {
+$('parts').addEventListener('click', async e => {
   const s = e.target.closest('[data-stl]'), k = e.target.closest('[data-pick]');
-  if (s) { const p = model.parts.find(q => q.id === s.dataset.stl); give(partFile(p), stl([{ mesh: p.bed }])); }
+  if (s) { if (!await settled()) return; const p = model.parts.find(q => q.id === s.dataset.stl); if (p) give(partFile(p), stl([{ mesh: p.bed }])); }
   else if (k) pick(k.dataset.pick === picked ? null : k.dataset.pick);
 });
-$('save3mf').addEventListener('click', () => {
-  if (!model) return;
+$('save3mf').addEventListener('click', async () => {
+  if (!await settled()) return;
   const parts = model.parts.map(p => ({ name: p.name, mesh: p.bed })), files = plates.map(q => threeMF(parts, q.items));
   if (files.length === 1) give(`${state.id}.3mf`, files[0]);
   else give(`${state.id}-beds.zip`, zip(Object.fromEntries(files.map((f, i) => [`${state.id}-bed-${i + 1}-${plateName(plates[i]).toLowerCase().replace(/[^a-z]+/g, '-')}.3mf`, f]))));
 });
 $('saveorder').addEventListener('click', async e => {
-  if (!model || e.target.ariaBusy === 'true') return;
-  e.target.ariaBusy = 'true'; $('note').textContent = 'Drawing the form…'; await new Promise(r => setTimeout(r, 30));
+  const button = e.target; if (button.ariaBusy === 'true') return;
+  button.ariaBusy = 'true';
+  if (!await settled()) { button.ariaBusy = 'false'; return; }
+  $('note').textContent = 'Drawing the form…'; await new Promise(r => setTimeout(r, 30));
   const camera = createCamera(model, state.colors[state.id]);
   try { await give(`${order.name}.zip`, await packOrder(order, model, plates, camera)); }
   catch (x) { console.error(x); $('note').textContent = 'The package could not be made. The STL buttons below still work.'; }
-  camera.close(); e.target.ariaBusy = 'false';
+  camera.close(); button.ariaBusy = 'false';
 });
 
 // ---- Copying ------------------------------------------------------------------
@@ -263,6 +276,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 drawTabs(); drawParams(); drawPrint(); drawPlay(); paint(); scene.resize();
-initKit({ wasmBinary }).then(() => rebuild(true)).then(() => { requestAnimationFrame(loop); document.body.dataset.ready = '1'; })
-  .catch(e => { console.error(e); $('busy').hidden = true; $('error').hidden = false; $('error').textContent = 'This browser could not start the 3D engine. Try a recent version of Chrome, Firefox or Safari.'; });
+again = 'open';
+initKit({ wasmBinary }).then(rebuild).then(() => { requestAnimationFrame(loop); document.body.dataset.ready = '1'; })
+  .catch(e => { console.error(e); again = null; $('busy').textContent = ''; $('error').hidden = false; $('error').textContent = 'This browser could not start the 3D engine. Try a recent version of Chrome, Firefox or Safari.'; });
 window.motionLab = { state, player, get model() { return model; }, get order() { return order; }, seek: t => { playing = false; drawPlay(); time = t; } };

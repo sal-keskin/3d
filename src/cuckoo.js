@@ -19,10 +19,10 @@ export const cuckoo = {
     ...FIT, PRESS, SLIDE,
   ],
   words: {
-    title: 'Guguklu ev saati',
-    parts: { ...HAND_WORDS, second: ['Kuşlu saniye ibresi', { layer: 0.12 }], house: 'Ev gövdesi', dial: 'Kadran plakası, 12 işaretli ve laleli', window: 'Termometre yuvalı pencere', doors: 'Kapıları açık pencere', room: 'Kapıların arkasına giren küçük oda', roof: 'Kiremitli çatı', lace: 'Oymalı çatı süsü', base: 'Raylı kaide, taş desenli' },
-    notes: ['Ev gövdesinin ve oymalı çatı süsünün ön yüzü tablaya bakıyor. En çok o yüzler görünecek, bu yüzden temiz ve pürüzlü (textured) PEI tabla kullanın.', 'Çatı arka kenarının üstünde dik basılıyor. Kiremitler yan duvarda kalıyor, destek gerekmiyor.', 'Stokta varsa mat PLA kullanın. İpek ve parlak filament istemiyorum.', 'Akrep, yelkovan ve yedeklerini aynı anda basın, küçük parçalar arada soğusun.'],
-    checks: p => [HAND_CHECK, p.monitor === 'mi' ? 'Pencere, önden bastırınca evin duvarına klik diye oturmalı. Arkasındaki ince dilleri kırmayın.' : 'Küçük oda, kapıların açıklığına arkadan elle ve sıkıca geçmeli. Küçük kapıları kırmayın.', 'Çatı, evin arkasından itince iki rayda sonuna kadar kaymalı ve klik diye oturmalı.', 'Oymalı süsün arkasındaki dört dil, çatının ön kenarındaki yarıklara elle bastırınca girmeli.', ...(p.mount === 'desk' ? ['Ev, kaidenin iki rayında geriye doğru kaymalı ve klik diye oturmalı.'] : []), 'Kuşun gagası, kanatları ve ince kolu kırılmadan gelsin. Lütfen kuşlu ibreyi ayrı bir küçük kutuya koyun.'],
+    title: 'Guguklu saat',
+    parts: { ...HAND_WORDS, second: ['Kuşlu saniye ibresi', { layer: 0.12 }], house: 'Ev gövdesi', dial: 'Kadran plakası (12 işaretli, laleli)', window: 'Termometre yuvalı pencere', doors: 'Küçük kapılı pencere', room: 'Kapılı pencerenin arka bölmesi', roof: 'Kiremitli çatı', lace: 'Oymalı çatı süsü', base: 'Taş desenli raylı kaide' },
+    notes: ['Ev gövdesinin ve oymalı çatı süsünün ön yüzü tablaya bakıyor. En çok o yüzler görünecek, bu yüzden temiz ve dokulu (textured) PEI tabla kullanın.', 'Çatı, arka kenarının üzerinde dik basılıyor. Kiremitler yan duvarlarda kaldığı için destek gerekmiyor.', 'Stokta varsa mat PLA kullanın. İpek (silk) ve parlak filament istemiyorum.', 'Akrep ve yelkovanların hepsini aynı anda basın, küçük parçalar arada soğusun.'],
+    checks: p => [HAND_CHECK, 'Kadran plakasındaki işaretler ve laleler, arkadan elle bastırınca ev gövdesinin yarıklarına girmeli.', p.monitor === 'mi' ? 'Pencere, önden bastırınca ev gövdesine tık sesiyle oturmalı. Arkasındaki ince dilleri kırmayın.' : 'Arka bölme, kapılı pencerenin açıklığına arkadan elle ve sıkıca geçmeli. Pencerenin küçük kapılarını kırmayın.', 'Çatı, ev gövdesinin üstündeki iki çıkıntı boyunca arkadan öne kaymalı ve sonunda tık sesiyle oturmalı.', 'Oymalı çatı süsünün arkasındaki dört dil, elle bastırınca çatının ön kenarındaki yarıklara girmeli.', ...(p.mount === 'desk' ? ['Ev gövdesi, kaidenin iki rayında geriye doğru kaymalı ve sonunda tık sesiyle oturmalı.'] : []), 'Kuşun gagası, kanatları ve ince kolu kırılmadan gelsin. Lütfen kuşlu saniye ibresini küçük ve ayrı bir kutuya koyun.'],
   },
 };
 
@@ -156,7 +156,7 @@ export function buildCuckoo(p) {
     ...(desk ? feet.map(([x, y]) => ({ kind: 'foot', r: 4, len: FEET, at: () => new Matrix4().makeTranslation(x, y, 0), away: [0, 0, -45] })) : [screwBought(on(0, hookY, -DEEP + SCREW.out), [0, 0, 0])])];
   return { parts, inst, bought, motion: clockMotion(10 * 3600 + 8 * 60 + 58), wall: WALL, hookY, inside: false, foot: desk ? [-wide / 2 + 6, wide / 2 - 6, -FRONT + 5, DEEP + REAR - 5] : null,
     look: { assembled: [0.35, -1.3, 0.12], exploded: [1.25, -0.85, 0.35], ...(desk ? {} : { wall: DEEP }) },
-    shopping: [BUY.movement, BUY.battery, ...(mi ? [SHOP.monitor, SHOP.coin] : []), desk ? { name: '4 clear rubber feet, 8 mm wide', detail: 'About 2 mm thick, self-adhesive', tr: '8 mm yapışkanlı silikon tampon', grams: 0.4 } : SHOP.screw, BUY.glue],
+    shopping: [BUY.movement, BUY.battery, ...(mi ? [SHOP.monitor, SHOP.coin] : []), desk ? { name: '4 clear rubber feet, 8 mm wide', detail: 'About 2 mm thick, self-adhesive', tr: '8x2 mm şeffaf yapışkanlı silikon tampon', grams: 0.4 } : SHOP.screw, BUY.glue],
     steps: [
       'Lay the house on its face on a soft cloth. Put the plate with the marks in from behind, so that the 12 marks, the sill and the two tulips come out in front.',
       HAND_STEPS.movement,
@@ -166,13 +166,13 @@ export function buildCuckoo(p) {
       HAND_STEPS.set,
       'Slide the roof on from behind. Two ribs guide it, and it clicks at the end.',
       'Press the four tongues of the carved board into the front edge of the roof. Now the roof cannot slide off any more. If the board feels loose, add a drop of glue.',
-      ...(mi ? ['Hold the window with one hand and push the monitor in from behind until both clips hold it. For a new battery, press on the rim of its front with both thumbs and it comes out again.'] : []),
-      ...(desk ? ['Stick the four rubber feet under the base. Set the house in front of the two rails and push it back until it clicks. Without the base the same house also hangs on a screw.']
-        : ['Put the screw into the wall and leave its head 3 mm out. Hold the clock flat on the wall, a little too high, and lower it: the gable finds the screw by itself. For a new battery, lift the clock off. For a shelf choose Desk, it adds a paved base.']),
+      ...(mi ? ['Take the back cover off the monitor, put its battery in and close it again. Hold the window with one hand and push the monitor in from behind, face to the front, until both clips hold it. For a new battery, press on the rim of its front with both thumbs and it comes out again.'] : []),
+      ...(desk ? ['Stick the four rubber feet under the base. Set the house in front of the two rails and push it back until it clicks. The back is open, so you reach battery and wheel from there. Without the base the same house also hangs on a screw.']
+        : ['Put the screw into the wall and leave its head 3 mm out. Hold the clock flat on the wall, a little too high, and lower it: the gable finds the screw by itself. For a new battery, or to set the time, lift the clock off. The back is open.']),
     ],
     facts: () => [
       ['Size', `${(2 * at(SLOPE, SLAB)[0]).toFixed(0)} × ${(TOP + (SLAB + CAP) * S2 + B + lift).toFixed(0)} × ${desk ? deepB : (DEEP + Math.max(OUT, hands.top)).toFixed(0)} mm`],
-      ['Pieces', `${inst.length} printed, one nut`],
+      ['Pieces', `${inst.length} printed${p.sizes === 'three' ? ' and 4 spare hands' : ''}`],
       ['Second hand', 'A cuckoo, balanced by its egg'],
       desk ? ['Standing', 'Clicks onto a paved base'] : ['Hanging', 'One screw, the gable centers itself'],
       mi ? ['Monitor', `Gets air through the ${desk ? 'back' : 'floor'} and the heart`] : ['Attic', 'Two doors, three eggs, nobody home'],

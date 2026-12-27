@@ -121,7 +121,7 @@ export function buildPencil(p) {
 
   const f = v => v.toFixed(0);
   return { parts, inst, bought, dims: d, motion, inside: true, look: { assembled: [0.36, -1.1, 0.98], exploded: [0.62, -1.25, 0.36], inside: [0.7, -1.2, 0.42] },
-    shopping: [{ name: '4 clear rubber feet, 8 mm wide', detail: 'About 2 mm thick, self-adhesive, so it does not slide on the desk', tr: '8 mm yapışkanlı silikon tampon', grams: 0.4 }],
+    shopping: [{ name: '4 clear rubber feet, 8 mm wide', detail: 'About 2 mm thick, self-adhesive, so it does not slide on the desk', tr: '8x2 mm şeffaf yapışkanlı silikon tampon', grams: 0.4 }],
     steps: [
       'Press the finger pin into the dial.',
       'Push the screw of the dial through the large hole, from the outside. Hold the housing upside down.',

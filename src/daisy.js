@@ -19,10 +19,10 @@ export const daisy = {
     ...FIT, PRESS, SLIDE,
   ],
   words: {
-    title: 'Papatya saat',
+    title: 'Papatya biçimli saat',
     parts: { ...HAND_WORDS, second: ['Arılı saniye ibresi', { layer: 0.12 }], heart: 'Papatya göbeği (saat kasası)', petal: 'Papatya yaprağı (mıknatıs yuvalı)' },
-    notes: ['Yapraklar ile göbeğin görünen yüzü tablaya bakıyor. Temiz, pürüzlü (textured) PEI tabla kullanın.', 'Stokta varsa mat PLA kullanın. İpek ve parlak filament istemiyorum.', 'Akrep, yelkovan ve yedeklerini aynı anda basın, küçük parçalar arada soğusun.'],
-    checks: () => ['12 yaprağın hepsi aynı. Yaprağın ucundaki küçük dil, göbeğin arka kenarındaki yarıklara elle rahatça girmeli.', 'Yapraklardaki ve göbekteki yuvarlak yuvalara 8x3 mm mıknatıs yapıştıracağım. İçlerinde iplik veya çapak kalmasın.', HAND_CHECK, 'Saniye ibresindeki arının antenleri ince. İbreyi tabladan nazikçe ayırın.'],
+    notes: ['Yaprakların ve göbeğin görünen yüzü tablaya bakıyor. Temiz ve dokulu (textured) PEI tabla kullanın.', 'Stokta varsa mat PLA kullanın. İpek (silk) ve parlak filament istemiyorum.', 'Akrep ve yelkovanların hepsini aynı anda basın, küçük parçalar arada soğusun.'],
+    checks: () => ['12 yaprağın hepsi aynı. Yaprağın dar ucundaki küçük dil, göbeğin arka kenarındaki yarıklara elle rahatça girmeli.', 'Yapraklardaki ve göbekteki yuvarlak yuvalara 8 × 3 mm mıknatıs yapıştıracağım. Yuvaların içinde iplik veya çapak kalmasın.', HAND_CHECK, 'Saniye ibresindeki arının antenleri ince. İbreyi tabladan dikkatle ayırın.'],
   },
 };
 
@@ -120,15 +120,15 @@ export function buildDaisy(p) {
   return { parts, inst, bought, motion: clockMotion(), wall: WALL, inside: true, dims: { spots: heart.spots, seeds: heart.seeds, drop: second.drop, reach: DROP + second.drop, R, deep: DEEP, magnet: MAG, posts: POSTS.length },
     look: { assembled: [0.2, -1.3, 0.13], exploded: [1, -1.05, 0.34], inside: [-0.55, 1.2, 0.35], wall: DEEP + DOOR },
     shopping: [BUY.movement, BUY.battery,
-      { name: `${count} magnets, 8 × 3 mm`, detail: 'Neodymium discs, usually sold in packs of 30. First check with any magnet that your fridge door holds one. Glue them in well: loose magnets are dangerous for children', tr: 'neodyum mıknatıs 8x3 mm yuvarlak 30 adet', grams: +(count * MAG.grams).toFixed(1) },
-      { ...SHOP.grip, detail: 'About 0.5 mm thick, six small pieces over the magnets of the heart. They stop it from sliding down the door' }, SHOP.glue],
+      { name: `${count} magnets, 8 × 3 mm`, detail: 'Neodymium discs, sold in packs of 20, 30 or 50. First check with any magnet that your fridge door holds one. Glue them in well: loose magnets are dangerous for children', tr: 'neodyum mıknatıs 8x3 mm yuvarlak 30 adet', grams: +(count * MAG.grams).toFixed(1) },
+      { ...SHOP.grip, detail: 'The kind for bathtubs, 0.5 to 1 mm thick. Six small pieces go over the magnets of the heart, so it does not slide down the door. The sandy tape for stairs scratches the door' }, SHOP.glue],
     steps: [
-      'Glue one magnet into every petal and six into the heart. They must not stick out. It does not matter which side faces out. Let the glue dry overnight, then put a small piece of thin silicone over each of the six in the heart.',
-      `Turn the heart so that its one big seed is on top. This is 12 o'clock. ${HAND_STEPS.movement}`, HAND_STEPS.hands, HAND_STEPS.middle, HAND_STEPS.set,
+      'Glue one magnet into every petal and six into the heart. They must not stick out. It does not matter which side faces out. Let the glue dry overnight, then put a small piece of the soft tape over each of the six in the heart.',
+      `Turn the heart so that its one big seed is on top. This is 12 o'clock. ${HAND_STEPS.movement}`, `Now lay the heart on its back, that is easier for the hands. ${HAND_STEPS.hands}`, HAND_STEPS.middle, HAND_STEPS.set,
       'Put the heart on the fridge with the big seed on top.',
       'Lay the petals on the door around it, one after the other, and push each one towards the middle. Its small tongue slides into a slot under the edge of the heart and holds it straight.',
-      'For a note, lift the tip of a petal and put the paper under it. For a new battery, take the heart by its edge and pull only the heart off. The petals stay where they are.',
+      'For a note, lift the tip of a petal and put the paper under it. For a new battery, or to set the time, take the heart by its edge and pull only the heart off. The petals stay where they are.',
     ],
-    facts: () => [['Size', `${p.size} mm across, ${Math.round(DEEP + hands.top)} mm deep`], ['Pieces', '12 petals, 1 heart, 3 hands'], ['Holds with', `${count} magnets, on a steel door`], ['Seeds', `${heart.seeds}, on the golden angle`], ['White door?', 'Coral or lilac petals stand out more']] };
+    facts: () => [['Size', `${p.size} mm across, ${Math.round(DEEP + hands.top)} mm deep`], ['Pieces', `12 petals, 1 heart, 3 hands${p.sizes === 'three' ? ', 4 spare hands' : ''}`], ['Holds with', `${count} magnets, on a steel door`], ['Seeds', `${heart.seeds}, on the golden angle`], ['White door?', 'Coral or lilac petals stand out more']] };
 }
 export default { ...daisy, build: buildDaisy };

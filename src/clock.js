@@ -24,13 +24,13 @@ export const clock = {
 
 const DEG = Math.PI / 180, LEAN = 18 * DEG, TOP = 36 * DEG, DESK = 72 * DEG, RIDGE = 1.6;                      // golden triangle: 36 degrees at the top, 72 at the desk, long side = base × 1.618
 const FACE = 2, DISC = 1.2, FLOOR = 2.4, SIDE = 3.2, SKIN = 1.6;                                               // front plate, plate with the marks, base, side wall, side wall beside the groove
-const SHADE = 1.4, BACK = 2, LOOSE = 0.35, FEET = 1.2, TRAY = 0.8, PLINTH = 6;                                       // how deep the back sits, its thickness, air in the groove, rubber feet, floor of the support frame, stand
+const SHADE = 1.4, BACK = 2, LOOSE = 0.35, FEET = 1.2, TRAY = 0.8, PLINTH = 6;                                       // how deep the back sits, its thickness, air in the groove, rubber feet, floor of the holder, stand
 
 export function clockDims(p) {
   const S = p.size, u = S / 12, L = S + RIDGE / (2 * Math.sin(LEAN)), base = 2 * L * Math.sin(LEAN);             // u is one twelfth of the front, L the long side of the triangle
   const behind = (y, off) => (L - S / 2 - y) * Math.tan(TOP) - off / Math.cos(TOP);                              // depth at height y of the back, or of a plane `off` inside it
-  const wall = FACE + DISC + (p.frame === 'legs' ? TRAY : 0);                                                      // plastic between the movement and the nut
-  return { S, u, L, base, behind, wall, high: L * Math.cos(LEAN) - RIDGE / 2 / Math.tan(LEAN), room: behind(MOVEMENT.w / 2, SHADE + BACK + LOOSE) - wall - MOVEMENT.d };
+  const tray = p.frame !== 'legs' ? 0 : p.screw < 7.5 ? TRAY / 2 : TRAY, wall = FACE + DISC + tray;                // floor of the holder, thinner if the thread is very short; all plastic between the movement and the nut
+  return { S, u, L, base, behind, tray, wall, high: L * Math.cos(LEAN) - RIDGE / 2 / Math.tan(LEAN), room: behind(MOVEMENT.w / 2, SHADE + BACK + LOOSE) - wall - MOVEMENT.d };
 }
 
 const SWAP = new Matrix4().makeBasis({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, { x: 1, y: 0, z: 0 }).elements;
@@ -52,7 +52,10 @@ export function buildClock(p) {
   const solid = prism([[-h, 0], [h, 0], [h + RIDGE * sin, -RIDGE * cos], under(0, base)], h).intersect(block);
   const low = -h - 5, hi = L - h, tip = off => [hi - (FACE + off / Math.cos(TOP)) / Math.tan(TOP), -FACE];     // where a plane inside the back meets the front plate
   const groove = SHADE + BACK + LOOSE;
-  const hollow = prism([[hi, -FACE], under(FLOOR, (FACE + FLOOR * sin) / cos), under(FLOOR, base + 20), [hi, -140]], h - SIDE);
+  const room = prism([[hi, -FACE], under(FLOOR, (FACE + FLOOR * sin) / cos), under(FLOOR, base + 20), [hi, -140]], h - SIDE);
+  // Two blocks for the feet of the holder. The shaft of the movement is 16 mm long and goes in dead straight, but the floor climbs towards the back: so the feet stay above the highest floor they pass on their way
+  const inner = h - SIDE - 0.4, deep = 9, foot = FLOOR / cos + (wall + deep + 16) * Math.tan(LEAN) - h, ledge = rect(inner - 14, h, -h, foot - 0.15);
+  const hollow = p.frame === 'legs' ? room.subtract(ledge.add(ledge.mirror([1, 0])).extrude(wall + deep).translate(0, 0, -wall - deep)) : room;
   const rail = prism([tip(SHADE), tip(groove), back(groove, low), back(SHADE, low)], h - SKIN), open = prism([back(SHADE + 0.01, hi), back(SHADE + 0.01, low), [low, -200], [hi, -200]], h - SIDE);
   const desk = new Matrix4().makeBasis({ x: 1, y: 0, z: 0 }, { x: 0, y: sin, z: -cos }, { x: 0, y: cos, z: sin }).setPosition(0, -h, 0).elements;                  // from the desk to the body
   const feet = [-1, 1].flatMap(a => [12, base - 14].map(q => [a * (h - 11), q]));
@@ -71,12 +74,11 @@ export function buildClock(p) {
   const seat = new Matrix4().makeBasis({ x: 1, y: 0, z: 0 }, { x: 0, y: Math.cos(TOP), z: Math.sin(TOP) }, { x: 0, y: -Math.sin(TOP), z: Math.cos(TOP) })
     .setPosition(0, under(0, base)[0] - Math.sin(TOP) * SHADE, under(0, base)[1] + Math.cos(TOP) * SHADE);
 
-  // Support frame, if wanted: a tray that takes the movement and stands on the floor of the clock. The movement cannot turn in it, and its weight no longer hangs on the front
-  const inner = h - SIDE - 0.4, deep = 9, foot = FLOOR / cos - h + 0.25, half = MOVEMENT.w / 2 + 0.3;
+  // Holder for the movement, if wanted: a tray on two legs. The movement cannot turn in it, and its weight no longer hangs on the front.
+  const half = MOVEMENT.w / 2 + 0.3;
   const leg = poly([[half - 14, -half - 1], [half + 1.8, -half - 1], [inner, foot + 7], [inner, foot], [inner - 13, foot], [inner - 13, foot + 5]]), legs = leg.add(leg.mirror([1, 0])), beam = rect(-inner, inner, foot, foot + 5);
-  const holder = p.frame !== 'legs' ? null : union([rounded(2 * half + 3.6, 2 * half + 3.6, 3).add(legs).add(beam).subtract(circle(MOVEMENT.collar[0] + 1)).subtract(add2([-1, 1].flatMap(a => [-1, 1].map(b => circle(8).translate(a * 18, b * 18))))).extrude(TRAY),
-    rounded(2 * half + 3.6, 2 * half + 3.6, 3).subtract(rect(-half, half, -half, half)).subtract(rect(-half + 8, half - 8, half - 5, half + 5)).add(legs.subtract(legs.offset(-1.4, 'Miter', 2)).subtract(rect(-half, half, -half, half))).add(rect(-inner, inner, foot, foot + 1.4)).extrude(deep)])
-    .subtract(prism([under(FLOOR + 0.25, 0), under(FLOOR + 0.25, 60), [-h - 60, -60], [-h - 60, 0]], h).translate(0, 0, FACE + DISC).mirror([0, 0, 1]));                                            // its feet follow the sloping floor
+  const holder = p.frame !== 'legs' ? null : union([rounded(2 * half + 3.6, 2 * half + 3.6, 3).add(legs).add(beam).subtract(circle(MOVEMENT.collar[0] + 1)).subtract(add2([-1, 1].flatMap(a => [-1, 1].map(b => circle(8).translate(a * 18, b * 18))))).extrude(d.tray),
+    rounded(2 * half + 3.6, 2 * half + 3.6, 3).subtract(rect(-half, half, -half, half)).subtract(rect(-half + 8, half - 8, half - 5, half + 5)).add(legs.subtract(legs.offset(-1.4, 'Miter', 2)).subtract(rect(-half, half, -half, half))).add(rect(-inner, inner, foot, foot + 1.4)).extrude(deep)]);
 
   // Stand, if wanted: a plinth for the clock with a leaning cradle for the Mi monitor and a tray for paper clips. The monitor drops in from above
   const GAP = 8, CR = 50, dockW = S + GAP + CR, mx = h + GAP + CR / 2, V0 = 5, IN = MONITOR.pocket / 2, lean = new Matrix4().makeBasis({ x: 1, y: 0, z: 0 }, { x: 0, y: sin, z: cos }, { x: 0, y: -cos, z: sin }).setPosition(mx, -base / 2, PLINTH);
@@ -99,7 +101,7 @@ export function buildClock(p) {
     { id: 'body', name: 'Body', qty: 1, color: 'a', solid: body, print: over, note: 'Prints on its face' },
     { id: 'marks', name: 'Plate with 60 marks', qty: 1, color: 'b', solid: plate, print: same },
     { id: 'back', name: 'Sliding back', qty: 1, color: 'b', solid: panel, print: same, note: 'Prints on its outside' },
-    ...(holder ? [{ id: 'holder', name: 'Support frame', qty: 1, color: 'b', solid: holder, print: same }] : []),
+    ...(holder ? [{ id: 'holder', name: 'Holder for the movement', qty: 1, color: 'b', solid: holder, print: same }] : []),
     ...(dock ? [{ id: 'dock', name: 'Stand with a place for the monitor', qty: 1, color: 'b', solid: dock, print: same }] : []),
     ...(step?.parts || []),
     ...hands.parts,
@@ -131,25 +133,25 @@ export function buildClock(p) {
     shopping: [
       BUY.movement,
       BUY.battery,
-      { name: `${dock || step ? 8 : 4} clear rubber feet, 8 mm wide`, detail: 'About 2 mm thick, self-adhesive', tr: '8 mm yapışkanlı silikon tampon', grams: dock || step ? 0.8 : 0.4 },
-      BUY.glue,
+      { name: `${dock || step ? 8 : 4} clear rubber feet, 8 mm wide`, detail: 'About 2 mm thick, self-adhesive', tr: '8x2 mm şeffaf yapışkanlı silikon tampon', grams: dock || step ? 0.8 : 0.4 },
+      step ? { ...BUY.glue, detail: 'For the second hand and the frame, a few drops' } : BUY.glue,
       ...(dock || step ? [SHOP.monitor, SHOP.coin] : []),
     ],
     steps: [
       'Lay the body on its face on a soft cloth. Press the plate with the marks in from behind until all 60 marks fill their slots.',
-      ...(holder ? ['Set the movement into the support frame, battery side out, with its shaft through the big hole. From now on treat the two as one. The feet of the frame stand on the floor of the clock.'] : []),
-      HAND_STEPS.movement,
+      ...(holder ? ['Take the rubber ring off the movement and set it into its holder, battery side out, with the shaft through the big hole.',
+        'Lower the two together into the clock from behind, shaft first and straight down. The feet of the holder come to rest on two small blocks. Put the brass washer on from the front and tighten the nut.'] : [HAND_STEPS.movement]),
       HAND_STEPS.hands,
       HAND_STEPS.middle,
       HAND_STEPS.set,
-      'Slide the back up from below until it clicks. To take it off again, put a fingertip in the lowest holes and pull down.',
+      'Slide the back up from below until it clicks. For a new battery, or to set the time, take it off again: put a fingertip in the lowest holes and pull down.',
       'Stick the four rubber feet into their hollows.',
-      ...(dock ? ['Stick the other four feet under the stand. Set the clock on top so its feet drop into the four dimples, and let the monitor slide into its cradle from above.'] : []),
+      ...(dock ? ['Stick the other four feet under the stand. Set the clock on top so its feet drop into the four dimples.', 'Take the back cover off the monitor, put its battery in and close it again. Let the monitor slide into its cradle from above. To take it out, push it up from behind.'] : []),
       ...(step?.steps || []),
     ],
     facts: () => [
       ['Size', `${f(dock ? dockW : S)} × ${f(d.high + FEET + lift)} × ${f(step ? L : base)} mm`],
-      ['Pieces', `${inst.length} printed, one nut, no screws`],
+      ['Pieces', `${inst.length} printed${p.sizes === 'three' ? ' and 4 spare hands' : ''}, one nut`],
       ['Movement', 'Silent, 56 × 56 mm, one AA battery'],
       ['Side', 'Golden triangle, 36° at the top'],
       ['Module', `${u.toFixed(1).replace('.0', '')} mm, one twelfth of the front`],

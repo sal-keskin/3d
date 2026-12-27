@@ -14,17 +14,18 @@ export function smooth(mesh) {                                         // round 
   return toCreasedNormals(g, 0.6);
 }
 
-export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
+export function createScene(canvas, { onPick, covered = () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(32, 1, 5, 6000);
+  const camera = new THREE.PerspectiveCamera(32, 1, 5, 12000);
   camera.up.set(0, 0, 1);
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.maxPolarAngle = Math.PI * 0.52;
-  controls.minDistance = 60; controls.maxDistance = 2500;
+  controls.minDistance = 60; controls.maxDistance = 6000;
   let dirty = true;
   controls.addEventListener('change', () => { dirty = true; });
 
@@ -45,7 +46,13 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
 
   const mats = Object.fromEntries(Object.entries(PAINT).map(([k, c]) => [k, new THREE.MeshStandardMaterial({ color: c, roughness: k === 'rubber' ? 0.9 : 0.55 })]));
   const glow = Object.fromEntries(Object.entries(mats).map(([k, m]) => { const g = m.clone(); g.emissive.set('#19b7a6'); g.emissiveIntensity = 0.55; return [k, g]; }));
-  function plastics(list) { ['a', 'b', 'c'].forEach((k, i) => { const c = list[i] || list[0]; mats[k].color.set(c); glow[k].color.set(c); }); dirty = true; }
+  function plastics(list) {
+    ['a', 'b', 'c'].forEach((k, i) => {
+      const c = mats[k].color.set(list[i] || list[0]), hsl = c.getHSL({}), tone = Math.abs(hsl.h - 0.7) < 0.14 && hsl.s > 0.15 ? '#ff6a3d' : '#7a4dff';       // a chosen part turns violet, and a blue or violet one orange
+      glow[k].color.copy(c).lerp(new THREE.Color(tone), 0.85); glow[k].emissive.set(tone); glow[k].emissiveIntensity = 0.25;
+    });
+    dirty = true;
+  }
   const steel = new THREE.MeshStandardMaterial({ color: '#c3cad1', roughness: 0.32, metalness: 0.65 });
   const white = new THREE.MeshStandardMaterial({ color: '#fbfbf8', roughness: 0.35 }), cord = new THREE.MeshStandardMaterial({ color: '#d8cfae', roughness: 0.9 });
   const brass = new THREE.MeshStandardMaterial({ color: '#d2a85a', roughness: 0.35, metalness: 0.55 });
@@ -179,7 +186,7 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
 
     const bedGeo = m.parts.map(p => geo(p.bed));
     plates.forEach(({ items }, n) => {
-      const g = new THREE.Group(); g.position.set((n - (plates.length - 1) / 2) * (BED + 25) - BED / 2, -BED / 2, 0); bedGroup.add(g);
+      const g = new THREE.Group(); bedGroup.add(g);
       const sheet = add(g, new THREE.BoxGeometry(BED, BED, 3).translate(BED / 2, BED / 2, -1.55), new THREE.MeshStandardMaterial({ color: '#b9c6c9', roughness: 0.95 }), false);
       sheet.userData.bed = true;
       const grid = new THREE.GridHelper(BED, 22, '#8c9ea2', '#a3b2b6'); grid.rotation.x = Math.PI / 2; grid.position.set(BED / 2, BED / 2, 0.02); g.add(grid);
@@ -234,47 +241,86 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
     dirty = true;
   }
 
-  function frame(instant) {
+  // Beds stand in as many rows as makes them biggest in the free space
+  function layBeds() {
+    const n = bedGroup.children.length, gap = BED + 25, k = covered(), W = canvas.clientWidth - k.left - k.right, H = canvas.clientHeight - k.top - k.bottom, size = c => Math.min(W / (c * gap - 25), H / (Math.ceil(n / c) * gap - 25) / 0.85);
+    let cols = n; for (let c = n - 1; c > 0; c--) if (size(c) > size(cols) * 1.02) cols = c;
+    bedGroup.children.forEach((g, i) => { const row = Math.floor(i / cols), here = Math.min(cols, n - row * cols); g.position.set((i % cols - (here - 1) / 2) * gap - BED / 2, -row * gap - BED / 2, 0); });
+  }
+  // Everything the picture has to show, posed the way the view will look when its animation is over
+  function subjects() {
+    if (view === 'bed') { layBeds(); const list = []; bedGroup.updateMatrixWorld(true); bedGroup.traverse(o => { if (o.isMesh) list.push(o); }); return list; }
+    const e = explode; explode = explodeTo; pose(model.motion.start); root.updateMatrixWorld(true);
+    const list = parts.filter(p => p.mesh.visible).map(p => p.mesh);
+    for (const { b, g } of boughtMeshes) if (g.visible && (view !== 'assembled' || b.frame)) g.traverse(o => { if (o.isMesh) list.push(o); });
+    explode = e;
+    return list;
+  }
+  const measure = list => { const box = new THREE.Box3(); for (const o of list) box.expandByObject(o); return box; };
+
+  // The lens is shifted, so the object stands in the middle of the space the buttons leave free, is seen straight on and turns around its own center
+  function shiftLens() {
+    const W = canvas.clientWidth, H = canvas.clientHeight, k = covered(); if (!W || !H) return;
+    camera.setViewOffset(W, H, (k.right - k.left) / 2, (k.bottom - k.top) / 2, W, H); dirty = true;
+  }
+  // Camera place from which every corner of every part lies in that space, as close as possible
+  function fitFrom(dir, list, c) {
+    const fwd = dir.clone().negate(), right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize(), up = new THREE.Vector3().crossVectors(right, fwd);
+    const W = canvas.clientWidth || 1, H = canvas.clientHeight || 1, k = covered(), full = Math.tan(camera.fov * Math.PI / 360);
+    const tx = full * W / H * 0.9 * Math.max(0.3, 1 - (k.left + k.right) / W), ty = full * 0.9 * Math.max(0.3, 1 - (k.top + k.bottom) / H);
+    let xa = -1e9, xb = 1e9, ya = -1e9, yb = 1e9;
+    const m = new THREE.Matrix4(), look = new THREE.Matrix4().makeBasis(right, up, dir).setPosition(c).invert();
+    for (const o of list) {
+      const e = m.multiplyMatrices(look, o.matrixWorld).elements, q = o.geometry.attributes.position.array;
+      for (let i = 0; i < q.length; i += 3) {
+        const x = e[0] * q[i] + e[4] * q[i + 1] + e[8] * q[i + 2] + e[12], y = e[1] * q[i] + e[5] * q[i + 1] + e[9] * q[i + 2] + e[13], z = e[2] * q[i] + e[6] * q[i + 1] + e[10] * q[i + 2] + e[14];
+        xa = Math.max(xa, x + tx * z); xb = Math.min(xb, x - tx * z); ya = Math.max(ya, y + ty * z); yb = Math.min(yb, y - ty * z);
+      }
+    }
+    const dist = Math.max(controls.minDistance, (xa - xb) / (2 * tx), (ya - yb) / (2 * ty));
+    return { dist, target: c.clone().addScaledVector(right, (xa + xb) / 2).addScaledVector(up, (ya + yb) / 2) };
+  }
+
+  let goal = null, lastT = 0, fit = null, touched = false, seen = new THREE.Box3();          // `touched`: turned or zoomed by hand since the last framing
+  function frame(instant, keep) {
     if (!model) return;
-    const box = new THREE.Box3();
-    if (view === 'bed') box.setFromObject(bedGroup);
-    else {
-      const e = explode; explode = explodeTo; pose(model.motion.start); root.updateMatrixWorld(true);
-      for (const { mesh } of parts) if (mesh.visible) box.expandByObject(mesh);
-      for (const { b, g } of boughtMeshes) if (g.visible && (view === 'inside' || b.frame)) box.expandByObject(g);
-      explode = e; pose(lastT);
-    }
-    const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
-    const dir = (view === 'bed' ? new THREE.Vector3(0, -0.62, 1) : model.look?.[view] ? new THREE.Vector3(...model.look[view]) : modelId === 'music' ? (view === 'inside' ? new THREE.Vector3(1.1, 1.05, 0.5) : new THREE.Vector3(0.5, -1.3, 0.3)) : modelId === 'carousel' ? new THREE.Vector3(0.8, -1.25, 0.22) : modelId === 'fittest' ? new THREE.Vector3(0.25, -1, 0.95) : view === 'inside' ? new THREE.Vector3(-0.95, -1.05, 1.05) : new THREE.Vector3(0.95, -1.25, 0.72)).normalize();
-    // distance at which every corner of the box is inside the view
-    const fwd = dir.clone().negate(), right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize(), upv = new THREE.Vector3().crossVectors(right, fwd);
-    const [above, below] = covered(), H = canvas.clientHeight || 1, open = Math.max(0.4, (H - above - below) / H);         // buttons lie over the top and bottom of the view
-    const full = Math.tan(camera.fov * Math.PI / 360), ty = full * 0.95 * open, tx = full * 0.92 * camera.aspect;
-    let dist = 0;
-    for (let i = 0; i < 8; i++) {
-      const v = new THREE.Vector3((i & 1 ? 1 : -1) * size.x / 2, (i & 2 ? 1 : -1) * size.y / 2, (i & 4 ? 1 : -1) * size.z / 2);
-      dist = Math.max(dist, Math.abs(v.dot(right)) / tx - v.dot(fwd), Math.abs(v.dot(upv)) / ty - v.dot(fwd));
-    }
-    c.addScaledVector(upv, full * dist * (above - below) / H);
-    goal = { pos: c.clone().addScaledVector(dir, dist), target: c, left: instant ? 0 : 1 };
+    shiftLens();
+    const list = subjects(), box = seen = measure(list), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+    pose(lastT);
+    const at = goal || { pos: camera.position, target: controls.target };
+    const dir = (keep ? at.pos.clone().sub(at.target) : view === 'bed' ? new THREE.Vector3(0, -0.62, 1) : model.look?.[view] ? new THREE.Vector3(...model.look[view]) : modelId === 'music' ? (view === 'inside' ? new THREE.Vector3(1.1, 1.05, 0.5) : new THREE.Vector3(0.5, -1.3, 0.3)) : modelId === 'carousel' ? new THREE.Vector3(0.8, -1.25, 0.22) : modelId === 'fittest' ? new THREE.Vector3(0.25, -1, 0.95) : view === 'inside' ? new THREE.Vector3(-0.95, -1.05, 1.05) : new THREE.Vector3(0.95, -1.25, 0.72)).normalize();
+    const next = fitFrom(dir, list, c), zoom = keep ? at.pos.distanceTo(at.target) / fit.dist : 1, target = next.target.clone();
+    if (keep) target.add(at.target).sub(fit.target); else touched = false;                 // the zoom and the shift made by hand stay
+    fit = next; goal = { pos: target.clone().addScaledVector(dir, next.dist * zoom), target };
     const span = Math.max(size.x, size.y, size.z) * 0.95 + 30, cam = sun.shadow.camera;
-    sun.target.position.copy(c); sun.position.copy(c).add(new THREE.Vector3(...(wall.visible ? [-0.75, -1.45, 1.05] : [-0.55, -0.65, 1.5])).multiplyScalar(span * 1.6));   // flatter for things on a wall, or a deep frame would shade its own picture
+    sun.target.position.copy(c); sun.position.copy(c).add(new THREE.Vector3(...(wall.visible ? [-0.75, -1.45, 1.05] : model.look && view !== 'bed' ? [-0.7, -1.1, 1.3] : [-0.55, -0.65, 1.5])).multiplyScalar(span * 1.6));   // flatter for upright faces, most of all on a wall, or a deep frame would shade its own picture
     Object.assign(cam, { left: -span, right: span, top: span, bottom: -span, near: 1, far: span * 6 }); cam.updateProjectionMatrix();
-    if (instant) { camera.position.copy(goal.pos); controls.target.copy(goal.target); goal = null; controls.update(); }
+    if (instant || calm.matches) { camera.position.copy(goal.pos); controls.target.copy(goal.target); goal = null; controls.update(); }
     dirty = true;
   }
-  let goal = null, lastT = 0;
-  controls.addEventListener('start', () => { goal = null; });
+  controls.addEventListener('start', () => { goal = null; touched = true; });
+
+  // After a change of size or kind: a new picture only if the object takes up another space
+  function refit() {
+    if (!model) return;
+    dress();
+    const box = measure(subjects()); pose(lastT);
+    if (box.min.distanceTo(seen.min) + box.max.distanceTo(seen.max) > 2) frame(false, touched && view !== 'bed' && !!fit);
+  }
 
   // The inside view takes the body off so the drive can be seen working
   function undress() { for (const { inst, mesh } of parts) mesh.visible = !(view === 'inside' && inst.shell); for (const { b, g } of boughtMeshes) if (b.shell) g.visible = view !== 'inside'; }
 
+  // Floor, wall and parts that belong to the view
+  function dress() {
+    undress();
+    const hung = model?.look?.wall !== undefined && view !== 'bed'; floor.visible = !hung; wall.visible = hung && view === 'assembled'; if (hung) wall.position.y = model.look.wall;
+    root.visible = view !== 'bed'; bedGroup.visible = view === 'bed'; road.visible = view !== 'bed' && modelId === 'buggy';
+  }
   function setView(v, instant) {
     view = v; explodeTo = v === 'exploded' ? 1 : 0;
-    if (instant) explode = explodeTo;
-    undress();
-    const hung = model?.look?.wall !== undefined && v !== 'bed'; floor.visible = !hung; wall.visible = hung && v === 'assembled'; if (hung) wall.position.y = model.look.wall;
-    root.visible = v !== 'bed'; bedGroup.visible = v === 'bed'; road.visible = v !== 'bed' && modelId === 'buggy';
+    if (instant || calm.matches) { explode = explodeTo; if (model) pose(lastT); }
+    dress();
     frame(instant);
   }
 
@@ -296,6 +342,19 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
     onPick(hit?.object.userData.id ?? null);
   });
 
+  // The same with the keyboard: arrows turn, plus and minus zoom, Home goes back
+  canvas.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || !model) return;
+    const turn = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key], zoom = { '+': 0.87, '=': 0.87, '-': 1.15, _: 1.15 }[e.key];
+    if (e.key === 'Home') frame(); else if (!turn && !zoom) return;
+    e.preventDefault(); if (e.key === 'Home') return;
+    if (goal) { camera.position.copy(goal.pos); controls.target.copy(goal.target); goal = null; }
+    const v = camera.position.clone().sub(controls.target), s = new THREE.Spherical().setFromVector3(new THREE.Vector3(v.y, v.z, v.x));          // measured from the vertical axis
+    if (turn) { s.theta += turn[0] * Math.PI / 24; s.phi = Math.min(controls.maxPolarAngle, Math.max(0.05, s.phi + turn[1] * Math.PI / 24)); }
+    if (zoom) s.radius = Math.min(controls.maxDistance, Math.max(controls.minDistance, s.radius * zoom));
+    v.setFromSpherical(s); camera.position.copy(controls.target).add(new THREE.Vector3(v.z, v.x, v.y)); touched = true; dirty = true;
+  });
+
   function colours({ stage, road: r, dash }) {
     scene.background = new THREE.Color(stage);
     roadMat.color.set(r); dashMat.color.set(dash);
@@ -306,11 +365,13 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(w, h, false);
-    const before = camera.aspect; camera.aspect = w / h; camera.updateProjectionMatrix();
+    const before = camera.aspect; shiftLens();
     if (Math.abs(before - camera.aspect) > 0.02) frame(true);
     dirty = true;
   }
   new ResizeObserver(resize).observe(canvas);
+  let onscreen = true;                                                 // no drawing while the page is scrolled down to the texts
+  new IntersectionObserver(list => { onscreen = list.at(-1).isIntersecting; dirty = true; }).observe(canvas);
 
   function tick(t, dt) {
     const moved = t !== lastT; lastT = t;
@@ -322,7 +383,7 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
       if (camera.position.distanceTo(goal.pos) < 0.5) goal = null;
     }
     controls.update();
-    if (dirty) { renderer.render(scene, camera); dirty = false; }
+    if (dirty && onscreen) { renderer.render(scene, camera); dirty = false; }
   }
-  return { setModel, setView, frame, pose: t => { lastT = t; pose(t); }, tick, highlight, colours, plastics, resize };
+  return { setModel, setView, refit, frame: () => frame(), pose: t => { lastT = t; pose(t); }, tick, highlight, colours, plastics, resize };
 }

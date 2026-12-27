@@ -10,11 +10,31 @@
 | **Car carousel** (117 × 101 × 109 mm, 144 g of plastic) | Turn the steering wheel: six mini cars circle and bob on a wavy track. 20 printed pieces, no glue. | Nothing, or one N20 motor |
 | **Music carousel** (101 × 101 × 158 mm, 200 g of plastic) | Turn the top by hand and let go: a pull-string music box plays, winds its string back in and turns six galloping horses. No battery. 14 printed pieces, no glue. | One battery-free pull-string music box, 55 × 50 × 32 mm (`ipli müzik kutusu pilsiz`) |
 | **Pencil holder** (150 × 82 × 73 mm, 214 g of plastic) | A desk radio for pencils, after Dieter Rams. 25 holes hold pens up to 10.5 mm thick, and the dial lifts them all by 29 mm so you can reach the short ones. 5 printed pieces, no glue, no screws. | 4 self-adhesive rubber feet, 8 mm |
-| **Desk clock** (120 × 115 × 76 mm, 128 g of plastic) | Square front, round dial, triangle from the side. Runs without a tick and has no alarm: the only control is the wheel that sets the time. 6 printed pieces and one nut, plus four spare hands. | One silent sweep clock movement with a 16 mm shaft (`askısız 16 mm akar sessiz saat mekanizması`), 1 AA battery, 4 self-adhesive rubber feet, a drop of super glue |
 | **Fit test** | A small bar with seven holes. Tells you which gaps your printer needs. | Your rod |
+
+### Clocks
+
+![Seven clocks and a monitor holder](docs/clocks.png)
+
+All clocks run on the same silent movement (`askısız 16 mm akar sessiz saat mekanizması`) and one AA battery. Every one has another way to stand or hang.
+
+| Object | What it is | To buy besides movement and battery |
+|---|---|---|
+| **Desk clock** (120 × 115 × 76 mm, 128 g, 6 pieces) | Desk. Square front, round dial, triangle from the side. Can stand on a frame with the Mi monitor inside (one more module of the same triangle), or on a dock with the monitor beside it | 4 rubber feet; 8 with frame or dock |
+| **Harlequin** (292 mm across, 90 g, 6 pieces) | Wall. Three crosses in three colors make the twelve hours. They slide onto each other and find their places by themselves | One screw |
+| **Low sun** (230 × 320 × 60 mm, 215 g, 10 pieces) | Inside a white IKEA SANNAHED frame, 21 × 30 cm. The sun is the hour hand: in the evening it sinks behind the sea and glitters through the waves. The moon shows the minutes | The frame, foam tape, a sheet of black paper |
+| **Cuckoo house** (164 × 220 × 44 mm, 175 g, 8 pieces) | Wall, or shelf with a paved base. The cuckoo is the second hand, balanced by its egg. The Mi monitor lives in the attic; without one the window gets two open doors | One screw, Mi monitor |
+| **Daisy** (214 mm across, 139 g, 16 pieces) | Fridge. Twelve loose petals mark the hours, and each one is a magnet that can hold a note. A bee is the second hand | 18 magnets 8 × 3 mm, clear soft anti-slip tape |
+| **Skyscraper** (144 × 172 × 60 mm, 230 g, 7 pieces) | Desk. Art Deco tower with fluted wings that lock into each other without glue | 4 rubber feet |
+| **Ghost** (156 mm across, 113 g, 5 pieces) | Wall, or desk with a foot. A glow runs round the dial once a minute, but no part does that | One screw, or 4 rubber feet |
+| **Pierrot** (95 mm across, 135 mm high, 114 g, 6 pieces) | Not a clock: a roly-poly that holds the Mi monitor as his head. Push him over and he gets up again | Mi monitor, 14 coins of 1 lira |
+
+The pieces do not count the four spare hands that come with every clock (three hole sizes, see [Buy the movement first](#buy-the-movement-first)).
 
 **Three colors, three beds.** Each object uses three filaments and prints on three 220 × 220 mm beds, one color per bed, so there is
 no filament swap. The third color is a small bed for the parts that should stand out: the crown and roof ring of the carousels, the rims, bumper and gears of the buggy.
+
+Two objects need a fourth bed for one of the colors: Ghost and Low sun.
 
 Few pieces, because the colors come from parts that show through each other:
 
@@ -23,8 +43,7 @@ Few pieces, because the colors come from parts that show through each other:
 - **Buggy:** cabin, engine and hood panel are one dark part that comes up through the body from below. The shock towers are part of the body.
   Bumper and tail plate slide over tongues at both ends and hold body and chassis together. Only the wheels, gears and washers need glue.
 - **Pencil holder:** the third color is a single 1 g pin. If the shop charges extra for it, choose "Same as base" and it needs only two beds.
-- **Desk clock:** the 60 marks are one dark plate behind the front. It comes up through slots, so nothing is painted. The third color is only
-  the second hand.
+- **Clocks:** marks, rays and waves are one plate behind the front, or a front with cuts. The plate comes up through slots, so nothing is painted.
 
 ## Use it
 
@@ -34,13 +53,21 @@ Open `index.html` in a browser. It is one file and works offline. (On GitHub, us
   and the buggy its motor and horn. The tune follows the motion. A real music box plays its own melody.
 - **Look:** play the motion, drag the time slider, or switch to the exploded, inside and print bed views.
   "Inside" takes the covers off so you can watch the gears and flywheel, or the string drive.
+- **Clocks:** the first row picks the kind of object, the second row the clock. They show your real time until you touch the slider.
 - **Pick a color set** (Rose, Midnight, Burgundy, Light, Black and more), or set each color to the filaments you have.
+- **Turn it:** drag, or use the arrow keys, plus, minus and Home.
 - **Change sizes:** match the rod, O-rings and springs you actually have.
 - **Weigh:** volume, grams and filament length for PLA, PETG or TPU, including the added parts.
 - **Order:** no printer? See below.
 - **Save:** one 3MF file per bed, already laid out, or single STL files.
 
 Ready-made STL files in the standard sizes are in [`stl/`](stl). `_x2` in a file name means print two.
+
+### What the bought parts cost
+
+Prices seen in Turkish shops on 27 December 2026, whole packs, without shipping and without the print:
+[silent movement 189 to 275 TL](https://www.akakce.com/saat-mekanizmasi.html), [Mi monitor about 540 TL](https://www.akakce.com/termometre,2.html),
+[30 magnets 8 × 3 mm 299 TL](https://www.akakce.com/neodyum-miknatis.html), [SANNAHED frame 429 TL](https://www.ikea.com.tr/en/product/sannahed-white-21x30-cm-white-frame-50459114).
 
 ## Order from a print shop
 
@@ -54,12 +81,12 @@ Set your sizes, colors and plastic, then press **Order package (ZIP)**. Everythi
 
 ![First page of the order form](docs/order-form-1.png)
 
-Ready-made packages in the standard sizes are in [`siparis/`](siparis). For the music carousel, buy and measure the music box first.
+Ready-made packages in the standard sizes are in [`siparis/`](siparis). Measure first, then order: the music box for the music carousel, the movement for every clock, the frame for Low sun and the monitor for everything that holds it.
 
 ## Print settings
 
 - 0.2 mm layers, 0.4 mm nozzle, 3 walls, 15% infill, **no supports**.
-- Add a brim to the parts marked with it: flywheel hub, gun, finger pin, mini cars, the music carousel's column, the lace and roof rings of the carousels, and the clock hands.
+- Add a brim to the parts marked with it: flywheel hub, gun, finger pin, mini cars, the music carousel's column, the lace and roof rings of the carousels, and the clock hands. The order form lists them.
 - Carousels: print the part with the wavy track, the horses and the car poles with 0.12 mm layers. Do not use silk filament for parts that slide.
 - Carousels: print the platform and one horse (or one car pole) first. It must fall through the slot under its own weight. If it does not, raise
   "Gap for moving parts" before you print the rest.
@@ -158,6 +185,8 @@ real wind-up movement always ticks, so this clock runs on one AA battery and you
 | Hour shaft, minute shaft | 5.5 and 3.5 mm | Each hand is printed three times: no dot for this size, one dot below for a thinner shaft (5.1 and 3.2 mm), two dots for a thicker one (5.9 and 3.8 mm) |
 | Second hand | A 1 mm pin | A printed hole that small is not reliable. Cut the arms off the metal hand that comes with the movement and glue its middle into the yellow cone |
 
+Every clock uses these sizes, so you type them in once per clock and all its parts follow.
+
 Case, thread and shaft length come from the Turkish seller's pictures. The seller does not give the thickness of the two shafts. A shop that sells the same kind of
 movement names [hand holes of 5.5 and 3.5 mm](https://clockshop.com.au/press-fit-sweep-clock-movement-16mm-shaft), and a
 [drawing of a similar one](https://static.rapidonline.com/pdf/85-1430.pdf) says 5.1 and 3.2 mm. That is why there are three sizes.
@@ -166,6 +195,54 @@ The metal hands in the box do not fit this dial. The minute hand is 65 mm long a
 
 The body prints on its face, so the visible side copies the surface of the print bed. The order form asks for a clean, textured bed and matte PLA. Fronts from
 124 mm up need a fourth bed, because the back and the dial plate no longer fit on one.
+
+### Frames for the desk clock
+
+![Frame below, dock beside, holder inside](docs/clock-frames.png)
+
+| Setting | What it is |
+|---|---|
+| Support frame: **Below** | The side of the clock is a golden triangle. It keeps its shape when it grows by 1.618, so the frame is simply the next step of the same triangle. The monitor leans in the middle. Two sides and two shelves, no screws |
+| Support frame: **Beside** | A flat dock. The feet of the clock drop into four dimples, the monitor sits next to it at the same angle |
+| Holder for the movement: **Inside** | A plate with two legs behind the movement. It stands on two small blocks inside the clock and carries the movement, so the front does not have to |
+
+## The clock family
+
+### Low sun and the IKEA frame
+
+![10:08, 7:23 and 18:00](docs/lowsun-day.png)
+
+The frame is [SANNAHED, white, 21 × 30 cm](https://www.ikea.com.tr/en/product/sannahed-white-21x30-cm-white-frame-50459114), article 504.591.14. IKEA gives the
+[outside size, 230 × 320 × 60 mm](https://www.ikea.com/pt/en/p/sannahed-frame-white-50459114/), but not the inside. The opening (199 × 289 mm) is an estimate from a photo. The free depth (43 mm) comes from
+the description of [an insert that someone made for the 25 × 25 cm frame of the same series](https://makerworld.com/en/models/3631201). So **buy the frame first, measure it, set the three numbers in the viewer, and only then order the print.**
+The pane goes to the front and the loose inner frame behind it, as in the second picture of [IKEA's own sheet](https://www.ikea.com/pt/en/assembly_instructions/sannahed-frame-white__AA-2212942-3-100.pdf).
+
+### The Mi monitor
+
+Cuckoo house, Pierrot and the frames of the desk clock hold the Mi Temperature and Humidity Monitor 2 (LYWSD03MMC), [43 × 43 × 12.5 mm](https://www.adafruit.com/products/4881). It comes out by hand
+for a new CR2032, and its air holes stay open. Smile and numbers in the viewer are only a picture. By the
+[manual](https://cdn.shopify.com/s/files/1/0252/6615/9704/files/Temperature_Humidity_Sensor_2_User_Manual.pdf) the real one smiles between 19 and 27 °C and 20 and 85 % humidity.
+
+### Daisy and the magnets
+
+Some fridge doors are not magnetic, so try it with any magnet first. A magnet holds [much less against sliding than against pulling](https://www.supermagnete.de/eng/disc-magnets-neodymium/disc-magnet-10mm-3mm_S-10-03-N),
+so six of them sit under the heart, flush with its back, with soft anti-slip tape over them. By calculation they carry about five times its weight. **Glue every magnet in well: two swallowed magnets are dangerous for a child.**
+
+### Ghost, a hand that does not exist
+
+59 colored lines stand on the dial, and a ring of 60 slats in the color of the dial turns above them on the minute hand. In one minute the ring moves by just one slat. Because there is one line fewer than slats, the place
+where the color shows between them runs all the way round in the same minute. A caliper reads tenths of a millimeter with the same trick. It also works against the clock: half a degree of play in the
+minute shaft moves the glow by five seconds, and from the side it shifts a little. So take it as a sign that the clock is running, not as a stopwatch. Case and ring have the same color but do not fit on one bed, so this clock needs four beds.
+
+### Pierrot, who gets up again
+
+The [1 lira coin weighs 6.65 g and is 26.15 mm wide](https://ms.hmb.gov.tr/uploads/sites/7/2026/04/Tedavul_2025_Para_Web_Bulten-eace520ccd598816.pdf). Fourteen of them lie at the bottom of the ball, so his centre of mass is about
+7 mm below the centre of the ball, and he always turns back to the same place with his face up. The viewer calculates the swing from these masses.
+
+### What a small movement can turn
+
+The movement is made for light metal hands. Its maker gives no limits, so the clocks stay below careful ones: hour hand 7 g, minute hand 6 g, second hand 1.6 g. An unbalanced second hand can
+[stop on its way up](https://www.physicsforums.com/threads/the-41-second-clock-failure-syndrome.1008510/page-2), so every one here has a counterweight: a leaf, an egg, an anchor, a drop of honey. They are balanced to 0.03 g·cm or better in the model.
 
 ## The other objects
 
@@ -179,12 +256,13 @@ The body prints on its face, so the visible side copies the surface of the print
 
 `npm test` builds each object in many sizes and checks that every part is one closed solid, fits the bed, does not
 collide with other parts through its full motion, never starts printing in mid-air, and that each object needs at most three
-beds and three colors (soft TPU tires and clocks from 124 mm up need one more bed). For the clock it also checks that the back slides out, that the hands clear each
-other in every mix of sizes, that they hold on to at least 1 mm of the shaft, and that it does not tip over. It also checks that the order form lists every part and copy. `test/slice.mjs` slices each STL
+beds and three colors (soft TPU tires, desk clocks from 124 mm up, their support frame, Ghost and Low sun need one bed more; a 150 mm clock on its frame needs seven). For the clocks it also checks that the hands clear each
+other in every mix of sizes, that they hold on to at least 1 mm of the shaft, how heavy and how balanced they are with everything that turns with them, and that a standing clock does not tip over.
+Every clock has its own checks in `test/clocks/`, such as: do the parts slide to their places in a straight line, does the glow of the Ghost stand at the right second, where is Pierrot's centre of mass. It also checks that the order form lists every part and copy. `test/slice.mjs` slices each STL
 with PrusaSlicer. The weight calculator came out within about 3% of the slicer
 in total for each object. Single parts are mostly within 10%.
 
-Nobody has printed these yet. Gear noise, rolling distance, spring feel and how strongly a music box pulls can only be judged on a real print. The motion in
+Nobody has printed these yet. Clicks, tight fits, magnets on your door, gear noise, rolling distance, spring feel and how strongly a music box pulls can only be judged on a real print. The motion in
 the viewer is calculated from the geometry; it is not a full physics simulation.
 
 ## Change the code
@@ -197,6 +275,7 @@ npm run stl      # rewrites stl/
 ```
 
 Each object is one file in `src/`: `buggy.js`, `carousel.js`, `music.js` (with `horse.js`),
-`pencil.js`, `clock.js`, `fittest.js`. The folding roof star, the pivot and the sliding feet are in `canopy.js`, patterns and pockets in `inlay.js`, tunes in
+`pencil.js`, `fittest.js` and one for each clock: `clock.js` (its frame is in `step.js`), `harlequin.js`, `lowsun.js`, `cuckoo.js`, `daisy.js`, `setback.js`, `ghost.js`, `pierrot.js`.
+The list of tabs is `list.js`. Hands and movement are in `hands.js`, the sizes of bought things such as monitor, frame and magnets in `extras.js`. `ID=name npm run build` makes a page with only `src/name.js`. The folding roof star, the pivot and the sliding feet are in `canopy.js`, patterns and pockets in `inlay.js`, tunes in
 `sound.js`, the order form in `order.js` with its Turkish texts in `turkish.js`. Built with
 [three.js](https://threejs.org) (MIT) and [Manifold](https://github.com/elalish/manifold) (Apache 2.0).

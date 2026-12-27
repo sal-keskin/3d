@@ -20,13 +20,13 @@ export const lowsun = {
     ...FIT, PRESS, SLIDE,
   ],
   words: {
-    title: 'Batan güneş çerçeve saati',
+    title: 'Batan güneş manzaralı saat',
     parts: {
-      sky: 'Gökyüzü plakası', mist: 'Sis bandı', sea: 'Dalgalı deniz plakası', hill: 'Çamlı tepe', ...HAND_WORDS, second: ['Çapalı saniye ibresi', { layer: 0.12 }],
-      hourplate: 'Güneş', minuteplate: 'Ay', secondstar: ['Yıldız', { layer: 0.12 }],
+      sky: 'Gökyüzü plakası', mist: 'Sis parçası (üst kenar)', sea: 'Dalgalı deniz plakası', hill: 'Çamlı tepe plakası', ...HAND_WORDS, second: ['Çapalı saniye ibresi', { layer: 0.12 }],
+      hourplate: 'Güneş diski', minuteplate: 'Ay diski', secondstar: ['Küçük yıldız', { layer: 0.12 }],
     },
-    notes: ['Gökyüzü, deniz, tepe ve sis bandı, görünen yüzü tablaya bakacak şekilde basılıyor. Çerçevede hep o yüzler görünecek, bu yüzden temiz ve pürüzlü (textured) PEI tabla kullanın.', 'Stokta varsa mat PLA kullanın. İpek ve parlak filament istemiyorum.', 'Akrep, yelkovan ve yedeklerini aynı anda basın, küçük parçalar arada soğusun.'],
-    checks: () => ['Gökyüzü ve deniz plakası düz olsun, köşeleri kalkmasın.', 'Denizdeki dalga yarıklarında ip veya çapak kalmasın, güneş bu yarıklardan görünecek.', 'Denizin ve sis bandının pimleri gökyüzündeki deliklere, tepenin pimleri denizdeki deliklere elle girmeli.', 'Güneş, akrebin ucundan içeri doğru elle kaymalı ve sonunda sıkışmalı. Ay da yelkovanda aynı şekilde.', HAND_CHECK],
+    notes: ['Gökyüzü, deniz, tepe, sis, güneş ve ay parçalarının görünen yüzü tablaya bakıyor. Bu yüzden temiz ve dokulu (textured) PEI tabla kullanın.', 'Stokta varsa mat PLA kullanın. İpek (silk) ve parlak filament istemiyorum.', 'Akrep ve yelkovanların hepsini aynı anda basın, küçük parçalar arada soğusun.'],
+    checks: () => ['Gökyüzü ve deniz plakaları düz olsun, köşeleri kalkmasın.', 'Deniz plakasındaki dalga yarıklarında iplik veya çapak kalmasın, güneş bu yarıklardan görünecek.', 'Deniz ve sis parçalarının pimleri gökyüzü plakasındaki deliklere, tepenin pimleri deniz plakasındaki deliklere elle girmeli.', 'Güneş diski, akrebin ucundan içeri doğru elle kaymalı ve sonunda sıkışmalı. Ay diski de yelkovana aynı şekilde oturmalı.', HAND_CHECK],
   },
 };
 
@@ -122,12 +122,12 @@ export function buildLowsun(p) {
   return { parts, inst, bought, motion: clockMotion(), wall: WALL, inside: true, stack: { sea: SEA, minute: MINUTE, pane, board, need, air, hub, top, bottom, low },
     look: { assembled: [0.3, -1.3, 0.1], exploded: [1.3, -0.72, 0.3], inside: [-0.6, 1.2, 0.3], wall: back },
     shopping: [SHOP.frame, BUY.movement, BUY.battery,
-      { name: 'Soft foam tape, 2 to 3 mm thick', detail: 'Self-adhesive, the kind that seals windows. You need about 20 cm', tr: 'yapışkanlı sünger bant pencere 2 mm', grams: 1 },
+      { name: 'Soft foam tape, 2 to 3 mm thick', detail: 'Self-adhesive, the kind that seals windows. You need about 20 cm', tr: 'tek taraflı yapışkanlı kapı pencere bandı 2 mm', grams: 1 },
       { name: '1 sheet of black paper, A4', detail: 'It goes where the photo would be and makes the hour marks dark', tr: 'A4 siyah fon kartonu', grams: 5 }, { ...BUY.glue, detail: 'Two small drops, for the star and for the second arm' }],
     steps: [
       ...(need > p.room ? [`Stop: with this movement the clock needs ${n(need)} mm of free depth, and your frame has ${n(p.room)} mm. Take a movement with a shorter thread.`] : []),
       'Buy the frame first and take it apart. Measure the opening of the loose inner frame, and how deep that frame is from front to back. That is the free depth. Set these numbers on this page before you order the print.',
-      HAND_STEPS.movement,
+      `Take the sky, the big plate with four feet at the back. The edge with three small holes along it is the top. ${HAND_STEPS.movement}`,
       'Slide the sun onto its arm from the free end until it sits tight. Do the same with the moon. Put the star on the little pin of the second arm with a tiny drop of glue.',
       ...(p.sizes === 'three' ? ['Start with the arms without a dot. If one is loose on its shaft, take the arm with one dot below. If it is too tight, take the one with two dots. Sun and moon slide off again and fit every arm.'] : []),
       'Lay the sky on its four feet. Push the hour arm on so the sun is at 12, with a gap as thin as a bank card over the sky. Then push the pins of the sea into the holes of the sky.',
@@ -137,8 +137,8 @@ export function buildLowsun(p) {
       'Push the second arm on, again with a thin gap. Turn the wheel through 12 hours and check that nothing touches. Then put the battery in and set the time.',
       'Push the hill into the sea and the mist into the top of the sky. Stick a piece of foam tape on each of the four feet.',
       'Lay the empty frame on its face. Peel the film off both sides of the pane and put it in first. The inner frame goes on top of it, as in the second picture of the IKEA sheet. You do not need the paper mat.',
-      'Turn the picture over and lower it into the inner frame until it lies on the pane. Then comes the black paper, then the back board.',
-      'For a new battery, open the back of the frame and lift off the board and the paper. The battery is right there, the picture stays in the frame.',
+      'Turn the picture over and lower it into the inner frame until it lies on the pane. Then comes the black paper, then the back board. The frame can stand on a shelf or hang on the wall.',
+      'For a new battery, or to set the time, open the back of the frame and lift off the board and the paper. Battery and wheel are right there, the picture stays in the frame.',
     ],
     facts: () => [
       ['Size', `${FRAME.w} × ${FRAME.h} × ${FRAME.d} mm, the frame`],

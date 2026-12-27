@@ -366,7 +366,7 @@ export function buildBuggy(p) {
   const springV = p.coils * Math.PI * (p.springOD - p.wire) * Math.PI * (p.wire / 2) ** 2;
   const washerG = Math.PI * (WASHER.r ** 2 - WASHER.hole ** 2) * p.washerT * steel;
   const shopping = [
-    ...(fly ? [{ name: `${d.washers} steel washers, M8 wide (DIN 9021)`, detail: `24 mm outside, 8.4 mm hole, ${p.washerT} mm thick`, tr: 'M8 kaporta pulu DIN 9021', grams: d.washers * washerG }] : []),
+    ...(fly ? [{ name: `${d.washers} steel washers, M8 wide (DIN 9021)`, detail: `24 mm outside, 8.4 mm hole, ${p.washerT} mm thick`, tr: 'M8 geniş pul DIN 9021 24 mm', grams: d.washers * washerG }] : []),
     { name: `Rod, ${p.rod} mm`, detail: `Cut ${cutList.map(([n, l]) => `${n} × ${f(l)} mm`).join(', ')} (${f(rodLen)} mm in total)`, tr: `${p.rod} mm çelik mil`, grams: rodLen * Math.PI * (p.rod / 2) ** 2 * steel },
     ...(tpu ? [] : [{ name: `6 O-rings, ${p.ringID} × ${p.ringCS} mm`, detail: 'Two on each rear tire, one on each front tire', tr: `o-ring ${p.ringID}x${p.ringCS}`, grams: 6 * ringV * 0.0013 }]),
     { name: '4 springs from click pens', detail: `About ${p.springL} mm long, ${p.springOD} mm wide`, tr: 'tükenmez kalem yayı', grams: 4 * springV * steel },

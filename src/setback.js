@@ -18,10 +18,10 @@ export const setback = {
     ...FIT, PRESS, SLIDE,
   ],
   words: {
-    title: 'Gökdelen masa saati',
-    parts: { ...HAND_WORDS, tower: 'Kule', rays: 'Işınlı kadran plakası', inner: 'Tabanlı ve arkalıklı iç kanatlar', outer: 'Tabanlı dış kanatlar' },
-    notes: ['Kule, kadran yüzü tablaya bakacak şekilde basılıyor. En çok o yüz görünecek, bu yüzden temiz ve pürüzlü (textured) PEI tabla kullanın.', 'Kanat parçaları ayakta basılıyor ve yüksek. Oluklu yüzler düzgün çıksın diye yavaş basın.', 'Stokta varsa mat PLA kullanın. İpek ve parlak filament istemiyorum.', 'Akrep, yelkovan ve yedeklerini aynı anda basın, küçük parçalar arada soğusun.'],
-    checks: () => ['Kadran plakasındaki bütün ışınlar, elle bastırınca kulenin yarıklarına oturmalı.', 'Kule, iç kanatların arasına yukarıdan elle kaymalı ve en sonda hafif bir tık sesiyle yerine oturmalı. İç kanatlar da dış kanatların arasına aynı şekilde girmeli.', HAND_CHECK],
+    title: 'Gökdelen biçimli masa saati',
+    parts: { ...HAND_WORDS, tower: 'Kule gövdesi', rays: 'Işınlı kadran plakası', inner: 'İç kanatlar (arka duvarlı)', outer: 'Dış kanatlar (tabanlı)' },
+    notes: ['Kule gövdesi, kadran yüzü tablaya bakacak şekilde basılıyor. En çok o yüz görünecek, bu yüzden temiz ve dokulu (textured) PEI tabla kullanın.', 'İki kanat parçası dik basılıyor ve yüksek. Oluklu yüzeyler düzgün çıksın diye yavaş basın.', 'Stokta varsa mat PLA kullanın. İpek (silk) ve parlak filament istemiyorum.', 'Akrep ve yelkovanların hepsini aynı anda basın, küçük parçalar arada soğusun.'],
+    checks: () => ['Kadran plakasındaki bütün ışınlar, elle bastırınca kule gövdesinin yarıklarına oturmalı.', 'Kule gövdesi, iç kanatların arasına yukarıdan elle kaymalı ve sonunda hafif bir tık sesiyle oturmalı. İç kanatlar da dış kanatların arasına aynı şekilde girmeli.', HAND_CHECK],
   },
 };
 
@@ -116,7 +116,7 @@ export function buildSetback(p) {
   const f = v => v.toFixed(0), g = v => String(+v.toFixed(1));
   return { parts, inst, bought, dims: d, motion: clockMotion(), wall: WALL, inside: true, foot: [-w2 + 2, w2 - 2, y0 + 2 - 2 * t, y0 + Z - 2],
     look: { assembled: [0.62, -1.3, 0.42], exploded: [1.35, -0.85, 0.5], inside: [-0.75, 1.2, 0.5] },
-    shopping: [BUY.movement, BUY.battery, { name: '4 clear rubber feet, 8 mm wide', detail: 'About 2 mm thick, self-adhesive', tr: '8 mm yapışkanlı silikon tampon', grams: 0.4 }, BUY.glue],
+    shopping: [BUY.movement, BUY.battery, { name: '4 clear rubber feet, 8 mm wide', detail: 'About 2 mm thick, self-adhesive', tr: '8x2 mm şeffaf yapışkanlı silikon tampon', grams: 0.4 }, BUY.glue],
     steps: [
       'Lay the tower on its face on a soft cloth. Press the plate with the rays in from behind until every ray fills its slot.',
       HAND_STEPS.movement,
@@ -124,7 +124,7 @@ export function buildSetback(p) {
       'Stick the four rubber feet under the floor of the outer wings, close to the corners. Put the inner wings between the outer wings from above, steps to the front. They slide down on rails and click.',
       'Hold the tower at its sides and let it slide down between the inner wings in the same way, until it clicks too. Battery and wheel stay in reach through the window in the back. To take the clock apart again, hold the wings and pull the tower up.',
     ],
-    facts: () => [['Size', `${f(p.size)} × ${f(d.lift + crest[1][1])} × ${f(Z + Math.max(2 * t, hands.top))} mm`], ['Setbacks', `1, 1, 2, 3, 5 and 8 units of ${g(m)} mm`], ['Flutes', `${2 * (3 + 9 + 3 + 7)}, about ${g(m)} mm apart`], ['Pieces', '4 for the building, 3 hands'], ['Movement', 'Silent, 56 × 56 mm, one AA battery']] };
+    facts: () => [['Size', `${f(p.size)} × ${f(d.lift + crest[1][1])} × ${f(Z + Math.max(2 * t, hands.top))} mm`], ['Setbacks', `1, 1, 2, 3, 5 and 8 units of ${g(m)} mm`], ['Flutes', `${2 * (3 + 9 + 3 + 7)}, about ${g(m)} mm apart`], ['Pieces', `4 for the building, 3 hands${p.sizes === 'three' ? ', 4 spare hands' : ''}`], ['Movement', 'Silent, 56 × 56 mm, one AA battery']] };
 }
 // from (x, y to the back, z up) to the dial: x right, y up from the shaft, z out
 const FLIP = C => new Matrix4().makeBasis({ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }, { x: 0, y: 1, z: 0 }).setPosition(0, -C, 0).elements;
