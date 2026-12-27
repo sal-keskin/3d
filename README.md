@@ -7,12 +7,13 @@
 | Object | What it does | To buy |
 |---|---|---|
 | **Muscle buggy** (161 × 95 × 74 mm, 157 g of plastic) | Push it to spin up a steel flywheel (1:9 gears), let go and it keeps driving. Four sprung wheels, a turning roof gun. Can also be built with a pull-back rubber band. | 8 wide M8 washers (DIN 9021), 3 mm rod (about 310 mm), 6 O-rings 36 × 3 mm, 4 click-pen springs |
-| **Car carousel** (113 × 97 × 102 mm, 133 g of plastic) | Turn the steering wheel: six mini cars circle and bob on a wavy track. | Super glue, or one N20 motor as well |
-| **Music carousel** (101 × 109 × 161 mm, 213 g of plastic) | Turn the top by hand and let go: a pull-string music box plays, winds its string back in and turns six galloping horses. No battery. Your own text on the sign. Only 21 printed pieces, 7 of them glued. | One battery-free pull-string music box, 55 × 50 × 32 mm (`ipli müzik kutusu pilsiz`), super glue |
+| **Car carousel** (117 × 101 × 109 mm, 144 g of plastic) | Turn the steering wheel: six mini cars circle and bob on a wavy track. 20 printed pieces, no glue. | Nothing, or one N20 motor |
+| **Music carousel** (101 × 109 × 157 mm, 208 g of plastic) | Turn the top by hand and let go: a pull-string music box plays, winds its string back in and turns six galloping horses. No battery. Your own text on the sign. 15 printed pieces, no glue. | One battery-free pull-string music box, 55 × 50 × 32 mm (`ipli müzik kutusu pilsiz`) |
 | **Fit test** | A small bar with seven holes. Tells you which gaps your printer needs. | Your rod |
 
 **Two colors, two beds.** Each object uses two filaments and prints on two 220 × 220 mm beds, one color per bed, so there is
-no filament swap. Light patterns on dark parts are separate thin plates or rings that you glue or slide on.
+no filament swap. On the carousels the light roof is one flat star: it folds over the red roof, and the roof ring holds its ends down.
+On the buggy the patterns are thin plates that you glue on.
 
 ## Use it
 
@@ -47,8 +48,10 @@ Ready-made packages in the standard sizes are in [`siparis/`](siparis). For the 
 ## Print settings
 
 - 0.2 mm layers, 0.4 mm nozzle, 3 walls, 15% infill, **no supports**.
-- Add a brim to the parts marked with it: flywheel hub, pegs, shocks, mini cars, and the lace and roof rings of the music carousel.
-- The horses look best with 0.12 mm layers.
+- Add a brim to the parts marked with it: flywheel hub, pegs, shocks, mini cars, and the lace and roof rings of the carousels.
+- Carousels: print the part with the wavy track, the horses and the car poles with 0.12 mm layers. Do not use silk filament for parts that slide.
+- Carousels: print the platform and one horse (or one car pole) first. It must fall through the slot under its own weight. If it does not, raise
+  "Gap for moving parts" before you print the rest.
 - Print the gears slowly, and clean any stringing off the teeth.
 - Print the fit test first and type your two gaps into the viewer.
 
@@ -58,15 +61,30 @@ Assembly steps for each object are at the bottom of the viewer's side panel.
 
 ![The string runs from the music box over a fixed guide to the drum](docs/music-inside.png)
 
-The music box is not opened or changed. Its string goes over a smooth fixed guide and around a drum under the platform. Turning the
+The music box is not opened or changed. Its string goes over a smooth fixed guide and around a drum at the foot of the column, under the platform. Turning the
 top clockwise pulls the string out and winds the box. When you let go, the box pulls the string back in while it plays, and
 that turns the carousel.
 
 **Test the music box before you print.** Pull the string, tie on about 200 g (a phone) and let go. By calculation the carousel
-needs a pull of about 70 g, so a box that lifts a phone has plenty to spare. If yours is too weak, the same parts still work:
+needs a pull of about 50 g, so a box that lifts a phone has plenty to spare. If yours is too weak, the same parts still work:
 lead the string out through a heart at the back, tie the white ring back on and turn the carousel by hand. Then measure the box and the
 fully pulled string, and enter the sizes in the viewer. The string length (250 mm) and the position of the string hole are
 guesses until you do.
+
+## Learning from an earlier carousel
+
+STLFLIX made a video about [how their printed carousel first jammed and how they fixed it](https://www.youtube.com/watch?v=5Y2WILQQ56A).
+The shapes here are our own, but these lessons went into both carousels (taken from the video's description and preview pictures):
+
+| What went wrong or helped there | What we do |
+|---|---|
+| Print direction decided whether the poles slid or jammed | Poles print lying flat, and their first layers are slightly narrower so the bulge on the bed cannot catch |
+| A new, wide, curved foot runs smoothly on the wavy track | The foot is now 7.2 mm wide with a gentle curve (radius 8 mm), so it rolls over the steps between layers. It was a 4.8 mm wide round tip |
+| Long guides stop the poles from tilting | Each pole is guided twice, in the platform and 30 to 40 mm higher in the roof |
+| Every printer needs different gaps | The gap is a setting (0.3 mm to start with), and the order form asks the shop to try one horse first |
+
+Everything that turns in the music carousel now hangs on the rounded tip of the post instead of rubbing on a ring. With the same formula, the
+pull needed at the string drops from about 100 g to about 50 g. (An earlier version of this page said 70 g; that formula left out the steps between layers.)
 
 ## The other objects
 
@@ -97,7 +115,7 @@ npm run stl      # rewrites stl/
 ```
 
 Each object is one file in `src/`: `buggy.js`, `carousel.js`, `music.js` (with `horse.js`),
-`fittest.js`. Patterns and pockets are in `inlay.js`, tunes in
+`fittest.js`. The folding roof star, the pivot and the sliding feet are in `canopy.js`, patterns and pockets in `inlay.js`, tunes in
 `sound.js`, the order form in `order.js` with its Turkish texts in `turkish.js`. The sign lettering is
 [Pacifico](https://github.com/googlefonts/Pacifico) (SIL Open Font License 1.1). Built with
 [three.js](https://threejs.org) (MIT) and [Manifold](https://github.com/elalish/manifold) (Apache 2.0).

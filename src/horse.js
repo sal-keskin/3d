@@ -3,6 +3,7 @@
 import { Manifold, Mesh, keep, toMesh, poly, circle } from './kit.js';
 import { emboss, engrave } from './inlay.js';
 import { add2, line, heart } from './shapes.js';
+import { lying } from './canopy.js';
 
 const S = 0.9;                                                         // overall scale; the numbers below are for a 38 mm horse
 export const HORSE = { top: 28.6 * S, back: 18.4 * S, belly: 9.2 * S };
@@ -78,5 +79,5 @@ export function rider(pole, thick, up) {
   const back = add2([cloth.subtract(cloth.offset(-0.7, 'Round', 2, 16)), heart(1.7).translate(-0.4, 12), circle(0.5).translate(14.1 * S, 23.4 * S),
     line(at([[16.2, 22.4], [14.6, 19.8]]), 0.7), line(at([[11.6, 25], [14.8, 21]]), 0.7), ...[[11, 24.2, 8.2, 23.2], [9.8, 21.6, 6.4, 20.6], [7.8, 19.2, 4.6, 18.2]].map(([a, b, c, e]) => line(at([[a, b], [c, e]]), 0.7)),
     ...[[-12, 17.4, -14.6, 15.6], [-14.6, 17.4, -16.6, 13.6], [-16.4, 14.4, -17.6, 9.6]].map(([a, b, c, e]) => line(at([[a, b], [c, e]]), 0.7))]);
-  return horse.subtract(back.extrude(0.9).translate(0, 0, -0.45)).translate(0, up, 0).add(pole.extrude(thick));
+  return horse.subtract(back.extrude(0.9).translate(0, 0, -0.45)).translate(0, up, 0).add(lying(pole, thick));
 }

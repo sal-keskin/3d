@@ -44,6 +44,7 @@ export function orderOf(def, model, params, colors, print) {
     'Parçalar desteksiz basılacak şekilde tasarlandı. Dilimleme programı uyarı verse de destek eklemeyin.',
     'Dosya adının sonundaki sayı, o parçadan kaç adet basılacağını gösterir.',
     'Brim kalıntılarını ve iplikleri temizleyin. Zımpara, boya ve yapıştırma istemiyorum, montajı ben yapacağım.',
+    ...(words.first ? ['İpek (silk) filament kullanmayın, parçalar birbirine sürtünerek çalışıyor.', words.first] : []),
     `Renk kodları yaklaşık. Stokta yoksa en yakın tonu yazın, onaylayayım.`,
     'Parçaları renklerine göre ayrı poşetleyin. İnce parçalar kırılgan, kutuyla gönderin.',
   ];
@@ -80,22 +81,22 @@ export function drawForm(order, { whole, part }) {
   c.save(); c.beginPath(); c.roundRect(W - M - picW, M, picW, picH, 28); c.clip(); c.drawImage(whole(picW, picH), W - M - picW, M, picW, picH); c.restore();
   y = M + 34; say('3D baskı sipariş formu', M, y, 34, 500, SOFT); y += 84;
   para(order.title, M, left, 72, 700, INK, 1.1); y += 4;
-  for (const [a, b] of order.facts) { say(a, M, y, 28, 400, SOFT); y += 42; say(b, M, y, 34, 500); y += 52; }
+  for (const [a, b] of order.facts) { say(a, M, y, 28, 400, SOFT); y += 38; say(b, M, y, 34, 500); y += 46; }
   y += 10;
-  for (const g of order.groups) { swatch(M + 24, y + 2, 24, g.hex); say(`${cap(g.colour)} ${g.material}`, M + 66, y - 4, 34, 700); say(`${g.pieces} adet, yaklaşık ${g.grams} g, renk kodu ${g.hex}`, M + 66, y + 34, 26, 400, SOFT); y += 92; }
+  for (const g of order.groups) { swatch(M + 24, y + 2, 24, g.hex); say(`${cap(g.colour)} ${g.material}`, M + 66, y - 4, 34, 700); say(`${g.pieces} adet, yaklaşık ${g.grams} g, renk kodu ${g.hex}`, M + 66, y + 34, 26, 400, SOFT); y += 86; }
   y = Math.max(y, M + picH) + 62;
   say('Baskı ayarları', M, y, 40, 700); y += 22;
-  for (const [a, b] of order.settings) { rule(y); y += 38; say(a, M, y, 28, 400, SOFT); const x = M + 420, start = y; para(b, x, W - M - x, 28, 500); y = Math.max(y, start + 40) - 26; }
-  y += 66;
+  for (const [a, b] of order.settings) { rule(y); y += 34; say(a, M, y, 28, 400, SOFT); const x = M + 420, start = y; para(b, x, W - M - x, 28, 500); y = Math.max(y, start + 40) - 28; }
+  y += 60;
   const bullets = (head, items) => {
-    const tall = 52 + items.reduce((n, t) => n + wrap(t, W - 2 * M - 36, 28).length * 39 + 6, 0);
+    const tall = 52 + items.reduce((n, t) => n + wrap(t, W - 2 * M - 36, 28).length * 38 + 3, 0);
     if (y + tall > H - M + 20) { page(); y += 34; }
-    say(head, M, y, 40, 700); y += 52; for (const t of items) { swatch(M + 8, y - 10, 5, INK); para(t, M + 36, W - 2 * M - 36, 28, 400, INK, 1.4); y += 6; } y += 34;
+    say(head, M, y, 40, 700); y += 52; for (const t of items) { swatch(M + 8, y - 10, 5, INK); para(t, M + 36, W - 2 * M - 36, 28, 400, INK, 1.36); y += 3; } y += 28;
   };
   bullets('Notlar', order.notes); bullets('Göndermeden önce kontrol edin', order.checks);
 
   // Parts, a picture for each. x of every column
-  const ROW = 172, col = { no: M, pic: M + 62, name: M + 330, qty: M + 845, size: M + 885, extra: M + 1232 };
+  const ROW = 156, col = { no: M, pic: M + 62, name: M + 330, qty: M + 845, size: M + 885, extra: M + 1232 };
   const head = first => { say(first ? 'Parça listesi' : 'Parça listesi, devamı', M, y + 34, 44, 700); y += 86; };
   const names = () => { for (const [t, x, a] of [['No', col.no], ['Parça ve dosya adı', col.name], ['Adet', col.qty, 'right'], ['Ölçü ve ağırlık (tanesi)', col.size], ['Ayar', col.extra]]) say(t, x, y, 24, 400, SOFT, a); y += 18; };
   page(); head(true);
@@ -106,12 +107,12 @@ export function drawForm(order, { whole, part }) {
     for (const r of g.rows) {
       if (y + ROW > H - M) { page(); head(false); names(); }
       rule(y);
-      say(String(r.no), col.no, y + 100, 36, 700); c.drawImage(part(r.part, g.hex, 232, ROW - 16), col.pic, y + 9, 232, ROW - 16);
-      const keep = y, nm = wrap(r.name, 440, 33, 700).slice(0, 2); y += nm.length > 1 ? 56 : 76; for (const l of nm) { say(l, col.name, y, 33, 700); y += 40; }
+      say(String(r.no), col.no, y + 92, 36, 700); c.drawImage(part(r.part, g.hex, 232, ROW - 16), col.pic, y + 8, 232, ROW - 16);
+      const keep = y, nm = wrap(r.name, 440, 33, 700).slice(0, 2); y += nm.length > 1 ? 48 : 68; for (const l of nm) { say(l, col.name, y, 33, 700); y += 40; }
       say(r.file, col.name, y + 4, 22, 400, SOFT); y = keep;
-      say(String(r.qty), col.qty, y + 104, 54, 700, INK, 'right'); say(`${r.size} mm`, col.size, y + 76, 25, 500); say(`${r.grams} g`, col.size, y + 114, 25, 400, SOFT);
+      say(String(r.qty), col.qty, y + 96, 54, 700, INK, 'right'); say(`${r.size} mm`, col.size, y + 68, 25, 500); say(`${r.grams} g`, col.size, y + 106, 25, 400, SOFT);
       const strong = r.layer < 0.2 || r.walls > order.groups.flatMap(q => q.rows).reduce((m, q) => Math.min(m, q.walls), 9);
-      say(`Katman ${r.layer.toFixed(2).replace('.', ',')} mm`, col.extra, y + 58, 25, r.layer < 0.2 ? 700 : 400); say(`${r.walls} duvar`, col.extra, y + 94, 25, strong && r.layer === 0.2 ? 700 : 400); say(r.brim ? 'Brim 5 mm' : 'Brim yok', col.extra, y + 130, 25, r.brim ? 700 : 400);
+      say(`Katman ${r.layer.toFixed(2).replace('.', ',')} mm`, col.extra, y + 50, 25, r.layer < 0.2 ? 700 : 400); say(`${r.walls} duvar`, col.extra, y + 86, 25, strong && r.layer === 0.2 ? 700 : 400); say(r.brim ? 'Brim 5 mm' : 'Brim yok', col.extra, y + 122, 25, r.brim ? 700 : 400);
       y += ROW;
     }
   });

@@ -3,6 +3,7 @@ import { Manifold, cyl, box, poly, circle, union, sideY } from './kit.js';
 import { wedge, ngon, add2, rect, ringOf, around } from './shapes.js';
 import { gearOutline } from './gears.js';
 import { facet, engrave } from './inlay.js';
+import { canopy, hooks, lead, lying, footPoints, footHeight, FOOT } from './canopy.js';
 
 export const carousel = {
   id: 'carousel',
@@ -14,29 +15,25 @@ export const carousel = {
     { key: 'waves', label: 'Ups and downs per turn', unit: '', min: 1, max: 4, step: 1, value: 3, group: 'Shape' },
     { key: 'lift', label: 'Bob height', unit: 'mm', min: 4, max: 11, step: 1, value: 8, group: 'Shape' },
     { key: 'drive', label: 'Turned by', options: [['crank', 'Hand crank'], ['motor', 'N20 motor']], value: 'crank', group: 'Shape' },
-    { key: 'slide', label: 'Gap for moving parts', unit: 'mm', min: 0.1, max: 0.4, step: 0.05, value: 0.2, group: 'Printer fit' },
+    { key: 'slide', label: 'Gap for moving parts', unit: 'mm', min: 0.1, max: 0.5, step: 0.05, value: 0.3, group: 'Printer fit' },
     { key: 'press', label: 'Gap for tight parts', unit: 'mm', min: 0, max: 0.2, step: 0.05, value: 0.05, group: 'Printer fit' },
   ],
 };
 
 const MOD = 1.2, Z1 = 72, Z2 = 18, C = MOD * (Z1 + Z2) / 2 + 0.1;   // gears: ring 72 teeth, pinion 18 teeth
-const RR = 33, FOOT = 2.4, RAIL = 3, GEAR_T = 5, FLOOR = 0.8;        // rider circle, foot radius, pole thickness, gear, raised floor
-const POST = 4, DRUM = 12.5, CAR_H = 10.6;                           // centre post radius, middle drum apothem, car height
-const SIDES = 12, AP = 45, RC = AP / Math.cos(Math.PI / SIDES), TENT = 17;   // roof: twelve sides, apothem, corner radius, tent height
-const CROWN = 11;
+const RR = 33, RAIL = 3, GEAR_T = 5, FLOOR = 0.8;                    // rider circle, pole thickness, gear, raised floor
+const POST = 4, DRUM = 12.5, SHELL = 1.8, CAR_H = 10.6;                           // centre post radius, middle drum apothem, car height
+const SIDES = 12, STEP = 2 * Math.PI / SIDES, SEC = 1 / Math.cos(STEP / 2);
+const AP = 45, RC = AP * SEC, TENT = 16.5, TOP = 13.5, LEDGE = 3, RING = 1.5;   // roof: apothem, corner radius, tent height, apothem of the terrace on top, ledge under the roof ring, wall of that ring
 
 export function carouselDims(p) {
   const zP = Math.max(p.lift + 10, p.drive === 'motor' ? 26 : 0);   // underside of the turning platform
   const hmin = zP - p.lift - 3.5;
   const h = a => hmin + p.lift / 2 * (1 + Math.cos(p.waves * a));   // height of the wavy track
-  const footZ = a => {                                              // a round foot rides slightly above a curved track
-    let z = 0;
-    for (let i = -12; i <= 12; i++) { const u = i / 12 * FOOT; z = Math.max(z, h(a + u / RR) + Math.sqrt(FOOT * FOOT - u * u)); }
-    return z - FOOT;
-  };
+  const footZ = a => footHeight(h, a, RR);
   const seat = zP + GEAR_T + FLOOR + 1.2, shoulder = seat - hmin;   // lowest car position; pole length below the car
   const zC = seat + p.lift + CAR_H + 4;                             // underside of the roof
-  return { zP, hmin, h, footZ, shoulder, zC, rail: zC + 3 - hmin, drum: Math.max(12, p.lift + 5.5), R: RC + 1.9 };
+  return { zP, hmin, h, footZ, shoulder, zC, rail: zC + 3 - hmin, drum: Math.max(12, p.lift + 5.5) };
 }
 
 const star = (r, n = 5) => poly(Array.from({ length: n * 2 }, (_, i) => wedge(i & 1 ? r * 0.45 : r, Math.PI / 2 + i * Math.PI / n)));
@@ -110,43 +107,47 @@ export function buildCarousel(p) {
   } else base = base.add(cyl(zP, 6.5).translate(C, 0, 0)).add(add2(ringOf(8, circle(1.1).translate(6.5, 0))).translate(C, 0).extrude(zP)).add(cyl(GEAR_T + 7, 3.4).translate(C, 0, zP));
 
   // Platform: gear with a checkered floor, and a hexagonal middle drum for the mirrors ------------------------
-  const poles = (w, t) => add2(ringOf(p.riders, rect(RR - t / 2, RR + t / 2, -w / 2, w / 2)));
+  const poles = (w, t) => add2(ringOf(p.riders, rect(RR - t / 2, RR + t / 2, -w / 2, w / 2))), slots = poles(2 * FOOT.half + 2 * g, RAIL + 2 * g);
   const hexes = Math.PI / 6, hex = a => ngon(6, a / Math.cos(hexes), hexes);     // flat sides at 0, 60, 120 ... degrees
   const top = zC - 0.2 - zP, floor = GEAR_T + FLOOR;
   const rings = [17.5, 23, 28.5, 34, 39.4], tiles = [];
   for (let r = 0; r < 4; r++) for (let k = r & 1; k < 24; k += 2) { const a = k * Math.PI / 12, b = a + Math.PI / 12, m = (a + b) / 2; tiles.push(poly([wedge(rings[r] + 0.2, a), wedge(rings[r], m), wedge(rings[r] + 0.2, b), wedge(rings[r + 1] - 0.2, b), wedge(rings[r + 1], m), wedge(rings[r + 1] - 0.2, a)])); }
   const slab = (a, b, z0, z1) => Manifold.hull([hex(a).extrude(0.01).translate(0, 0, z0), hex(b).extrude(0.01).translate(0, 0, z1 - 0.01)]);
   let platform = union([gearOutline(MOD, Z1).extrude(GEAR_T), cyl(FLOOR, 40.4).subtract(add2(tiles).extrude(2).translate(0, 0, 0.3)).translate(0, 0, GEAR_T - 0.01),
-    hex(DRUM).extrude(top), slab(DRUM + 2, DRUM + 2, floor - 0.1, floor + 1), slab(DRUM + 2, DRUM, floor + 1, floor + 2.4), slab(DRUM, DRUM + 2, top - 3.4, top - 1.4), slab(DRUM + 2, DRUM + 2, top - 1.4, top),
-    around(6, cyl(top, 1.5).translate(DRUM / Math.cos(hexes), 0, 0), 30), hex(7).extrude(top + 8)]);
+    hex(DRUM - SHELL).extrude(top), hex(7).extrude(top + 8)]);
   const mh = top - floor - 7, mirror = poly([[-4.9, 0], [4.9, 0], [4.9, mh - 4], [3, mh - 1.2], [0, mh], [-3, mh - 1.2], [-4.9, mh - 4]]);
   const lattice = []; for (let i = -1; i <= 1; i++) for (let j = 0; j < 12; j++) lattice.push(ngon(4, 1.35).translate(i * 3 + (j & 1 ? 1.5 : 0), 1.8 + j * 1.7));
   const mirrorCut = add2(lattice).intersect(mirror.offset(-0.9, 'Miter', 2).intersect(rect(-6, 6, 0, mh - 6.4))).add(star(2.1).translate(0, mh - 3.9));
-  const mirrors = Array.from({ length: 6 }, (_, i) => { const a = i * Math.PI / 3; return facet([DRUM * Math.cos(a), DRUM * Math.sin(a), floor + 3], [-Math.sin(a), Math.cos(a), 0], [0, 0, 1], [Math.cos(a), Math.sin(a), 0]); });
-  platform = platform.subtract(union(mirrors.map(m => m.pocket(mirror)))).subtract(poles(2 * FOOT + 2 * g, RAIL + 2 * g).extrude(20).translate(0, 0, -1)).subtract(cyl(top + 20, POST + g + 0.05).translate(0, 0, -1));
+  const panel = i => { const a = i * Math.PI / 3; return facet([DRUM * Math.cos(a), DRUM * Math.sin(a), 3], [-Math.sin(a), Math.cos(a), 0], [0, 0, 1], [Math.cos(a), Math.sin(a), 0]).place.elements; }, sh = top - floor - 0.3, edge = mirror.subtract(mirror.offset(-0.55, 'Miter', 2));
+  // Sleeve over the light column: the column shows through its patterns
+  const sleeve = union([hex(DRUM).extrude(sh), slab(DRUM + 2, DRUM + 2, 0, 1), slab(DRUM + 2, DRUM, 0.99, 2.4), slab(DRUM, DRUM + 2, sh - 3.4, sh - 1.4), slab(DRUM + 2, DRUM + 2, sh - 1.41, sh), around(6, cyl(sh, 1.5).translate(DRUM / Math.cos(hexes), 0, 0), 30)])
+    .subtract(hex(DRUM - SHELL + 0.25).extrude(sh + 2).translate(0, 0, -1)).subtract(lead(hex(DRUM - SHELL + 0.25)))
+    .subtract(union(Array.from({ length: 6 }, (_, i) => mirrorCut.extrude(9).translate(0, 0, -5).add(edge.extrude(5).translate(0, 0, 0.4)).transform(panel(i)))));
+  platform = platform.subtract(slots.extrude(20).translate(0, 0, -1)).subtract(lead(slots)).subtract(cyl(top + 20, POST + g + 0.05).translate(0, 0, -1)).subtract(lead(circle(POST + g + 0.05)));
 
   // Roof: striped tent on a drum with checkered boards -----------------------------------------------------------
-  const side = 2 * AP * Math.tan(Math.PI / SIDES), faceAt = k => (k + 0.5) * 2 * Math.PI / SIDES;
+  const ro = AP + 0.25 + RING, side = 2 * (ro + 0.8) * Math.tan(STEP / 2), faceAt = k => (k + 0.5) * STEP;
+  const sided = (a0, a1, h, z) => Manifold.cylinder(h, a0 * SEC, a1 * SEC, SIDES).translate(0, 0, z);                                  // twelve-sided, measured across the flats
   const normal = a => [Math.cos(a), Math.sin(a), 0], along = a => [-Math.sin(a), Math.cos(a), 0];
-  const ap0 = (RC - 0.6) * Math.cos(Math.PI / SIDES), ap1 = 5.2 * Math.cos(Math.PI / SIDES), run = ap0 - ap1, len = Math.hypot(run, TENT);
-  const boards = Array.from({ length: SIDES }, (_, k) => { const a = faceAt(k); return facet([AP * Math.cos(a), AP * Math.sin(a), drum - 5], along(a), [0, 0, 1], normal(a)); });
-  const gores = Array.from({ length: SIDES / 2 }, (_, k) => { const a = faceAt(2 * k), [x, y] = normal(a); return facet([ap0 * x, ap0 * y, drum], along(a), [-run * x, -run * y, TENT], [TENT * x, TENT * y, run]); });
-  const board = rect(-9.4, 9.4, -2.9, 2.9), checks = [];
-  for (let i = 0; i < 10; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2 === 0) checks.push(rect(-0.68, 0.68, -0.68, 0.68).translate((i - 4.5) * 1.72, (j - 1) * 1.72));
-  const wide = v => (ap0 - v * run / len) * Math.tan(Math.PI / SIDES) - 1.3;                                          // half width of a tent stripe
-  const gore = poly([[-wide(1.3), 1.3], [wide(1.3), 1.3], [wide(len - 5), len - 5], [-wide(len - 5), len - 5]]);
-  const goreCut = add2([star(3.1).translate(0, 8.6), ngon(4, 1.9).translate(0, 16.4), ngon(4, 1.4).translate(0, 21.4), ngon(4, 1.05).translate(0, 25.4), ...[-7.2, -4.8, -2.4, 0, 2.4, 4.8, 7.2].map(x => ngon(8, 0.7).translate(x, 3.1))]);
+  const stripes = add2([star(3.3).translate(0, 13.4), ngon(4, 1.9).translate(0, 20.2), ngon(4, 1.4).translate(0, 25), ngon(4, 1.05).translate(0, 29), ...[-7.2, -4.8, -2.4, 0, 2.4, 4.8, 7.2].map(x => ngon(8, 0.7).translate(x, 7))]);
+  const tent = canopy({ ap0: AP - 0.6, ap1: TOP, tent: TENT, drum, turn: STEP / 2, hole: 8.3, pattern: stripes }), zt = tent.zt;
   const lobes = add2([-2, -1, 0, 1].map(i => poly([[-1.5, -1], [1.5, -1], [1.5, 0], [0, 2.2], [-1.5, 0]]).translate((i + 0.5) * side / 5, 0)));
-  const band = (z, out) => union([Manifold.cylinder(out, RC, RC + out, SIDES).translate(0, 0, z), Manifold.cylinder(0.7, RC + out, RC + out, SIDES).translate(0, 0, z + out - 0.01)]);
-  const ridge = Manifold.hull([box(RC - 1.6, RC - 0.2, -0.6, 0.6, drum - 0.5, drum + 0.5), box(4.6, 5.6, -0.45, 0.45, drum + TENT - 0.2, drum + TENT + 0.4)]);
-  const zTop = drum + TENT;
-  const roof = union([ngon(SIDES, RC).extrude(drum), band(2.6, 0.6), band(drum - 1.5, 0.8), Manifold.cylinder(TENT, RC - 0.6, 5.2, SIDES).translate(0, 0, drum - 0.01), around(SIDES, ridge),
-    around(SIDES, cyl(drum + 0.6, 1.8).add(cyl(1.4, 1.8, 0.7).translate(0, 0, drum + 0.59)).translate(RC, 0, 0)),
-    cyl(1.6, 6).translate(0, 0, zTop - 0.4), around(10, cyl(1.5, 0.95, 0.5).translate(4.8, 0, zTop + 1.1)), cyl(4, 3.6, 2.4).translate(0, 0, zTop + 1), Manifold.sphere(3.4, 40).translate(0, 0, zTop + 6.6)])
-    .subtract(around(SIDES, sideY(lobes, AP - 2.4, AP + 4).rotate(0, 0, -90), 180 / SIDES))
-    .subtract(union([...boards.map(m => m.pocket(board)), ...gores.map(m => m.pocket(gore))]))
-    .subtract(poles(RAIL + 2 * g, RAIL + 2 * g).extrude(p.lift + 4.4).translate(0, 0, -0.001)).subtract(hex(7 + g).extrude(9).translate(0, 0, -0.001))
-    .subtract(box(-1.15, 1.15, -0.95, 0.95, zTop + 4.4, zTop + CROWN + 4));
+  const ridge = Manifold.hull([box(RC - 1.6, RC - 0.3, -0.65, 0.65, drum - 0.5, drum + 0.5), box(TOP * SEC - 1.1, TOP * SEC - 0.1, -0.5, 0.5, zt - 0.4, zt + 0.2)]);
+  const cap = poly([[0, 0], [7, 0], [7, 5.4], [7.8, 6.2], [7.8, 7], [6.4, 7], [5.6, 8.6], [4.2, 10], [3.4, 10.6], [2.4, 12.2], [0, 12.2]]).revolve(72).add(Manifold.sphere(3.4, 40).translate(0, 0, 14.6));
+  const flags = union([0, 1, 2].map(j => around(12, box(6.55, 8, -0.9, 0.9, 0, 1.55).translate(0, 0, 0.5 + j * 1.6), j * 15)));                       // checkered band round the cupola
+  const bores = poles(RAIL + 2 * g, RAIL + 2 * g), socket = hex(7 + 0.2);
+  const roof = union([sided(AP, AP, drum, 0), sided(ro + 0.8, ro + 0.8, LEDGE - 0.01, 0), sided(AP - 0.6, TOP, TENT, drum - 0.01), around(SIDES, ridge), cap.subtract(flags).translate(0, 0, zt - 0.01)])
+    .subtract(around(SIDES, sideY(lobes, ro - 1.6, AP + 5).rotate(0, 0, -90), 180 / SIDES)).subtract(tent.pockets)
+    .subtract(union([bores.extrude(p.lift + 4.4).translate(0, 0, -0.001), lead(bores), socket.extrude(9).translate(0, 0, -0.001), lead(socket)]))
+    .subtract(box(-1.15, 1.15, -0.95, 0.95, zt + 12.4, zt + 25));
+
+  // Roof ring: checkered boards in one piece. It drops over the roof and holds the ends of the star ------------------------------
+  const bh = drum - LEDGE, hw = side / 2, crest = u => bh - 0.4 + 5.2 * Math.cos(u * Math.PI / 2) ** 2.4;
+  const board = poly([[-hw, 0], [hw, 0], ...Array.from({ length: 41 }, (_, i) => { const u = 1 - i / 20; return [hw * u, crest(u)]; })]), checks = [star(2.1).translate(0, bh + 1.6)];
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2 === 0) checks.push(rect(-0.95, 0.95, -0.95, 0.95).translate((i - 3.5) * 2.5, bh / 2 - 0.2 + (j - 1) * 2.5));
+  const boardCut = board.subtract(add2(checks)), rc = (ro + 0.15) * SEC;
+  const roofRing = union([...Array.from({ length: SIDES }, (_, k) => { const a = faceAt(k); return boardCut.extrude(RING).transform(facet([(ro - RING) * Math.cos(a), (ro - RING) * Math.sin(a), 0], along(a), [0, 0, 1], normal(a)).place.elements).translate(0.9 * Math.cos(a), 0.9 * Math.sin(a), 0); }),
+    around(SIDES, union([cyl(bh + 0.6, 1.7), Manifold.sphere(2.1, 24).translate(0, 0, bh + 2)]).translate(rc, 0, 0))]).subtract(sided(AP + 0.25, AP + 0.25, 60, -20)).add(hooks(AP + 0.25, drum - LEDGE - 0.05, STEP / 2));
   const flag = add2([rect(-1, 1, 0, 19), poly([[0.5, 11], [13, 12.4], [10.4, 15], [13, 17.6], [0.5, 19]])]).subtract(add2([[3.2, 13], [6.2, 13.4], [4.7, 15], [7.7, 15], [3.2, 17], [6.2, 16.6]].map(([x, y]) => rect(-0.72, 0.72, -0.72, 0.72).translate(x, y)))).extrude(1.7);
 
   // Small gear with a steering wheel on top, or a plain one for the motor --------------------------------------------
@@ -159,9 +160,9 @@ export function buildCarousel(p) {
   // Rider pole, drawn flat: X across, Y up. Notches give the turned look and still slide through the roof --------------------
   const up = d.shoulder, notches = [];
   for (let y = up + CAR_H + 1; y < d.rail - 2; y += 2.6) for (const s of [1, -1]) notches.push(poly([[s * 1.6, y - 0.9], [s * 1.6, y + 0.9], [s * 1.02, y]]));
-  let pole = circle(FOOT).translate(0, FOOT).add(poly([[-FOOT, FOOT], [FOOT, FOOT], [FOOT, up], [1.5, up], [1.5, d.rail - 0.8], [0.8, d.rail], [-0.8, d.rail], [-1.5, d.rail - 0.8], [-1.5, up], [-FOOT, up]]));
+  let pole = poly([...footPoints, [FOOT.half, up], [1.5, up], [1.5, d.rail - 0.8], [0.8, d.rail], [-0.8, d.rail], [-1.5, d.rail - 0.8], [-1.5, up], [-FOOT.half, up]]);
   if (notches.length) pole = pole.subtract(add2(notches));
-  const rail = pole.extrude(RAIL);
+  const rail = lying(pole, RAIL);
 
   // Six different riders: three cars, each in both colours -------------------------------------------------------------------
   const names = Object.keys(CARS), who = Array.from({ length: p.riders }, (_, i) => [names[i % 3], i & 1 ? 'b' : 'a']);
@@ -171,10 +172,10 @@ export function buildCarousel(p) {
     { id: 'roof', name: 'Roof', qty: 1, color: 'a', solid: roof, print: same },
     { id: 'base', name: motor ? 'Base with motor box' : 'Base', qty: 1, color: 'a', solid: base, print: same },
     { id: 'pinion', name: motor ? 'Motor gear' : 'Steering wheel gear', qty: 1, color: 'a', solid: pinion, print: same },
-    { id: 'mirror', name: 'Mirror panel', qty: 6, color: 'a', solid: mirrors[0].plate(mirror.subtract(mirrorCut)), print: same, note: 'Glue into its pocket' },
+    { id: 'sleeve', name: 'Column sleeve', qty: 1, color: 'a', solid: sleeve, print: same },
     { id: 'platform', name: 'Platform with gear', qty: 1, color: 'b', solid: platform, print: same },
-    { id: 'stripe', name: 'Tent stripe', qty: SIDES / 2, color: 'b', solid: gores[0].plate(gore.subtract(goreCut)), print: same, note: 'Glue into its pocket' },
-    { id: 'board', name: 'Checkered board', qty: SIDES, color: 'b', solid: boards[0].plate(board.subtract(add2(checks))), print: same, note: 'Glue into its pocket' },
+    { id: 'star', name: 'Roof star', qty: 1, color: 'b', solid: tent.flat, placed: tent.onRoof, print: same, note: 'Prints flat, folds over the roof' },
+    { id: 'roofring', name: 'Roof ring', qty: 1, color: 'b', solid: roofRing, print: same, note: 'Use a brim' },
     { id: 'pole', name: 'Rider pole', qty: p.riders, color: 'b', solid: rail, print: same, note: 'Prints lying flat for strength' },
     { id: 'flag', name: 'Flag', qty: 1, color: 'b', solid: flag, print: same },
     ...kinds.map(k => { const [n, c] = k.split('-'); return { id: k.replace('-a', '-red').replace('-b', '-light'), key: k, name: `Mini ${n}`, qty: who.filter(w => w.join('-') === k).length, color: c, solid: shapes[n], print: same, note: 'Use a brim' }; }),
@@ -187,12 +188,12 @@ export function buildCarousel(p) {
   const inst = [
     { part: 'base', at: () => T(0, 0, 0), away: [0, 0, 0] },
     { part: 'platform', at: deck, away: [0, 0, 24] },
-    { part: 'roof', at: lid, away: [0, 0, 92] },
+    { part: 'sleeve', at: s => mul(T(0, 0, zP + floor + 0.1), rz(s.a)), away: [0, 0, 56] },
+    { part: 'roof', at: lid, away: [0, 0, 104] },
+    { part: 'star', at: lid, away: [0, 0, 126] },
+    { part: 'roofring', at: s => mul(T(0, 0, zC + LEDGE + 0.05), rz(s.a)), away: [0, 0, 146] },
     { part: 'pinion', at: s => mul(T(C, 0, zP), rz(-s.a * Z1 / Z2 + Math.PI / Z2)), away: [22, 0, 20] },
-    { part: 'flag', at: s => mul(lid(s), T(0, 0.85, zTop + 4.6), rx(Math.PI / 2)), away: [0, 0, 112] },
-    ...mirrors.map((m, i) => ({ part: 'mirror', at: s => mul(deck(s), m.place), away: [14 * Math.cos(i * Math.PI / 3), 14 * Math.sin(i * Math.PI / 3), 24] })),
-    ...boards.map((m, k) => ({ part: 'board', at: s => mul(lid(s), m.place), away: [14 * Math.cos(faceAt(k)), 14 * Math.sin(faceAt(k)), 92] })),
-    ...gores.map((m, k) => ({ part: 'stripe', at: s => mul(lid(s), m.place), away: [9 * Math.cos(faceAt(2 * k)), 9 * Math.sin(faceAt(2 * k)), 104] })),
+    { part: 'flag', at: s => mul(lid(s), T(0, 0.85, zt + 12.6), rx(Math.PI / 2)), away: [0, 0, 158] },
   ];
   for (let i = 0; i < p.riders; i++) {
     const a = i * 2 * Math.PI / p.riders, id = parts.find(q => q.key === who[i].join('-')).id;
@@ -204,23 +205,24 @@ export function buildCarousel(p) {
   const shopping = motor
     ? [{ name: '1 N20 gear motor, 6 V, 50 RPM', detail: `Gives about ${(50 * Z2 / Z1).toFixed(0)} turns a minute`, tr: 'N20 6V 50 RPM redüktörlü motor', grams: 10 },
        { name: 'Battery holder, 4 × AA, with switch', detail: 'Sits beside the base; not included in the weight', tr: "4'lü AA pil yuvası anahtarlı", grams: 0 }]
-    : [{ name: 'Only super glue', detail: 'Every part is printed', tr: 'japon yapıştırıcısı', grams: 0 }];
+    : [{ name: 'Only a candle', detail: 'Rub a little wax on the wavy track. Every part is printed and nothing is glued', tr: 'mum', grams: 0 }];
   const bought = motor ? [{ kind: 'n20', at: () => T(C, 0, zP - 0.5), away: [0, 0, 10] }] : [];
-  const f = n => n.toFixed(0), steep = p.lift / 2 * p.waves / RR;
+  const f = n => n.toFixed(0), count = parts.reduce((n, q) => n + q.qty, 0), bb = base.boundingBox(), rb = roofRing.boundingBox(), hand = C + (motor ? 13 : 12.7), steep = p.lift / 2 * p.waves / RR;
   const steps = [
-    'Glue the six tent stripes and twelve checkered boards into the roof, and the six mirror panels onto the middle drum. Try each one dry first. Keep glue off everything that slides.',
-    'Clean the slots and slide a pole through each one. It must drop under its own weight; sand it lightly if it does not.',
+    'Slide a pole through each slot of the platform and take it out again. It must drop under its own weight; rub it with fine sandpaper if it does not.',
     'Lower the platform onto the centre post until it rests on the shoulder.',
     motor ? 'Push the motor into its box with the shaft up and the wires out of the side slot. Press the gear onto the shaft.' : 'Drop the steering wheel gear onto its post so the teeth mesh.',
-    'Drop the poles through the platform slots, round end down, onto the wavy track.',
-    'Press a car onto each pole until it sits on the step. All cars face the same way.',
+    'Slide the red sleeve over the middle column. Drop the poles through the platform slots, foot first, onto the wavy track.',
+    'Press a car onto each pole until it sits on the step. All cars face the same way. A loose car may get a drop of glue.',
+    'Fold the six arms of the star gently downwards, lay it over the roof so each arm lies in its hollow, and push the checkered ring over the roof to hold the arms down.',
     'Guide the pole tips into the roof slots and press the roof onto the hexagon. Push the flag into the top.',
     motor ? 'Connect the battery. If the cars drive backwards, swap the two motor wires.' : 'Turn the steering wheel. A little candle wax on the wavy track makes it smoother.',
   ];
   return { parts, inst, bought, shopping, steps, dims: d, sound: { kind: 'organ' },
     motion: { duration: 24, start: 1.5, at: t => ({ a: t / 24 * 3 * 2 * Math.PI }), label: () => motor ? 'Motor running' : 'Cranking' },
     facts: () => [
-      ['Size', `${f(46.4 + C + (motor ? 13 : 12.7))} × ${f(2 * d.R)} × ${f(zC + zTop + 23.6)} mm`],
+      ['Size', `${f(Math.max(bb.max[0], rb.max[0], hand) - Math.min(bb.min[0], rb.min[0]))} × ${f(rb.max[1] - rb.min[1])} × ${f(zC + zt + 31.6)} mm`],
+      ['Pieces', `${count}, no glue`],
       ['Gear ratio', `${(Z1 / Z2).toFixed(0)} ${motor ? 'motor' : 'wheel'} turns for one lap`],
       ['Track slope', `${f(Math.atan(steep) * 180 / Math.PI)}° at its steepest${steep > 0.47 ? ', steep: may stick' : ''}`],
       ['Car motion', `${p.lift} mm up and down, ${p.waves} times a lap`],

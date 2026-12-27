@@ -26,12 +26,12 @@ export async function buildModel(def, params, { walls = 3, keep = false, pause }
     const status = part.solid.status();
     if (status !== 'NoError') throw new Error(`${part.name}: ${status}`);
     const bed = onBed(part), bb = bed.boundingBox();
-    part.view = toMesh(part.solid);
+    part.view = toMesh(part.placed || part.solid);                    // some parts print flat and are folded when they are put on
     part.bed = toMesh(bed);
     part.size = [bb.max[0], bb.max[1], bb.max[2]];
     part.outline = bed.project().offset(SPACE / 2, 'Round', 2, 16).toPolygons().map(l => Array.from(l, q => [q[0], q[1]]));   // grown by half the space between parts
     part.stats = layerStats(bed, walls);
-    if (!keep) delete part.solid;
+    if (!keep) { delete part.solid; delete part.placed; }
   }
   if (!keep) freeAll();
   return model;

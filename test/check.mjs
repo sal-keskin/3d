@@ -9,7 +9,7 @@ await initKit();
 let bad = 0;
 const ok = (c, msg) => { if (!c) { bad++; console.log('  FAIL', msg); } };
 const byId = id => MODELS.find(m => m.id === id);
-const place = (model, i, s) => { const solid = model.parts.find(p => p.id === i.part).solid.transform(i.at(s).elements); return { solid, box: solid.boundingBox() }; };
+const place = (model, i, s) => { const q = model.parts.find(p => p.id === i.part), solid = (q.placed || q.solid).transform(i.at(s).elements); return { solid, box: solid.boundingBox() }; };
 const near = (a, b) => [0, 1, 2].every(k => a.box.min[k] < b.box.max[k] && b.box.min[k] < a.box.max[k]);
 function collisions(name, model, states, allow) {
   const worst = {};
@@ -52,13 +52,15 @@ function boughtCollisions(name, model, states) {
 const solids = (name, model, bed = 220) => {
   for (const p of model.parts) {
     ok(p.solid.decompose().length === 1, `${name}/${p.id} is in ${p.solid.decompose().length} pieces`);
+    if (p.placed) ok(p.placed.decompose().length === 1 && Math.abs(p.placed.volume() / p.solid.volume() - 1) < 0.02, `${name}/${p.id} changes when it is folded: ${p.solid.volume().toFixed(0)} to ${p.placed.volume().toFixed(0)} mm3`);
     ok(p.stats.volume > 5, `${name}/${p.id} is empty`);
     ok(p.size[0] <= bed && p.size[1] <= bed && p.size[2] <= 220, `${name}/${p.id} does not fit the bed: ${p.size}`);
   }
   const t0 = performance.now(), plates = arrange(model.parts), n = plates.flatMap(q => q.items).length;
   ok(plates.length <= (model.parts.some(q => q.material) ? 3 : 2), `${name}: needs ${plates.length} beds`);
   ok(new Set(model.parts.map(q => q.color)).size <= 2, `${name}: more than two colours`);
-  if (name.startsWith('music')) ok(n <= 21, `${name}: ${n} pieces to put together`);
+  if (name.startsWith('music')) ok(n <= 15, `${name}: ${n} pieces to put together`);
+  if (name.startsWith('carousel')) ok(n <= 24, `${name}: ${n} pieces to put together`);
   ok(n === model.parts.reduce((s, p) => s + p.qty, 0), `${name}: plate is missing parts`);
   console.log(`  ${plates.length} beds, laid out in ${(performance.now() - t0).toFixed(0)} ms`);
   const flat = model.parts.map(q => onBed(q).project().offset(0.9, 'Round', 2, 12));                          // at least 1.8 mm between neighbours

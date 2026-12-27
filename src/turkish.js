@@ -16,18 +16,20 @@ export const TURKISH = {
   carousel: {
     title: 'Arabalı atlıkarınca',
     parts: {
-      roof: 'Çatı', base: 'Taban', pinion: ['Direksiyonlu dişli', GEAR], mirror: 'Ayna paneli', platform: 'Dişli döner platform', stripe: 'Çatı süs plakası', board: 'Damalı çatı panosu', pole: 'Araba direği', flag: 'Bayrak',
+      roof: 'Çatı', base: ['Dalgalı raylı taban', FINE], pinion: ['Direksiyonlu dişli', GEAR], sleeve: 'Orta sütun kılıfı', platform: 'Dişli döner platform', star: 'Çatı yıldızı (katlanır)', roofring: 'Damalı çatı halkası', pole: ['Araba direği', FINE], flag: 'Bayrak',
       'beetle-red': 'Mini vosvos', 'beetle-light': 'Mini vosvos', 'pickup-red': 'Mini kamyonet', 'pickup-light': 'Mini kamyonet', 'racer-red': 'Mini yarış arabası', 'racer-light': 'Mini yarış arabası',
     },
-    checks: () => ['Araba direği, platformdaki yarıktan kendi ağırlığıyla kaymalı.', 'Platform tabandaki orta milde, dişli de kendi milinde serbestçe dönmeli.', 'Dişlerin arasında ip veya çapak kalmasın.'],
+    first: 'Önce bir araba direğiyle platformu basın. Direk, platformdaki yarıktan kendi ağırlığıyla kaymıyorsa diğer parçalara geçmeden bana yazın.',
+    checks: () => ['Bütün araba direkleri platformdaki yarıklardan kendi ağırlığıyla kaymalı.', 'Platform tabandaki orta milde, dişli de kendi milinde serbestçe dönmeli.', 'Dişlerin arasında ve dalgalı rayın üstünde ip veya çapak kalmasın.', 'Çatı yıldızının ince kat yerlerini bükmeyin, montajda ben katlayacağım.'],
   },
   music: {
     title: 'Müzik kutulu atlıkarınca',
     parts: {
-      base: 'Taban (müzik kutusu yuvası)', deck: 'Dalgalı raylı kapak', drum: 'İp makarası', cover: 'Orta sütun kılıfı', roof: 'Çatı', 'horse-dark': ['Direkli at', FINE], 'horse-light': ['Direkli at', FINE],
-      lace: 'Dantelli pencere halkası', platform: 'Döner platform', roofring: 'Çatı süs halkası', sign: 'Yazılı tabela', stripe: 'Çatı süs plakası',
+      base: 'Taban (müzik kutusu yuvası)', deck: ['Dalgalı raylı kapak', FINE], spindle: 'Orta sütun (ip makaralı)', roof: 'Çatı', 'horse-dark': ['Direkli at', FINE], 'horse-light': ['Direkli at', FINE],
+      lace: 'Dantelli pencere halkası', platform: 'Döner platform', roofring: 'Çatı süs halkası', sign: 'Yazılı tabela', star: 'Çatı yıldızı (katlanır)',
     },
-    checks: () => ['Atın direği, platformdaki yarıktan kendi ağırlığıyla kaymalı. En önemli kontrol bu.', 'Platform ve ip makarası, kapağın ortasındaki milde serbestçe dönmeli.', 'Sütun kılıfı ve çatı süs halkası elle yerine geçmeli.'],
+    first: 'Önce bir atla platformu basın. At, platformdaki yarıktan kendi ağırlığıyla kaymıyorsa diğer parçalara geçmeden bana yazın.',
+    checks: () => ['Bütün atlar platformdaki yarıklardan kendi ağırlığıyla kaymalı. En önemli kontrol bu.', 'Orta sütun, kapağın ortasındaki mile geçince hafif bir itmeyle dönmeli.', 'Kapaktaki dalgalı rayın üstü ve atların ayak altı pürüzsüz olsun, çapak kalmasın.', 'Çatı yıldızının ince kat yerlerini bükmeyin, montajda ben katlayacağım.'],
   },
   fittest: {
     title: 'Geçme test çubuğu',
