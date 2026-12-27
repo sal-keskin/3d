@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TRACK } from './buggy.js';
 
-const PAINT = { main: '#e8452c', accent: '#f7b52b', light: '#f6f1e4', dark: '#27364a', rubber: '#22252a' };
+const PAINT = { main: '#e8452c', accent: '#f7b52b', light: '#f6f1e4', dark: '#27364a', rubber: '#22252a', steel: '#8d99a6' };
 const BED = 220;
 
 export function createScene(canvas, { onPick }) {
@@ -63,6 +63,10 @@ export function createScene(canvas, { onPick }) {
     if (b.kind === 'rod') add(g, new THREE.CylinderGeometry(b.r, b.r, b.len, 24), steel);
     if (b.kind === 'ring') add(g, new THREE.TorusGeometry(b.r, b.tube, 14, 56).rotateX(Math.PI / 2), rubber);
     if (b.kind === 'spring') add(g, new THREE.TubeGeometry(new Helix(b.r, b.coils, 22), b.coils * 18, b.wire, 6).scale(1, 1, 1 / 22), steel);
+    if (b.kind === 'washer') {
+      const ring = new THREE.Shape().absarc(0, 0, b.r, 0, 2 * Math.PI); ring.holes.push(new THREE.Path().absarc(0, 0, b.hole, 0, 2 * Math.PI, true));
+      add(g, new THREE.ExtrudeGeometry(ring, { depth: b.t - 0.5, bevelThickness: 0.25, bevelSize: 0.25, bevelOffset: -0.25, bevelSegments: 1, curveSegments: 40 }).translate(0, 0, 0.25), steel);
+    }
     if (b.kind === 'n20') {
       add(g, new THREE.BoxGeometry(12, 10, 9).translate(0, 0, -4.5), new THREE.MeshStandardMaterial({ color: '#d8b36a', roughness: 0.35, metalness: 0.6 }));
       add(g, new THREE.BoxGeometry(12, 10, 15).translate(0, 0, -16.5), steel);
@@ -119,7 +123,7 @@ export function createScene(canvas, { onPick }) {
     });
     clear(road);
     if (id === 'buggy') buildRoad(m);
-    highlight(picked);
+    undress(); highlight(picked);
     dirty = true;
   }
 
@@ -168,11 +172,11 @@ export function createScene(canvas, { onPick }) {
     if (view === 'bed') box.setFromObject(bedGroup);
     else {
       const e = explode; explode = explodeTo; pose(model.motion.start); root.updateMatrixWorld(true);
-      for (const { mesh } of parts) box.expandByObject(mesh);
+      for (const { mesh } of parts) if (mesh.visible) box.expandByObject(mesh);
       explode = e; pose(lastT);
     }
     const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
-    const dir = (view === 'bed' ? new THREE.Vector3(0, -0.62, 1) : modelId === 'carousel' ? new THREE.Vector3(0.8, -1.25, 0.34) : modelId === 'fittest' ? new THREE.Vector3(0.25, -1, 0.95) : new THREE.Vector3(0.95, -1.25, 0.72)).normalize();
+    const dir = (view === 'bed' ? new THREE.Vector3(0, -0.62, 1) : modelId === 'carousel' ? new THREE.Vector3(0.8, -1.25, 0.34) : modelId === 'fittest' ? new THREE.Vector3(0.25, -1, 0.95) : view === 'inside' ? new THREE.Vector3(-0.95, -1.05, 1.05) : new THREE.Vector3(0.95, -1.25, 0.72)).normalize();
     // distance at which every corner of the box is inside the view
     const fwd = dir.clone().negate(), right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize(), upv = new THREE.Vector3().crossVectors(right, fwd);
     const ty = Math.tan(camera.fov * Math.PI / 360) * 0.92, tx = ty * camera.aspect;
@@ -191,9 +195,13 @@ export function createScene(canvas, { onPick }) {
   let goal = null, lastT = 0;
   controls.addEventListener('start', () => { goal = null; });
 
+  // The inside view takes the body off so the drive can be seen working
+  function undress() { for (const { inst, mesh } of parts) mesh.visible = !(view === 'inside' && inst.shell); }
+
   function setView(v, instant) {
     view = v; explodeTo = v === 'exploded' ? 1 : 0;
     if (instant) explode = explodeTo;
+    undress();
     root.visible = v !== 'bed'; bedGroup.visible = v === 'bed'; road.visible = v !== 'bed' && modelId === 'buggy';
     frame(instant);
   }
@@ -212,7 +220,7 @@ export function createScene(canvas, { onPick }) {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
     const r = canvas.getBoundingClientRect(), ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera);
-    const hit = ray.intersectObjects(view === 'bed' ? [bedGroup] : parts.map(p => p.mesh), true).find(h => h.object.isMesh);
+    const hit = ray.intersectObjects(view === 'bed' ? [bedGroup] : parts.map(p => p.mesh).filter(o => o.visible), true).find(h => h.object.isMesh);
     onPick(hit?.object.userData.id ?? null);
   });
 

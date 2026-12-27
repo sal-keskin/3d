@@ -44,6 +44,8 @@ async function rebuild(reframe) {
       if (id !== state.id) { again = true; continue; }
       model = next; plates = arrange(model.parts);
       if (fresh) { time = model.motion.start; $('time').max = model.motion.duration; }
+      $('v-inside').parentElement.hidden = !model.inside;
+      if (state.view === 'inside' && !model.inside) { state.view = 'assembled'; $('v-assembled').checked = true; }
       scene.setModel(id, model, plates);
       scene.pose(time);
       if (fresh) scene.setView(state.view, true); else if (state.view === 'bed') scene.setView('bed');

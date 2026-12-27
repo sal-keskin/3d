@@ -23,6 +23,7 @@ function collisions(name, model, states, allow) {
 // Bought parts must not run into printed ones either. A ring may press lightly into its own wheel.
 const boughtSolid = b => b.kind === 'rod' ? cyl(b.len, b.r).translate(0, 0, -b.len / 2).rotate(90, 0, 0)
   : b.kind === 'ring' ? circle(b.tube).translate(b.r, 0).revolve(64).rotate(90, 0, 0)
+  : b.kind === 'washer' ? circle(b.r).subtract(circle(b.hole)).extrude(b.t)
   : b.kind === 'spring' ? cyl(1, b.r + b.wire)
   : b.kind === 'n20' ? box(-6, 6, -5, 5, -24, 0).add(cyl(10, 1.5)) : null;
 function boughtCollisions(name, model, states) {
@@ -53,15 +54,15 @@ const solids = (name, model, bed = 220) => {
 };
 
 const variants = {
-  buggy: [{}, { tire: 'tpu' }, { ringID: 36, ringCS: 5 }, { ringID: 20, ringCS: 2.5 }, { springL: 34, springOD: 6 }, { springL: 19 }, { wb: 140 }, { rod: 4, slide: 0.4 }, { rod: 2 }],
+  buggy: [{}, { drive: 'band' }, { tire: 'tpu' }, { drive: 'band', tire: 'tpu', wb: 130 }, { ringID: 44, ringCS: 5.5 }, { ringID: 37, ringCS: 3.5 }, { springL: 28, springOD: 6.5 }, { springL: 20, springOD: 4 }, { wb: 130, washers: 8, washerT: 3 }, { rod: 4, slide: 0.4 }, { rod: 2, washers: 2 }],
   carousel: [{}, { drive: 'motor' }, { riders: 8, lift: 14 }, { riders: 3, waves: 1, lift: 4 }, { riders: 7, waves: 4 }, { slide: 0.1 }],
   fittest: [{}, { rod: 4 }],
 };
-const only = process.argv[2];
+const only = process.argv[2], [share, of] = (process.argv[3] || '0/1').split('/').map(Number);   // e.g. "buggy 0/4" runs a quarter of the size variants
 for (const [id, list] of Object.entries(variants)) {
   if (only && only !== id) continue;
   const def = byId(id);
-  for (const v of list) {
+  for (const v of list.filter((_, i) => i % of === share)) {
     const p = { ...defaults(def), ...v }, name = `${id} ${JSON.stringify(v)}`, t0 = performance.now();
     const model = await buildModel(def, p, { keep: true });
     const ms = performance.now() - t0;
@@ -71,7 +72,7 @@ for (const [id, list] of Object.entries(variants)) {
       const d = buggyDims(p), rest = buggyRest(d), ang = r => Math.asin((LIMITS.RISE - r) / LIMITS.ARM);
       for (const [l, r] of [['hanging', -LIMITS.DROOP], ['rest', 0], ['mid', 4], ['full bump', LIMITS.BUMP]])
         states.push([l, { ...rest, ar: ang(r), afl: ang(r), afr: ang(r), spin: r, spinF: r }]);
-      if (!Object.keys(v).length) for (let k = 0; k < 24; k++) { const t = k / 24 * model.motion.duration; states.push([`t=${t.toFixed(1)}`, model.motion.at(t)]); }
+      if (!Object.keys(v).length || Object.keys(v).join() === 'drive') for (let k = 0; k < 24; k++) { const t = k / 24 * model.motion.duration; states.push([`t=${t.toFixed(1)}`, model.motion.at(t)]); }
     } else if (id === 'carousel') for (let k = 0; k < (Object.keys(v).length ? 5 : 16); k++) states.push([`step ${k}`, { a: k * 0.0131 * 7.3 }]);
     collisions(name, model, states, { 'base+rail': 0.6, 'chassis+reararm': 0.4, 'chassis+frontarm': 0.4 });
     if (id !== 'fittest') boughtCollisions(name, model, states.slice(0, 6));

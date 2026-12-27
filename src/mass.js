@@ -6,6 +6,7 @@ export const MATERIALS = {
   TPU: { name: 'TPU', density: 1.21 },
 };
 const LINE = 0.45, SKIN = 0.9;   // width of one wall line, thickness of solid top and bottom (mm)
+const SMALL = 70;                // slicers fill areas below this solid (mm2)
 
 export function layerStats(solid, walls) {
   const b = solid.boundingBox(), z0 = b.min[2], h = b.max[2] - z0;
@@ -22,7 +23,7 @@ export function layerStats(solid, walls) {
     total += area[i] * dz;
     if (i < reach || i >= n - reach || inset[i].isEmpty()) continue;
     const s = inset[i].intersect(inset[i - reach]).intersect(inset[i + reach]);
-    sparse += Math.max(0, s.area()) * dz;
+    for (const c of s.decompose()) if (c.area() > SMALL) sparse += c.area() * dz;
   }
   const v = solid.volume();
   return { volume: v, sparse: v * (total ? sparse / total : 0) };
