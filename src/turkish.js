@@ -36,6 +36,12 @@ export const TURKISH = {
     notes: ['Gövde ile düğmenin görünen yüzü tablaya bakıyor. Temiz, pürüzlü (textured) PEI tabla kullanın.', 'Stokta varsa mat PLA kullanın. İpek ve parlak filament istemiyorum.'],
     checks: () => ['Kalem asansörü, düğmenin vidasında elle rahatça ilerlemeli.', 'Kalem deliklerinde ve düğmenin çevresindeki küçük deliklerde ip veya çapak kalmasın.', 'Alt kapaktaki yarıklı pimi kırmayın. Montajda vidanın içine ben geçireceğim.'],
   },
+  clock: {
+    title: 'Masa saati',
+    parts: { body: 'Gövde', marks: 'Çizgili kadran plakası', back: 'Sürgülü arka kapak', hour: ['Akrep', FINE], minute: ['Yelkovan', FINE], hour2: ['Yedek akrep', FINE], minute2: ['Yedek yelkovan', FINE], second: ['Saniye ibresi', FINE] },
+    notes: ['Gövde, kadran yüzü tablaya bakacak şekilde basılıyor. Saatte en çok o yüz görünecek, bu yüzden temiz ve pürüzlü (textured) PEI tabla kullanın.', 'Stokta varsa mat PLA kullanın. İpek ve parlak filament istemiyorum.', 'Akrep, yelkovan ve yedeklerini aynı anda basın, küçük parçalar arada soğusun.'],
+    checks: () => ['Kadran plakasındaki 60 işaret, elle bastırınca gövdenin yarıklarına oturmalı.', 'Arka kapak, gövdenin yan kanallarında elle kaymalı.', 'Akrep ve yelkovanın ortasındaki delikleri delmeyin, genişletmeyin. Yedeklerin deliği bilerek daha geniş.', 'Yarıkların içinde iplik veya çapak kalmasın.'],
+  },
   fittest: {
     title: 'Geçme test çubuğu',
     parts: { fitbar: 'Geçme test çubuğu' },

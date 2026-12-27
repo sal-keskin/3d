@@ -51,7 +51,7 @@ async function rebuild(reframe) {
       const next = await buildModel(d, state.params[id], { walls: state.print.walls, pause });
       if (id !== state.id) { again = true; continue; }
       model = next; plates = arrange(model.parts);
-      if (fresh) { time = model.motion.start; $('time').max = model.motion.duration; }
+      if (fresh) { time = model.motion.start; $('time').step = model.motion.step || 0.01; $('time').max = model.motion.duration; }
       $('v-inside').parentElement.hidden = !model.inside;
       if (state.view === 'inside' && !model.inside) { state.view = 'assembled'; $('v-assembled').checked = true; }
       $('sound').hidden = !player.load(model);
@@ -229,14 +229,19 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint);
 new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
 // ---- Go -------------------------------------------------------------------------
+// A clock does not repeat itself: its hands run to the real time by the shorter way and then stay with it
+function follow({ sync, duration }, dt) {
+  const goal = sync(), gap = (goal - time + duration * 1.5) % duration - duration / 2;
+  return Math.abs(gap) < 0.4 ? goal : (time + gap * (1 - Math.exp(-dt * 2)) + duration) % duration;
+}
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.2, (now - last) / 1000); last = now;
   if (model) {
-    if (playing && state.view !== 'bed') time = (time + dt * (document.hidden ? 0 : 1)) % model.motion.duration;
+    if (playing && state.view !== 'bed') time = model.motion.sync ? follow(model.motion, dt) : (time + dt * (document.hidden ? 0 : 1)) % model.motion.duration;
     const el = $('time'); if (Math.abs(el.value - time) > 0.02) { el.value = time; }
     fill(el);
-    const label = model.motion.label(time); if ($('phase').textContent !== label) $('phase').textContent = label;
+    const label = model.motion.label(time); if ($('phase').textContent !== label) { $('phase').textContent = label; el.setAttribute('aria-valuetext', label); }
     scene.tick(time, dt);
     player.tick(time, playing && state.view !== 'bed' && !document.hidden);
   }

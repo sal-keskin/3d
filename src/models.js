@@ -4,6 +4,7 @@ import { buggy, buildBuggy } from './buggy.js';
 import { carousel, buildCarousel } from './carousel.js';
 import { music, buildMusic } from './music.js';
 import { pencil, buildPencil } from './pencil.js';
+import { clock, buildClock } from './clock.js';
 import { fittest, buildFittest } from './fittest.js';
 
 export const MODELS = [
@@ -11,6 +12,7 @@ export const MODELS = [
   { ...carousel, build: buildCarousel },
   { ...music, build: buildMusic },
   { ...pencil, build: buildPencil },
+  { ...clock, build: buildClock },
   { ...fittest, build: buildFittest },
 ];
 export const defaults = m => Object.fromEntries(m.params.map(p => [p.key, p.value]));

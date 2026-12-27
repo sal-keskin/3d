@@ -10,6 +10,7 @@
 | **Car carousel** (117 × 101 × 109 mm, 144 g of plastic) | Turn the steering wheel: six mini cars circle and bob on a wavy track. 20 printed pieces, no glue. | Nothing, or one N20 motor |
 | **Music carousel** (101 × 101 × 158 mm, 200 g of plastic) | Turn the top by hand and let go: a pull-string music box plays, winds its string back in and turns six galloping horses. No battery. 14 printed pieces, no glue. | One battery-free pull-string music box, 55 × 50 × 32 mm (`ipli müzik kutusu pilsiz`) |
 | **Pencil holder** (150 × 82 × 73 mm, 214 g of plastic) | A desk radio for pencils, after Dieter Rams. 25 holes hold pens up to 10.5 mm thick, and the dial lifts them all by 29 mm so you can reach the short ones. 5 printed pieces, no glue, no screws. | 4 self-adhesive rubber feet, 8 mm |
+| **Desk clock** (120 × 115 × 76 mm, 126 g of plastic) | Square front, round dial, triangle from the side. Runs without a tick and has no alarm: the only control is the wheel that sets the time. 6 printed pieces and one nut, plus two spare hands. | One silent sweep clock movement with a 16 mm shaft (`akar sessiz saat mekanizması 16 mm`), 1 AA battery, 4 self-adhesive rubber feet, a drop of super glue |
 | **Fit test** | A small bar with seven holes. Tells you which gaps your printer needs. | Your rod |
 
 **Three colors, three beds.** Each object uses three filaments and prints on three 220 × 220 mm beds, one color per bed, so there is
@@ -22,6 +23,8 @@ Few pieces, because the colors come from parts that show through each other:
 - **Buggy:** cabin, engine and hood panel are one dark part that comes up through the body from below. The shock towers are part of the body.
   Bumper and tail plate slide over tongues at both ends and hold body and chassis together. Only the wheels, gears and washers need glue.
 - **Pencil holder:** the third color is a single 1 g pin. If the shop charges extra for it, choose "Same as base" and it needs only two beds.
+- **Desk clock:** the 60 marks are one dark plate behind the front. It comes up through slots, so nothing is painted. The third color is only
+  the second hand.
 
 ## Use it
 
@@ -56,7 +59,7 @@ Ready-made packages in the standard sizes are in [`siparis/`](siparis). For the 
 ## Print settings
 
 - 0.2 mm layers, 0.4 mm nozzle, 3 walls, 15% infill, **no supports**.
-- Add a brim to the parts marked with it: flywheel hub, gun, finger pin, mini cars, the music carousel's column, and the lace and roof rings of the carousels.
+- Add a brim to the parts marked with it: flywheel hub, gun, finger pin, mini cars, the music carousel's column, the lace and roof rings of the carousels, and the clock hands.
 - Carousels: print the part with the wavy track, the horses and the car poles with 0.12 mm layers. Do not use silk filament for parts that slide.
 - Carousels: print the platform and one horse (or one car pole) first. It must fall through the slot under its own weight. If it does not, raise
   "Gap for moving parts" before you print the rest.
@@ -122,6 +125,44 @@ of oil and wax. A nub under the dial runs in a hidden groove and stops it at bot
 
 The housing and the dial print on their faces, so the visible side copies the surface of the print bed. The order form asks for a clean, textured bed and matte PLA.
 
+## The desk clock
+
+![Desk clock in the viewer](docs/clock.png)
+
+The front is a square, the dial a circle, the side a triangle: the three basic shapes of the Bauhaus. The rest follows Dieter Rams, whose
+team at Braun made clocks like the [AB 1 from 1987, credited to Dietrich Lubs](https://www.core77.com/posts/24660/A-History-of-Braun-Design-Part-2-Timepieces).
+It borrows ideas, not the product: there is no Braun name or logo.
+
+| Idea | What it does here |
+|---|---|
+| As little design as possible | No numerals, no glass, no buttons, no alarm. Twelve thick marks and 48 thin ones are enough to read the time |
+| [Braun's alarm clocks shared a yellow second hand](https://www.cooperhewitt.org/2018/02/24/ahead-of-the-times/) | One yellow part on a quiet clock. It shows that the clock is running, because you cannot hear it |
+| [Kandinsky's color survey at the Bauhaus](https://artsandculture.google.com/story/OwURAJwcVUkTow): yellow triangle, red square, blue circle | The second hand grows out of a yellow cone, a triangle from the side. The color set "Bauhaus" makes the square front red as well |
+| One grid for everything | The module is one twelfth of the front, 10 mm. The dial ends 5 modules from the center, the thick marks are 1 module long, the hour hand reaches 3 |
+| Golden triangle | From the side the angles are 36° and 72°, so the long side is 1.618 times the base. The dial leans back 18° and faces you at a desk |
+| Honest | The yellow cone looks like decoration, but it covers the nut and the shaft. The holes in the back are the handle that opens it |
+
+![From the side](docs/clock-side.png)
+
+![All parts](docs/clock-exploded.png)
+
+### Buy the movement first
+
+Search for `akar sessiz saat mekanizması 16 mm`. "Akar" means the second hand glides instead of jumping once a second, and that is what makes it silent. A
+real wind-up movement always ticks, so this clock runs on one AA battery and you only turn the wheel to set the time.
+
+| Measure on your movement | Drawn for | What to do if yours is different |
+|---|---|---|
+| Case | 56 × 56 × 16 mm | This is the usual size. Up to 17 mm deep fits. For a deeper one make the front larger: 124 mm gives 1.4 mm more room |
+| Threaded part of the shaft | 8 mm | 8 to 10 mm: leave it, the hands just sit a little higher. 6.5 to 7.5 mm: set "Thread length". The front needs 5.7 mm for wall and nut, so the versions with a 10 mm shaft are probably too short |
+| Hour shaft, minute shaft | 5.1 and 3.2 mm | Spare hands with 0.4 mm more room are printed too (one small dot below). For other sizes set "Hour shaft" and "Minute shaft" |
+| Second hand | A 1 mm pin | A printed hole that small is not reliable. Cut the arms off the metal hand that comes with the movement and glue its middle into the yellow cone |
+
+The sizes come from the [drawing of a movement of the same type](https://static.rapidonline.com/pdf/85-1430.pdf), not from the Turkish seller.
+
+The body prints on its face, so the visible side copies the surface of the print bed. The order form asks for a clean, textured bed and matte PLA. Fronts from
+124 mm up need a fourth bed, because the back and the dial plate no longer fit on one.
+
 ## The other objects
 
 ![Muscle buggy in the viewer](docs/buggy.png)
@@ -134,7 +175,8 @@ The housing and the dial print on their faces, so the visible side copies the su
 
 `npm test` builds each object in many sizes and checks that every part is one closed solid, fits the bed, does not
 collide with other parts through its full motion, never starts printing in mid-air, and that each object needs at most three
-beds and three colors (soft TPU tires need one more bed). It also checks that the order form lists every part and copy. `test/slice.mjs` slices each STL
+beds and three colors (soft TPU tires and clocks from 124 mm up need one more bed). For the clock it also checks that the back slides out, that the hands clear each
+other (also the spare pair) and that it does not tip over. It also checks that the order form lists every part and copy. `test/slice.mjs` slices each STL
 with PrusaSlicer. The weight calculator came out within about 3% of the slicer
 in total for each object. Single parts are mostly within 10%.
 
@@ -151,6 +193,6 @@ npm run stl      # rewrites stl/
 ```
 
 Each object is one file in `src/`: `buggy.js`, `carousel.js`, `music.js` (with `horse.js`),
-`pencil.js`, `fittest.js`. The folding roof star, the pivot and the sliding feet are in `canopy.js`, patterns and pockets in `inlay.js`, tunes in
+`pencil.js`, `clock.js`, `fittest.js`. The folding roof star, the pivot and the sliding feet are in `canopy.js`, patterns and pockets in `inlay.js`, tunes in
 `sound.js`, the order form in `order.js` with its Turkish texts in `turkish.js`. Built with
 [three.js](https://threejs.org) (MIT) and [Manifold](https://github.com/elalish/manifold) (Apache 2.0).

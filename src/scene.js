@@ -46,6 +46,7 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
   function plastics(list) { ['a', 'b', 'c'].forEach((k, i) => { const c = list[i] || list[0]; mats[k].color.set(c); glow[k].color.set(c); }); dirty = true; }
   const steel = new THREE.MeshStandardMaterial({ color: '#c3cad1', roughness: 0.32, metalness: 0.65 });
   const white = new THREE.MeshStandardMaterial({ color: '#fbfbf8', roughness: 0.35 }), cord = new THREE.MeshStandardMaterial({ color: '#d8cfae', roughness: 0.9 });
+  const brass = new THREE.MeshStandardMaterial({ color: '#d2a85a', roughness: 0.35, metalness: 0.55 });
   const rubber = mats.rubber, band = new THREE.MeshStandardMaterial({ color: '#c79a5b', roughness: 0.8 });
 
   const root = new THREE.Group(), extras = new THREE.Group(), bedGroup = new THREE.Group(), road = new THREE.Group();
@@ -75,6 +76,21 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
     if (b.kind === 'washer') {
       const ring = new THREE.Shape().absarc(0, 0, b.r, 0, 2 * Math.PI); ring.holes.push(new THREE.Path().absarc(0, 0, b.hole, 0, 2 * Math.PI, true));
       add(g, new THREE.ExtrudeGeometry(ring, { depth: b.t - 0.5, bevelThickness: 0.25, bevelSize: 0.25, bevelOffset: -0.25, bevelSegments: 1, curveSegments: 40 }).translate(0, 0, 0.25), steel);
+    }
+    if (b.kind === 'nut') {
+      const hex = new THREE.Shape(Array.from({ length: 6 }, (_, i) => new THREE.Vector2(b.r * Math.cos(i * Math.PI / 3), b.r * Math.sin(i * Math.PI / 3)))); hex.holes.push(new THREE.Path().absarc(0, 0, b.hole, 0, 2 * Math.PI, true));
+      add(g, new THREE.ExtrudeGeometry(hex, { depth: b.t, bevelEnabled: false, curveSegments: 32 }), brass);
+    }
+    if (b.kind === 'movement') {                                          // front at z = 0, battery at the top, setting wheel on the back
+      const h = b.w / 2, black = new THREE.MeshStandardMaterial({ color: '#1d1f22', roughness: 0.6 }), grey = new THREE.MeshStandardMaterial({ color: '#d7dadc', roughness: 0.6 });
+      const slab = (y0, y1, z0, z1, r) => { const s = new THREE.Shape(), x = h; s.moveTo(-x + r, y0); s.lineTo(x - r, y0); s.quadraticCurveTo(x, y0, x, y0 + r); s.lineTo(x, y1 - r); s.quadraticCurveTo(x, y1, x - r, y1); s.lineTo(-x + r, y1); s.quadraticCurveTo(-x, y1, -x, y1 - r); s.lineTo(-x, y0 + r); s.quadraticCurveTo(-x, y0, -x + r, y0); return new THREE.ExtrudeGeometry(s, { depth: z1 - z0, bevelEnabled: false }).translate(0, 0, z0); };
+      const shaft = (r, z0, z1, m, sides = 32) => add(g, new THREE.CylinderGeometry(r, r, z1 - z0, sides).rotateX(Math.PI / 2).translate(0, 0, (z0 + z1) / 2), m);
+      add(g, slab(-h, h, -b.d * 0.5, 0, 7), black); add(g, slab(-h, h - 17, -b.d, -b.d * 0.5, 4), black);
+      const cell = (r, x0, x1, m) => add(g, new THREE.CylinderGeometry(r, r, x1 - x0, 32).rotateZ(Math.PI / 2).translate((x0 + x1) / 2, h - 8.6, 7.1 - b.d), m);
+      cell(7, -24, 14, grey); cell(7.02, 14, 24, brass); cell(2.7, 24, 25.2, steel);
+      const wheel = new THREE.Shape(Array.from({ length: 96 }, (_, i) => { const a = i / 48 * Math.PI, r = i % 4 < 2 ? 8.2 : 7.7; return new THREE.Vector2(b.wheel[0] + r * Math.cos(a), b.wheel[1] + r * Math.sin(a)); }));
+      add(g, new THREE.ExtrudeGeometry(wheel, { depth: 0.8, bevelEnabled: false }).translate(0, 0, -b.d - 0.8), grey);
+      shaft(b.thread, 0, b.len, brass); shaft(b.hourR, b.len, b.len + b.hour[1], brass); shaft(b.minuteR, b.len, b.len + b.minute[1], brass); shaft(0.5, b.len, b.len + b.minute[1] + 1.2, steel);
     }
     if (b.kind === 'foot') add(g, new THREE.CylinderGeometry(b.r - 0.6, b.r, b.len, 32).rotateX(-Math.PI / 2).translate(0, 0, b.len / 2), rubber);
     if (b.kind === 'pencil') {                                           // six-sided pencil, point up
