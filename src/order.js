@@ -48,7 +48,7 @@ export function orderOf(def, model, params, colors, print) {
     `Renk kodları yaklaşık. Stokta yoksa en yakın tonu yazın, onaylayayım.`,
     'Parçaları renklerine göre ayrı poşetleyin. İnce parçalar kırılgan, kutuyla gönderin.',
   ];
-  const checks = words.checks(params), pieces = groups.reduce((s, g) => s + g.pieces, 0), room = p => p.size[0] * p.size[1] * p.size[2], biggest = model.parts.reduce((m, p) => room(p) > room(m) ? p : m).size;
+  const checks = words.checks(params), pieces = groups.reduce((s, g) => s + g.pieces, 0), room = p => Math.max(p.size[0], p.size[1]) * 1e4 + p.size[0] * p.size[1] * p.size[2] / 1e4, biggest = model.parts.reduce((m, p) => room(p) > room(m) ? p : m).size;
   const tight = 'Bir parça sıkı gelirse yatay ölçü telafisini (XY compensation) ayarlayıp yalnızca o parçayı yeniden basın.';
   const facts = [['Parça', `${pieces} adet (${rows.length} STL dosyası)`], ['Toplam ağırlık', `yaklaşık ${heavy(total)} g`], ['En büyük parça', `${biggest.map(n => Math.ceil(n)).join(' × ')} mm`]];
   const message = [

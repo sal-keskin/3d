@@ -2,7 +2,7 @@
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync } from 'node:fs';
 // ID=name OUT=page.html builds a page that holds only src/name.js (its default export), to try a new model before it is in src/list.js
-const { ID, OUT = 'index.html' } = process.env;
+const { ID, OUT = ID ? `draft-${ID}.html` : 'index.html' } = process.env;
 const draft = { name: 'draft', setup(b) { if (ID) b.onLoad({ filter: /src[\\/]list\.js$/ }, () => ({ contents: `import m from './${ID}.js'; export const MODELS = [m];`, loader: 'js' })); } };
 const r = await build({
   plugins: [draft],

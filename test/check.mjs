@@ -114,11 +114,17 @@ function handsOf(name, model, p) {
     if (S) M.forEach((m, j) => ok(S.intersect(m).volume() < 0.02, `${name}: second hand touches minute hand ${j}`));
   }
   // What a cheap sweep movement can turn: 6 g for the hour and minute hand, about 1.5 g for the second hand, and the second hand has to be balanced
+  const later = model.motion.at(11832), spot = (i, st) => i.at(st), rides = (i, hand) => {                             // whatever turns with a hand (a disc, a sun, a star) is part of its load
+    const rel = st => spot(hand, st).clone().invert().multiply(spot(i, st)), [r0, r1] = [rest, later].map(st => rel(st).elements), [w0, w1] = [rest, later].map(st => spot(i, st).elements);
+    return r0.every((v, j) => Math.abs(v - r1[j]) < 1e-3) && w0.some((v, j) => Math.abs(v - w1[j]) > 1e-3) ? rel(rest) : null;
+  };
   for (const [k, most, tilt] of [['hour', 7, 9], ['minute', 6, 6], ['second', 1.6, 0.3]]) {
     if (!has(k)) continue;
-    const s = with_(model.parts.find(q => q.id === k).solid, k), g = s.volume() / 1000 * 1.24, b = s.boundingBox(); let mx = 0, my = 0; const step = 0.6;
-    for (let z = b.min[2] + step / 2; z < b.max[2]; z += step) for (const loop of s.slice(z).toPolygons()) for (let i = 0; i < loop.length; i++) { const [x0, y0] = loop[i], [x1, y1] = loop[(i + 1) % loop.length], c = x0 * y1 - x1 * y0; mx += (x0 + x1) * c / 6 * step; my += (y0 + y1) * c / 6 * step; }
-    const off = Math.hypot(mx, my) / 1000 * 1.24 / 10; console.log(`  ${k}: ${g.toFixed(2)} g, ${off.toFixed(2)} g·cm off balance`);
+    const hand = model.inst.find(i => i.part === k), load = [model.parts.find(q => q.id === k).solid];
+    for (const i of model.inst) { const rel = i !== hand && !/^(hour|minute|second)\d?$/.test(i.part) && rides(i, hand); if (rel) load.push(model.parts.find(q => q.id === i.part).solid.transform(rel.elements)); }
+    let v = 0, mx = 0, my = 0;
+    for (const s of load) { const { vertProperties: P, triVerts: T, numProp: n } = s.getMesh(); for (let t = 0; t < T.length; t += 3) { const [A, B, C] = [0, 1, 2].map(j => [0, 1, 2].map(c => P[T[t + j] * n + c])), d = (A[0] * (B[1] * C[2] - B[2] * C[1]) - A[1] * (B[0] * C[2] - B[2] * C[0]) + A[2] * (B[0] * C[1] - B[1] * C[0])) / 6; v += d; mx += d * (A[0] + B[0] + C[0]) / 4; my += d * (A[1] + B[1] + C[1]) / 4; } }
+    const g = v / 1000 * 1.24, off = Math.hypot(mx, my) / 1000 * 1.24 / 10; console.log(`  ${k}: ${g.toFixed(2)} g with ${load.length - 1} riders, ${off.toFixed(2)} g·cm off balance`);
     ok(g < most && off < tilt, `${name}: the ${k} hand is ${g.toFixed(2)} g and ${off.toFixed(2)} g·cm off balance`);
   }
 }

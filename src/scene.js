@@ -258,7 +258,7 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
     c.addScaledVector(upv, full * dist * (above - below) / H);
     goal = { pos: c.clone().addScaledVector(dir, dist), target: c, left: instant ? 0 : 1 };
     const span = Math.max(size.x, size.y, size.z) * 0.95 + 30, cam = sun.shadow.camera;
-    sun.target.position.copy(c); sun.position.copy(c).add(new THREE.Vector3(-0.55, -0.65, 1.5).multiplyScalar(span * 1.6));
+    sun.target.position.copy(c); sun.position.copy(c).add(new THREE.Vector3(...(wall.visible ? [-0.75, -1.45, 1.05] : [-0.55, -0.65, 1.5])).multiplyScalar(span * 1.6));   // flatter for things on a wall, or a deep frame would shade its own picture
     Object.assign(cam, { left: -span, right: span, top: span, bottom: -span, near: 1, far: span * 6 }); cam.updateProjectionMatrix();
     if (instant) { camera.position.copy(goal.pos); controls.target.copy(goal.target); goal = null; controls.update(); }
     dirty = true;
