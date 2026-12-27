@@ -3,12 +3,14 @@ import { layerStats } from './mass.js';
 import { buggy, buildBuggy } from './buggy.js';
 import { carousel, buildCarousel } from './carousel.js';
 import { music, buildMusic } from './music.js';
+import { pencil, buildPencil } from './pencil.js';
 import { fittest, buildFittest } from './fittest.js';
 
 export const MODELS = [
   { ...buggy, build: buildBuggy },
   { ...carousel, build: buildCarousel },
   { ...music, build: buildMusic },
+  { ...pencil, build: buildPencil },
   { ...fittest, build: buildFittest },
 ];
 export const defaults = m => Object.fromEntries(m.params.map(p => [p.key, p.value]));

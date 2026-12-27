@@ -76,6 +76,14 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
       const ring = new THREE.Shape().absarc(0, 0, b.r, 0, 2 * Math.PI); ring.holes.push(new THREE.Path().absarc(0, 0, b.hole, 0, 2 * Math.PI, true));
       add(g, new THREE.ExtrudeGeometry(ring, { depth: b.t - 0.5, bevelThickness: 0.25, bevelSize: 0.25, bevelOffset: -0.25, bevelSegments: 1, curveSegments: 40 }).translate(0, 0, 0.25), steel);
     }
+    if (b.kind === 'foot') add(g, new THREE.CylinderGeometry(b.r - 0.6, b.r, b.len, 32).rotateX(-Math.PI / 2).translate(0, 0, b.len / 2), rubber);
+    if (b.kind === 'pencil') {                                           // six-sided pencil, point up
+      const coat = new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.5 }), wood = new THREE.MeshStandardMaterial({ color: '#dcbd90', roughness: 0.8 }), lead = new THREE.MeshStandardMaterial({ color: '#2b2d30', roughness: 0.5 });
+      const cone = 17, tip = 4.5, body = b.len - cone, rim = b.r * tip / cone, flat = o => toCreasedNormals(o, 0.6);
+      add(g, flat(new THREE.CylinderGeometry(b.r, b.r, body, 6).rotateX(Math.PI / 2).translate(0, 0, body / 2)), coat);
+      add(g, new THREE.CylinderGeometry(rim, b.r * 0.93, cone - tip, 24).rotateX(Math.PI / 2).translate(0, 0, body + (cone - tip) / 2), wood);
+      add(g, new THREE.CylinderGeometry(0.3, rim, tip, 24).rotateX(Math.PI / 2).translate(0, 0, b.len - tip / 2), lead);
+    }
     if (b.kind === 'n20') {
       add(g, new THREE.BoxGeometry(12, 10, 9).translate(0, 0, -4.5), new THREE.MeshStandardMaterial({ color: '#d8b36a', roughness: 0.35, metalness: 0.6 }));
       add(g, new THREE.BoxGeometry(12, 10, 15).translate(0, 0, -16.5), steel);
@@ -183,11 +191,11 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
     else {
       const e = explode; explode = explodeTo; pose(model.motion.start); root.updateMatrixWorld(true);
       for (const { mesh } of parts) if (mesh.visible) box.expandByObject(mesh);
-      if (view === 'inside') for (const { g } of boughtMeshes) if (g.visible) box.expandByObject(g);
+      for (const { b, g } of boughtMeshes) if (g.visible && (view === 'inside' || b.frame)) box.expandByObject(g);
       explode = e; pose(lastT);
     }
     const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
-    const dir = (view === 'bed' ? new THREE.Vector3(0, -0.62, 1) : modelId === 'music' ? (view === 'inside' ? new THREE.Vector3(1.1, 1.05, 0.5) : new THREE.Vector3(0.5, -1.3, 0.3)) : modelId === 'carousel' ? new THREE.Vector3(0.8, -1.25, 0.22) : modelId === 'fittest' ? new THREE.Vector3(0.25, -1, 0.95) : view === 'inside' ? new THREE.Vector3(-0.95, -1.05, 1.05) : new THREE.Vector3(0.95, -1.25, 0.72)).normalize();
+    const dir = (view === 'bed' ? new THREE.Vector3(0, -0.62, 1) : model.look?.[view] ? new THREE.Vector3(...model.look[view]) : modelId === 'music' ? (view === 'inside' ? new THREE.Vector3(1.1, 1.05, 0.5) : new THREE.Vector3(0.5, -1.3, 0.3)) : modelId === 'carousel' ? new THREE.Vector3(0.8, -1.25, 0.22) : modelId === 'fittest' ? new THREE.Vector3(0.25, -1, 0.95) : view === 'inside' ? new THREE.Vector3(-0.95, -1.05, 1.05) : new THREE.Vector3(0.95, -1.25, 0.72)).normalize();
     // distance at which every corner of the box is inside the view
     const fwd = dir.clone().negate(), right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize(), upv = new THREE.Vector3().crossVectors(right, fwd);
     const [above, below] = covered(), H = canvas.clientHeight || 1, open = Math.max(0.4, (H - above - below) / H);         // buttons lie over the top and bottom of the view

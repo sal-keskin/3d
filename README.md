@@ -1,6 +1,6 @@
 # Motion Lab
 
-3D-printable toys that move, with a viewer that shows them working.
+3D-printable objects that move, with a viewer that shows them working.
 
 ![Music carousel in the viewer](docs/music.png)
 
@@ -9,6 +9,7 @@
 | **Muscle buggy** (164 × 88 × 72 mm, 158 g of plastic) | Push it to spin up a steel flywheel (1:9 gears), let go and it keeps driving. Four sprung wheels, a turning roof gun. Can also be built with a pull-back rubber band. 19 printed pieces. | 8 wide M8 washers (DIN 9021), 3 mm rod (about 300 mm), 6 O-rings 36 × 3 mm, 4 click-pen springs |
 | **Car carousel** (117 × 101 × 109 mm, 144 g of plastic) | Turn the steering wheel: six mini cars circle and bob on a wavy track. 20 printed pieces, no glue. | Nothing, or one N20 motor |
 | **Music carousel** (101 × 101 × 158 mm, 200 g of plastic) | Turn the top by hand and let go: a pull-string music box plays, winds its string back in and turns six galloping horses. No battery. 14 printed pieces, no glue. | One battery-free pull-string music box, 55 × 50 × 32 mm (`ipli müzik kutusu pilsiz`) |
+| **Pencil holder** (150 × 82 × 73 mm, 214 g of plastic) | A desk radio for pencils, after Dieter Rams. 25 holes hold pens up to 10.5 mm thick, and the dial lifts them all by 29 mm so you can reach the short ones. 5 printed pieces, no glue, no screws. | 4 self-adhesive rubber feet, 8 mm |
 | **Fit test** | A small bar with seven holes. Tells you which gaps your printer needs. | Your rod |
 
 **Three colors, three beds.** Each object uses three filaments and prints on three 220 × 220 mm beds, one color per bed, so there is
@@ -20,6 +21,7 @@ Few pieces, because the colors come from parts that show through each other:
   middle column, the string drum and the crown with the heart are one gold part that comes out through the roof.
 - **Buggy:** cabin, engine and hood panel are one dark part that comes up through the body from below. The shock towers are part of the body.
   Bumper and tail plate slide over tongues at both ends and hold body and chassis together. Only the wheels, gears and washers need glue.
+- **Pencil holder:** the third color is a single 1 g pin. If the shop charges extra for it, choose "Same as base" and it needs only two beds.
 
 ## Use it
 
@@ -29,7 +31,7 @@ Open `index.html` in a browser. It is one file and works offline. (On GitHub, us
   and the buggy its motor and horn. The tune follows the motion. A real music box plays its own melody.
 - **Look:** play the motion, drag the time slider, or switch to the exploded, inside and print bed views.
   "Inside" takes the covers off so you can watch the gears and flywheel, or the string drive.
-- **Pick a color set** (Rose, Midnight, Burgundy and more), or set each color to the filaments you have.
+- **Pick a color set** (Rose, Midnight, Burgundy, Light, Black and more), or set each color to the filaments you have.
 - **Change sizes:** match the rod, O-rings and springs you actually have.
 - **Weigh:** volume, grams and filament length for PLA, PETG or TPU, including the added parts.
 - **Order:** no printer? See below.
@@ -54,7 +56,7 @@ Ready-made packages in the standard sizes are in [`siparis/`](siparis). For the 
 ## Print settings
 
 - 0.2 mm layers, 0.4 mm nozzle, 3 walls, 15% infill, **no supports**.
-- Add a brim to the parts marked with it: flywheel hub, gun, mini cars, the music carousel's column, and the lace and roof rings of the carousels.
+- Add a brim to the parts marked with it: flywheel hub, gun, finger pin, mini cars, the music carousel's column, and the lace and roof rings of the carousels.
 - Carousels: print the part with the wavy track, the horses and the car poles with 0.12 mm layers. Do not use silk filament for parts that slide.
 - Carousels: print the platform and one horse (or one car pole) first. It must fall through the slot under its own weight. If it does not, raise
   "Gap for moving parts" before you print the rest.
@@ -92,6 +94,34 @@ The shapes here are our own, but these lessons went into both carousels (taken f
 Everything that turns in the music carousel now hangs on the rounded tip of the post instead of rubbing on a ring. With the same formula, the
 pull needed at the string drops from about 100 g to about 50 g. (An earlier version of this page said 70 g; that formula left out the steps between layers.)
 
+## The pencil holder and Dieter Rams
+
+![Pencil holder in the viewer](docs/pencil.png)
+
+The starting point is the Braun T3 pocket radio from 1958: a plain box with a square of speaker holes and one round dial. It borrows ideas, not the
+product: there is no Braun name or logo, and every feature does a job here.
+
+| Rams' idea | What it does here |
+|---|---|
+| T3: a square of round holes | Each hole holds one pencil. Walls under the holes and a cone-shaped cup keep it upright |
+| T3: one round dial | A real control. A four-start screw under it lifts all pencils in less than one turn |
+| One grid for everything | The distance between two holes (13.6 mm) is the module. The box is 11 × 6 modules, the dial is 4 wide, and the outer hole centers and the dial each stay 1 away from every edge |
+| ET66 calculator: one yellow key in a black field | One colored part, the finger pin. It marks the only thing you can operate, it is the grip, and it points to the scale |
+| [Good design is understandable](https://www.vitsoe.com/gb/about/good-design) | Eleven dots around the dial grow from low to high, so it needs no text |
+| Good design is honest | The motion in the viewer is what the parts do. The dial has no fake function and the holder makes no radio sound |
+| Good design is long-lasting | Nothing is glued. A notch at the back opens the box with a coin |
+
+With 11 mm holes the box comes out at 150 × 82 mm. The [T3 in the LACMA collection](https://collections.lacma.org/object/242170) measures 149 × 83 mm.
+
+![Seen from above](docs/pencil-top.png)
+
+![The screw, the lift and the base](docs/pencil-inside.png)
+
+By calculation, friction under the dial holds the lift at any height with about twice the needed force (friction value 0.2). That is why it must stay free
+of oil and wax. A nub under the dial runs in a hidden groove and stops it at both ends, so a hard turn cannot push the base off.
+
+The housing and the dial print on their faces, so the visible side copies the surface of the print bed. The order form asks for a clean, textured bed and matte PLA.
+
 ## The other objects
 
 ![Muscle buggy in the viewer](docs/buggy.png)
@@ -121,6 +151,6 @@ npm run stl      # rewrites stl/
 ```
 
 Each object is one file in `src/`: `buggy.js`, `carousel.js`, `music.js` (with `horse.js`),
-`fittest.js`. The folding roof star, the pivot and the sliding feet are in `canopy.js`, patterns and pockets in `inlay.js`, tunes in
+`pencil.js`, `fittest.js`. The folding roof star, the pivot and the sliding feet are in `canopy.js`, patterns and pockets in `inlay.js`, tunes in
 `sound.js`, the order form in `order.js` with its Turkish texts in `turkish.js`. Built with
 [three.js](https://threejs.org) (MIT) and [Manifold](https://github.com/elalish/manifold) (Apache 2.0).

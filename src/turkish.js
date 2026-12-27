@@ -30,6 +30,12 @@ export const TURKISH = {
     first: 'Önce bir atla platformu basın. At, platformdaki yarıktan kendi ağırlığıyla kaymıyorsa diğer parçalara geçmeden bana yazın.',
     checks: () => ['Bütün atlar platformdaki yarıklardan kendi ağırlığıyla kaymalı. En önemli kontrol bu.', 'Orta sütun, kapağın ortasındaki mile geçince hafif bir itmeyle dönmeli.', 'Kapaktaki dalgalı rayın üstü ve atların ayak altı pürüzsüz olsun, çapak kalmasın.', 'Çatı yıldızının ince kat yerlerini bükmeyin, montajda ben katlayacağım.'],
   },
+  pencil: {
+    title: 'Kalemlik',
+    parts: { housing: 'Gövde', dial: 'Vidalı çevirme düğmesi', lift: 'Kalem asansörü', base: 'Alt kapak', pin: ['Parmak pimi', FINE] },
+    notes: ['Gövde ile düğmenin görünen yüzü tablaya bakıyor. Temiz, pürüzlü (textured) PEI tabla kullanın.', 'Stokta varsa mat PLA kullanın. İpek ve parlak filament istemiyorum.'],
+    checks: () => ['Kalem asansörü, düğmenin vidasında elle rahatça ilerlemeli.', 'Kalem deliklerinde ve düğmenin çevresindeki küçük deliklerde ip veya çapak kalmasın.', 'Alt kapaktaki yarıklı pimi kırmayın. Montajda vidanın içine ben geçireceğim.'],
+  },
   fittest: {
     title: 'Geçme test çubuğu',
     parts: { fitbar: 'Geçme test çubuğu' },

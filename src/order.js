@@ -44,6 +44,7 @@ export function orderOf(def, model, params, colors, print) {
     'Dosya adının sonundaki sayı, o parçadan kaç adet basılacağını gösterir.',
     'Brim kalıntılarını ve iplikleri temizleyin. Zımpara, boya ve yapıştırma istemiyorum, montajı ben yapacağım.',
     ...(words.first ? ['İpek (silk) filament kullanmayın, parçalar birbirine sürtünerek çalışıyor.', words.first] : []),
+    ...(words.notes || []),
     `Renk kodları yaklaşık. Stokta yoksa en yakın tonu yazın, onaylayayım.`,
     'Parçaları renklerine göre ayrı poşetleyin. İnce parçalar kırılgan, kutuyla gönderin.',
   ];

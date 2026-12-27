@@ -17,7 +17,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
 canvas:active { cursor: grabbing }
 header { position: absolute; inset: 16px 16px auto; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; pointer-events: none }
 header > * { pointer-events: auto }
-.seg { display: inline-flex; background: var(--bg); border-radius: 12px; padding: 4px }
+.seg { display: inline-flex; flex-wrap: wrap; max-inline-size: 100%; background: var(--bg); border-radius: 12px; padding: 4px }
 .seg label { position: relative; cursor: pointer }
 .seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer }
 .seg span { display: grid; place-items: center; min-height: 40px; padding: 0 14px; border-radius: 9px; font-weight: 500; white-space: nowrap }
@@ -118,7 +118,7 @@ ol { padding-left: 1.4em }
 ol li { padding: 4px 0 4px 4px }
 ol li::marker { font-weight: 700; color: var(--hot) }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
-@media (max-width: 1180px) { main { grid-template-columns: minmax(0, 1fr) 340px } #transport { grid-template-columns: 88px minmax(0, 1fr) auto } #phase { grid-column: 1 / 3; grid-row: 1; padding-left: 8px } #sound { grid-column: 3; grid-row: 1 } }
+@media (max-width: 1180px) { main { grid-template-columns: minmax(0, 1fr) 340px } #transport { grid-template-columns: 88px minmax(0, 1fr) auto } #phase { grid-column: 1 / 3; grid-row: 1; padding-left: 8px } #sound { grid-column: 3; grid-row: 1 } #play, #time, #home { grid-row: 2 } #play { grid-column: 1 } #time { grid-column: 2 } #home { grid-column: 3 } }
 @media (max-width: 859px) {
   html, body { height: auto }
   main { display: block; height: auto }

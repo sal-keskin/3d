@@ -7,7 +7,7 @@ import { canopy, hooks, lead, lying, footPoints, footHeight, FOOT } from './cano
 
 export const carousel = {
   id: 'carousel',
-  title: 'Car carousel', tab: 'Car carousel',
+  title: 'Car carousel', tab: 'Carousel',
   tagline: 'Turn the steering wheel: the cars circle and bob up and down.',
   colors: [['Roof and base', '#c9281d'], ['Platform and poles', '#f3ead6'], ['Roof ring and wheel', '#e0a52e']],
   palettes: [['Circus', ['#c9281d', '#f3ead6', '#e0a52e']], ['Retro', ['#1f4e5f', '#f3ead6', '#e2703a']], ['Racing', ['#24304f', '#f3ead6', '#d63a2a']]],

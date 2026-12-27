@@ -28,6 +28,7 @@ const boughtSolid = b => b.kind === 'rod' ? cyl(b.len, b.r).translate(0, 0, -b.l
   : b.kind === 'ring' ? circle(b.tube).translate(b.r, 0).revolve(64).rotate(90, 0, 0)
   : b.kind === 'washer' ? circle(b.r).subtract(circle(b.hole)).extrude(b.t)
   : b.kind === 'spring' ? cyl(1, b.r + b.wire)
+  : b.kind === 'pencil' || b.kind === 'foot' ? cyl(b.len, b.r)
   : b.kind === 'musicbox' ? box(-b.size[0] / 2, b.size[0] / 2, -b.size[1] / 2, b.size[1] / 2, 0, b.size[2])
   : b.kind === 'cord' ? union(b.path.slice(1).map((q, i) => Manifold.hull([b.path[i], q].map(c => Manifold.sphere(b.r, 12).translate(...c)))))
   : b.kind === 'n20' ? box(-6, 6, -5, 5, -24, 0).add(cyl(10, 1.5)) : null;
@@ -57,7 +58,7 @@ const solids = (name, model, bed = 220) => {
     ok(p.size[0] <= bed && p.size[1] <= bed && p.size[2] <= 220, `${name}/${p.id} does not fit the bed: ${p.size}`);
   }
   const t0 = performance.now(), plates = arrange(model.parts), n = plates.flatMap(q => q.items).length;
-  const colours = new Set(model.parts.map(q => q.color)).size, most = { buggy: 19, music: 14, carousel: 20 }[name.split(' ')[0]] ?? 99;
+  const colours = new Set(model.parts.map(q => q.color)).size, most = { buggy: 19, music: 14, carousel: 20, pencil: 5 }[name.split(' ')[0]] ?? 99;
   ok(colours <= 3, `${name}: more than three colours`);
   ok(plates.length <= colours + (model.parts.some(q => q.material) ? 1 : 0), `${name}: needs ${plates.length} beds`);
   ok(n <= most + (/"riders":[78]/.test(name) ? 2 * (model.parts.find(q => q.id === 'pole')?.qty - 6 || 0) : 0), `${name}: ${n} pieces to put together`);
@@ -91,6 +92,7 @@ const variants = {
   buggy: [{}, { drive: 'band' }, { tire: 'tpu' }, { drive: 'band', tire: 'tpu' }, { ringID: 38, ringCS: 3.5 }, { ringID: 34, ringCS: 2.5 }, { springL: 27, springOD: 5.2 }, { springL: 20, springOD: 3.6 }, { washers: 7, washerT: 2.2 }, { rod: 3.5, slide: 0.4 }, { rod: 2, washers: 2 }],
   carousel: [{}, { drive: 'motor' }, { riders: 8, lift: 11 }, { riders: 3, waves: 1, lift: 4 }, { riders: 7, waves: 4 }, { slide: 0.1 }],
   music: [{}, { side: 'wide', hole: 16, lift: 6, boxH: 38, stripes: 'relief' }, { riders: 3, waves: 1, lift: 10, cord: 500, boxL: 57, boxW: 52 }, { riders: 5, waves: 4, cord: 150, boxL: 50, boxW: 44, boxH: 24 }, { slide: 0.1 }, { side: 'wide', boxW: 44 }],
+  pencil: [{}, { rows: 4, hole: 10, height: 56 }, { rows: 6, hole: 12, height: 80, slide: 0.2 }, { rows: 4, hole: 12, pin: 'dark' }, { slide: 0.5, press: 0 }],
   fittest: [{}, { rod: 4 }],
 };
 const only = process.argv[2], [share, of] = (process.argv[3] || '0/1').split('/').map(Number);   // e.g. "buggy 0/4" runs a quarter of the size variants
@@ -110,8 +112,13 @@ for (const [id, list] of Object.entries(variants)) {
       if (!Object.keys(v).length || Object.keys(v).join() === 'drive') for (let k = 0; k < 24; k++) { const t = k / 24 * model.motion.duration; states.push([`t=${t.toFixed(1)}`, model.motion.at(t)]); }
     } else if (id === 'carousel') for (let k = 0; k < (Object.keys(v).length ? 5 : 16); k++) states.push([`step ${k}`, { a: k * 0.0131 * 7.3 }]);
     else if (id === 'music') for (let k = 0; k < (Object.keys(v).length ? 5 : 16); k++) states.push([`step ${k}`, { a: k * 0.0131 * 13.7 }]);
+    else if (id === 'pencil') for (let k = 0; k < (Object.keys(v).length ? 5 : 16); k++) { const t = k / (Object.keys(v).length ? 5 : 16) * 8; states.push([`t=${t.toFixed(1)}`, model.motion.at(t)]); }
+    if (id === 'pencil') for (const a of [-4, 304]) {                       // the dial must stop at both ends before the lift can push the base off
+      const at = i => model.parts.find(q => q.id === i).solid.transform(model.inst.find(q => q.part === i).at({ a, take: 0 }).elements), hit = at('dial').intersect(at('housing')).volume();
+      ok(hit > 0.1, `${name}: no end stop at ${a} degrees`); ok(a > 0 || at('lift').intersect(at('base')).volume() < 0.02 || hit > 0.1, `${name}: the lift reaches the base first`);
+    }
     collisions(name, model, states, { 'base+pole': 0.6, 'deck+horse-gold': 0.6, 'deck+horse-light': 0.6, 'chassis+reararm': 0.4, 'chassis+frontarm': 0.4 });
-    if (id !== 'fittest') boughtCollisions(name, model, states.slice(0, 6));
+    if (id !== 'fittest') boughtCollisions(name, model, id === 'pencil' ? states : states.slice(0, 6));
     console.log(name, `built in ${ms.toFixed(0)} ms,`, model.parts.length, 'parts,', states.length, 'poses');
     freeAll();
   }

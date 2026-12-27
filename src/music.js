@@ -7,7 +7,7 @@ import { rider, HORSE } from './horse.js';
 
 export const music = {
   id: 'music',
-  title: 'Music carousel', tab: 'Music carousel',
+  title: 'Music carousel', tab: 'Music box',
   tagline: 'Turn the top by hand and let go: the music box plays and pulls the horses round.',
   colors: [['Roof and base', '#c4808c'], ['Platform and lace', '#f9f0e0'], ['Column and roof ring', '#d3a044']],
   palettes: [['Rose', ['#c4808c', '#f9f0e0', '#d3a044']], ['Midnight', ['#24304f', '#f4ead6', '#d9a441']], ['Burgundy', ['#7a1f3d', '#f6ead4', '#d9a441']], ['Sage', ['#8fb5a6', '#faf3e6', '#d3a044']], ['Ivory', ['#f4e9d6', '#b5304f', '#d3a044']]],
