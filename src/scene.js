@@ -7,6 +7,13 @@ import { TRACK } from './buggy.js';
 const PAINT = { a: '#d3271b', b: '#2a2d33', rubber: '#15171a' };
 const BED = 220;
 
+export function smooth(mesh) {                                         // round faces shade softly, real edges stay sharp
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(mesh.pos, 3));
+  g.setIndex(new THREE.BufferAttribute(mesh.tri, 1));
+  return toCreasedNormals(g, 0.6);
+}
+
 export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
@@ -47,12 +54,7 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
   let model = null, parts = [], boughtMeshes = [], picked = null, modelId = '';
   const shift = new THREE.Matrix4();
 
-  const geo = mesh => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(mesh.pos, 3));
-    g.setIndex(new THREE.BufferAttribute(mesh.tri, 1));
-    return toCreasedNormals(g, 0.6);
-  };
+  const geo = smooth;
   const add = (parent, g, m, cast = true) => {
     const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; parent.add(o); return o;
   };

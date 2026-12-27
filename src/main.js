@@ -4,6 +4,9 @@ import { MODELS, defaults, buildModel, arrange } from './models.js';
 import { MATERIALS, plasticVolume, grams, filamentMetres } from './mass.js';
 import { stl, threeMF, zip } from './export.js';
 import { createScene } from './scene.js';
+import { createPlayer } from './sound.js';
+import { orderOf, packOrder } from './order.js';
+import { createCamera } from './picture.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -28,7 +31,8 @@ function clean(m, old = {}) {                                    // keep saved v
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ params: state.params, print: state.print, colors: state.colors })); } catch { /* private window */ } };
 const def = () => MODELS.find(m => m.id === state.id);
 
-let model = null, plates = [], time = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, picked = null;
+let model = null, plates = [], order = null, time = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, picked = null;
+const player = createPlayer();
 const scene = createScene($('stage'), { onPick: id => pick(id === picked ? null : id, true), covered: () => {
   const s = $('stage').getBoundingClientRect();
   return [document.querySelector('.stage header').getBoundingClientRect().bottom - s.top, s.bottom - $('transport').getBoundingClientRect().top];
@@ -50,6 +54,7 @@ async function rebuild(reframe) {
       if (fresh) { time = model.motion.start; $('time').max = model.motion.duration; }
       $('v-inside').parentElement.hidden = !model.inside;
       if (state.view === 'inside' && !model.inside) { state.view = 'assembled'; $('v-assembled').checked = true; }
+      $('sound').hidden = !player.load(model);
       scene.setModel(id, model, plates);
       scene.pose(time);
       if (fresh) scene.setView(state.view, true); else if (state.view === 'bed') scene.setView('bed');
@@ -81,7 +86,7 @@ function dye() {
   const c = state.colors[state.id];
   scene.plastics(c.length > 1 ? c : [c[0], c[0]]); c.forEach((v, i) => document.documentElement.style.setProperty(`--c${i}`, v));
 }
-$('colors').addEventListener('input', e => { state.colors[state.id][+e.target.dataset.color] = e.target.value; dye(); save(); });
+$('colors').addEventListener('input', e => { state.colors[state.id][+e.target.dataset.color] = e.target.value; dye(); save(); showOrder(); });
 $('params').addEventListener('input', e => {
   const p = def().params.find(q => q.key === e.target.dataset.key); if (!p) return;
   const v = p.text || p.options ? e.target.value : +e.target.value;
@@ -99,11 +104,17 @@ function openModel(id) {
 }
 $('models').addEventListener('change', e => { openModel(e.target.value); history.replaceState(null, '', `#${e.target.value}`); });
 addEventListener('hashchange', () => { const id = location.hash.slice(1); if (MODELS.some(m => m.id === id)) openModel(id); });
-$('views').addEventListener('change', e => { state.view = e.target.value; scene.setView(state.view); for (const k of ['play', 'time']) $(k).disabled = state.view === 'bed'; });
+$('views').addEventListener('change', e => { state.view = e.target.value; scene.setView(state.view); for (const k of ['play', 'time', 'sound']) $(k).disabled = state.view === 'bed'; });
 
+document.addEventListener('visibilitychange', () => { if (document.hidden) player.tick(time, false); });
 const drawPlay = () => { $('play').textContent = playing ? 'Pause' : 'Play'; };
 $('play').addEventListener('click', () => { playing = !playing; drawPlay(); });
 $('time').addEventListener('input', e => { playing = false; drawPlay(); time = +e.target.value; });
+$('sound').addEventListener('click', async () => {
+  const on = !player.on; $('sound').setAttribute('aria-pressed', on);
+  if (on && !playing) { playing = true; drawPlay(); }                 // the tune follows the motion, so the motion has to run
+  try { await player.toggle(on); } catch (e) { console.error(e); $('sound').setAttribute('aria-pressed', false); }
+});
 $('home').addEventListener('click', () => scene.frame());
 
 $('material').value = state.print.material;
@@ -130,12 +141,14 @@ function showResults() {
   $('sums').innerHTML = [['Printed parts', `${g1(printed)} g`], ['Added parts', extra ? `${g1(extra)} g` : 'none'], ['Solid volume', `${(volume / 1000).toFixed(1)} cm³`], ['Filament', `${filamentMetres(plastic).toFixed(1)} m`]]
     .map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
   $('facts').innerHTML = model.facts(printed + extra).map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('');
-  $('shop').innerHTML = model.shopping.map(b => `<li><strong>${esc(b.name)}</strong><span>${esc(b.detail)}</span>${b.tr ? `<button class="copy" data-copy="${esc(b.tr)}" lang="tr">${esc(b.tr)}</button>` : ''}</li>`).join('');
+  $('shop').innerHTML = model.shopping.map((b, i) => `<li><strong>${esc(b.name)}</strong><span>${esc(b.detail)}</span>${b.tr ? `<span class="copying"><button type="button" class="copy" command="--copy" commandfor="tr-${i}"><span class="sr">Copy </span><span id="tr-${i}" lang="tr">${esc(b.tr)}</span></button><span class="tip" role="status"></span></span>` : ''}</li>`).join('');
   $('steps').innerHTML = model.steps.map(s => `<li>${esc(s)}</li>`).join('');
   const names = plates.map(plateName);
   $('plates').textContent = plates.length === 1 ? 'Everything fits on one 220 × 220 mm bed.' : `${plates.length} beds of 220 × 220 mm, one color each: ${names.join(', ').toLowerCase()}. No filament swaps.`;
   $('save3mf').textContent = plates.length === 1 ? 'Print file (3MF)' : `Print files (${plates.length} × 3MF)`;
+  showOrder();
 }
+function showOrder() { if (model) { order = orderOf(def(), model, state.params[state.id], state.colors[state.id], state.print); $('message').textContent = order.message; } }
 const plateName = q => q.material ? `${q.material} parts` : def().colors[q.color === 'a' ? 0 : 1][0];
 function pick(id, scroll) {
   picked = id; scene.highlight(id);
@@ -169,11 +182,36 @@ $('save3mf').addEventListener('click', () => {
   if (files.length === 1) give(`${state.id}.3mf`, files[0]);
   else give(`${state.id}-beds.zip`, zip(Object.fromEntries(files.map((f, i) => [`${state.id}-bed-${i + 1}-${plateName(plates[i]).toLowerCase().replace(/[^a-z]+/g, '-')}.3mf`, f]))));
 });
-$('savestl').addEventListener('click', () => { if (model) give(`${state.id}-stl.zip`, zip(Object.fromEntries(model.parts.map(p => [partFile(p), stl([{ mesh: p.bed }])])))); });
-$('shop').addEventListener('click', async e => {
-  const b = e.target.closest('[data-copy]'); if (!b) return;
-  try { await navigator.clipboard.writeText(b.dataset.copy); b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 1200); } catch { /* text stays selectable */ }
+$('saveorder').addEventListener('click', async e => {
+  if (!model || e.target.ariaBusy === 'true') return;
+  e.target.ariaBusy = 'true'; $('note').textContent = 'Drawing the form…'; await new Promise(r => setTimeout(r, 30));
+  const camera = createCamera(model, state.colors[state.id]);
+  try { await give(`${order.name}.zip`, await packOrder(order, model, plates, camera)); }
+  catch (x) { console.error(x); $('note').textContent = 'The package could not be made. The STL buttons below still work.'; }
+  camera.close(); e.target.ariaBusy = 'false';
 });
+
+// ---- Copying ------------------------------------------------------------------
+const timers = new WeakMap(); let lastSaid = '';
+function report(button, ok) {
+  const tip = button.nextElementSibling; let text = ok ? 'Copied' : 'Copy failed';
+  if (text === lastSaid) text += '\u00A0';                             // VoiceOver skips a message equal to the last one
+  lastSaid = text; clearTimeout(timers.get(button));
+  button.toggleAttribute('data-copied', ok); button.toggleAttribute('data-failed', !ok); tip.textContent = '';
+  requestAnimationFrame(() => { tip.textContent = text; });
+  timers.set(button, setTimeout(() => { button.removeAttribute('data-copied'); button.removeAttribute('data-failed'); setTimeout(() => { if (!button.matches('[data-copied], [data-failed]')) tip.textContent = ''; }, 200); }, 2000));
+}
+function oldCopy(text) {                                               // embedded pages may not be allowed to use the clipboard API
+  const before = document.activeElement, field = Object.assign(document.createElement('textarea'), { value: text, readOnly: true });
+  field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0'; document.body.append(field); field.select();
+  try { return document.execCommand('copy'); } finally { field.remove(); before?.focus({ preventScroll: true }); }
+}
+async function copy(button, target) {
+  const text = target.textContent.trim(); if (!text) return;
+  try { await navigator.clipboard.writeText(text); report(button, true); } catch { report(button, oldCopy(text)); }
+}
+if ('CommandEvent' in window) document.addEventListener('command', e => { if (e.command === '--copy') copy(e.source, e.target); }, true);
+else document.addEventListener('click', e => { const b = e.target.closest('button[command="--copy"]'), t = b && document.getElementById(b.getAttribute('commandfor')); if (t) copy(b, t); });
 
 // ---- Colours follow the page theme --------------------------------------------
 function paint() {
@@ -186,17 +224,18 @@ new MutationObserver(paint).observe(document.documentElement, { attributes: true
 // ---- Go -------------------------------------------------------------------------
 let last = performance.now();
 function loop(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const dt = Math.min(0.2, (now - last) / 1000); last = now;
   if (model) {
     if (playing && state.view !== 'bed') time = (time + dt * (document.hidden ? 0 : 1)) % model.motion.duration;
     const el = $('time'); if (Math.abs(el.value - time) > 0.02) { el.value = time; }
     fill(el);
     const label = model.motion.label(time); if ($('phase').textContent !== label) $('phase').textContent = label;
     scene.tick(time, dt);
+    player.tick(time, playing && state.view !== 'bed' && !document.hidden);
   }
   requestAnimationFrame(loop);
 }
 drawParams(); drawPrint(); drawPlay(); paint(); scene.resize();
 initKit({ wasmBinary }).then(() => rebuild(true)).then(() => { requestAnimationFrame(loop); document.body.dataset.ready = '1'; })
   .catch(e => { console.error(e); $('busy').hidden = true; $('error').hidden = false; $('error').textContent = 'This browser could not start the 3D engine. Try a recent version of Chrome, Firefox or Safari.'; });
-window.motionLab = { state, get model() { return model; }, seek: t => { playing = false; drawPlay(); time = t; } };
+window.motionLab = { state, player, get model() { return model; }, get order() { return order; }, seek: t => { playing = false; drawPlay(); time = t; } };

@@ -1,5 +1,6 @@
 import { Matrix4 } from 'three';
 import { Manifold, cyl, box, poly, circle, union, sideY } from './kit.js';
+import { wedge, ngon, add2, rect, ringOf, around } from './shapes.js';
 import { gearOutline } from './gears.js';
 import { facet, engrave } from './inlay.js';
 
@@ -38,12 +39,6 @@ export function carouselDims(p) {
   return { zP, hmin, h, footZ, shoulder, zC, rail: zC + 3 - hmin, drum: Math.max(12, p.lift + 5.5), R: RC + 1.9 };
 }
 
-const wedge = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
-const ngon = (n, r, turn = 0) => poly(Array.from({ length: n }, (_, i) => wedge(r, turn + i * 2 * Math.PI / n)));
-const add2 = list => list.reduce((a, b) => a.add(b));
-const rect = (x0, x1, y0, y1) => poly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
-const ringOf = (n, shape, turn = 0) => Array.from({ length: n }, (_, i) => shape.rotate(turn + i * 360 / n));   // copies of a 2D shape around the centre
-const around = (n, solid, turn = 0) => union(Array.from({ length: n }, (_, i) => solid.rotate(0, 0, turn + i * 360 / n)));
 const star = (r, n = 5) => poly(Array.from({ length: n * 2 }, (_, i) => wedge(i & 1 ? r * 0.45 : r, Math.PI / 2 + i * Math.PI / n)));
 const both = f => union([f(1), f(-1)]);
 const slabY = (cs, a, b, s) => sideY(cs, s > 0 ? a : -b, s > 0 ? b : -a);
@@ -222,7 +217,7 @@ export function buildCarousel(p) {
     'Guide the pole tips into the roof slots and press the roof onto the hexagon. Push the flag into the top.',
     motor ? 'Connect the battery. If the cars drive backwards, swap the two motor wires.' : 'Turn the steering wheel. A little candle wax on the wavy track makes it smoother.',
   ];
-  return { parts, inst, bought, shopping, steps, dims: d,
+  return { parts, inst, bought, shopping, steps, dims: d, sound: { kind: 'organ' },
     motion: { duration: 24, start: 1.5, at: t => ({ a: t / 24 * 3 * 2 * Math.PI }), label: () => motor ? 'Motor running' : 'Cranking' },
     facts: () => [
       ['Size', `${f(46.4 + C + (motor ? 13 : 12.7))} × ${f(2 * d.R)} × ${f(zC + zTop + 23.6)} mm`],

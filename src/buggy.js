@@ -434,7 +434,7 @@ export function buildBuggy(p) {
     'Drop in the engine and the lamps. Hang the gun in the turret on the shortest rod, and press the turret onto the roof pin. You can turn and tilt it by hand.',
     fly ? 'Press the car down lightly, push it forward two or three times to spin up the flywheel, and let go.' : 'Pull the car backwards to wind the band, then let go.',
   ];
-  return { parts, inst, bought, shopping, motion, steps, dims: d, inside: true,
+  return { parts, inst, bought, shopping, motion, steps, dims: d, inside: true, sound: { kind: 'car', from: fly ? 2.9 : 3.8, wind: fly ? 0 : 3 },
     facts: grams => {
       const load = grams / 1000 * 9.81 / 2, perSpring = load * (ARM / SEAT) / 2;   // half the car on each axle, two springs, lever ARM:SEAT
       const sink = Math.max(0, (perSpring / k - 1) * (ARM / SEAT)), travel = DROOP + BUMP;

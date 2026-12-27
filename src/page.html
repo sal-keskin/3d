@@ -27,6 +27,7 @@
       <button id="play" type="button">Pause</button>
       <label for="time" id="phase">Ready</label>
       <input type="range" id="time" min="0" max="14" step="0.01" value="0" aria-label="Motion position">
+      <button id="sound" type="button" class="quiet" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="horn" d="M3 9h4l5-4.5v15L7 15H3z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>Sound</button>
       <button id="home" type="button" class="quiet">Reset view</button>
     </div>
   </section>
@@ -45,9 +46,16 @@
       <div class="field"><label for="walls">Wall lines</label><output id="o-walls" for="walls"></output><input type="range" id="walls" min="1" max="6" step="1" value="3"></div>
     </section>
     <section>
-      <h2>Print it</h2>
-      <div class="buttons"><button id="save3mf" type="button">Print file (3MF)</button><button id="savestl" type="button" class="quiet">All parts (STL)</button></div>
-      <p id="plates"></p><p id="note" role="status"></p>
+      <h2>Order the print</h2>
+      <p>No printer needed. The package holds the numbered files, a form with a picture of every part and all print settings, in Turkish. Set your sizes, colors and plastic first, then send it to a print shop.</p>
+      <div class="buttons"><button id="saveorder" type="button">Order package (ZIP)</button><span class="copying"><button type="button" class="quiet" command="--copy" commandfor="message">Copy message</button><span class="tip" role="status"></span></span></div>
+      <p id="note" role="status"></p>
+      <details><summary>Read the message for the shop</summary><pre id="message" lang="tr"></pre></details>
+    </section>
+    <section>
+      <h2>Parts and files</h2>
+      <p id="plates"></p>
+      <div class="buttons"><button id="save3mf" type="button" class="quiet">Print file (3MF)</button></div>
       <table><thead><tr><th scope="col">Part</th><th scope="col">cm³ each</th><th scope="col">g each</th><th scope="col"><span class="sr">File</span></th></tr></thead><tbody id="parts"></tbody></table>
     </section>
     <section>

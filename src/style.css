@@ -26,9 +26,14 @@ header > * { pointer-events: auto }
 #busy, #error { position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; padding: 10px 18px; border-radius: 12px; background: var(--bg); font-weight: 500; max-width: 80% }
 #busy { top: auto; bottom: 92px; translate: -50% 0 }
 #error { color: var(--hot) }
-#transport { position: absolute; inset: auto 16px 16px; display: grid; grid-template-columns: 88px 210px minmax(0, 1fr) auto; gap: 14px; align-items: center; background: var(--bg); border-radius: 14px; padding: 8px 8px 8px 8px }
+#transport { position: absolute; inset: auto 16px 16px; display: grid; grid-template-columns: 88px 210px minmax(0, 1fr) auto auto; gap: 14px; align-items: center; background: var(--bg); border-radius: 14px; padding: 8px 8px 8px 8px }
 #transport :disabled { opacity: .35; cursor: default }
 #phase { font-weight: 500 }
+#sound { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px 0 12px }
+#sound svg { inline-size: 24px; block-size: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+#sound .horn { fill: currentColor }
+#sound[aria-pressed=true] { background: var(--ink); color: var(--bg) }
+#sound[aria-pressed=true] .off, #sound[aria-pressed=false] .on { display: none }
 button, select { font: inherit; font-weight: 500; min-height: 44px; border: 0; border-radius: 10px; padding: 0 16px; cursor: pointer; color: var(--onhot); background: var(--hot) }
 button.quiet, select { background: var(--fill); color: var(--ink) }
 :is(button, select, a):focus-visible { outline: 3px solid var(--hot); outline-offset: 2px }
@@ -77,7 +82,8 @@ input[type=range]:focus-visible { outline: 3px solid var(--hot); outline-offset:
 table { width: 100%; border-collapse: collapse; font-size: 15px }
 thead th { font-weight: 400; color: var(--soft); font-size: 13px; text-align: right; padding: 0 0 6px 8px; white-space: nowrap }
 thead th:first-child { text-align: left; padding-left: 0 }
-tbody th { text-align: left; font-weight: 500; padding: 8px 0 }
+tbody th { position: relative; text-align: left; font-weight: 500; padding: 8px 0 8px 22px }
+tbody .dot { position: absolute; inset: 16px auto auto 0; margin: 0 }
 tbody td { text-align: right; padding: 8px 0 8px 10px; font-variant-numeric: tabular-nums }
 tbody tr { border-top: 1px solid var(--line) }
 tbody tr.on { background: var(--fill) }
@@ -92,12 +98,19 @@ ul { list-style: none }
 #shop li { padding: 12px 0; border-top: 1px solid var(--line); display: grid; gap: 4px; justify-items: start }
 #shop span { color: var(--soft) }
 button.copy { background: var(--fill); color: var(--ink); min-height: 44px; user-select: text }
-button.copy.done::after { content: " copied"; color: var(--hot) }
+.copying { position: relative; display: inline-flex; align-items: center }
+.tip { position: absolute; inset: auto auto calc(100% + 6px) 50%; translate: -50% 0; padding: 4px 12px; border-radius: 9px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .15s }
+#shop .tip { color: var(--bg) }
+[data-copied] + .tip, [data-failed] + .tip { opacity: 1 }
+details { border-radius: 12px; background: var(--fill) }
+summary { min-height: 44px; padding: 10px 14px; font-weight: 500; cursor: pointer; border-radius: 12px }
+summary:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px }
+pre { margin: 0; padding: 4px 14px 16px; font: inherit; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere }
 ol { padding-left: 1.4em }
 ol li { padding: 4px 0 4px 4px }
 ol li::marker { font-weight: 700; color: var(--hot) }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
-@media (max-width: 1180px) { main { grid-template-columns: minmax(0, 1fr) 340px } #transport { grid-template-columns: 88px minmax(0, 1fr) auto } #phase { grid-column: 1 / -1; grid-row: 1; padding-left: 8px } }
+@media (max-width: 1180px) { main { grid-template-columns: minmax(0, 1fr) 340px } #transport { grid-template-columns: 88px minmax(0, 1fr) auto } #phase { grid-column: 1 / 3; grid-row: 1; padding-left: 8px } #sound { grid-column: 3; grid-row: 1 } }
 @media (max-width: 859px) {
   html, body { height: auto }
   main { display: block; height: auto }
