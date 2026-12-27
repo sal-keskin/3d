@@ -57,12 +57,12 @@ const solids = (name, model, bed = 220) => {
     ok(p.size[0] <= bed && p.size[1] <= bed && p.size[2] <= 220, `${name}/${p.id} does not fit the bed: ${p.size}`);
   }
   const t0 = performance.now(), plates = arrange(model.parts), n = plates.flatMap(q => q.items).length;
-  ok(plates.length <= (model.parts.some(q => q.material) ? 3 : 2), `${name}: needs ${plates.length} beds`);
-  ok(new Set(model.parts.map(q => q.color)).size <= 2, `${name}: more than two colours`);
-  if (name.startsWith('music')) ok(n <= 15, `${name}: ${n} pieces to put together`);
-  if (name.startsWith('carousel')) ok(n <= 24, `${name}: ${n} pieces to put together`);
+  const colours = new Set(model.parts.map(q => q.color)).size, most = { buggy: 19, music: 14, carousel: 20 }[name.split(' ')[0]] ?? 99;
+  ok(colours <= 3, `${name}: more than three colours`);
+  ok(plates.length <= colours + (model.parts.some(q => q.material) ? 1 : 0), `${name}: needs ${plates.length} beds`);
+  ok(n <= most + (/"riders":[78]/.test(name) ? 2 * (model.parts.find(q => q.id === 'pole')?.qty - 6 || 0) : 0), `${name}: ${n} pieces to put together`);
   ok(n === model.parts.reduce((s, p) => s + p.qty, 0), `${name}: plate is missing parts`);
-  console.log(`  ${plates.length} beds, laid out in ${(performance.now() - t0).toFixed(0)} ms`);
+  console.log(`  ${n} pieces, ${plates.length} beds, laid out in ${(performance.now() - t0).toFixed(0)} ms`);
   const flat = model.parts.map(q => onBed(q).project().offset(0.9, 'Round', 2, 12));                          // at least 1.8 mm between neighbours
   for (const { items } of plates) {
     const placed = items.map(i => flat[i.index].rotate(i.turn * 90).translate(i.x, i.y)), box = placed.map(c => c.bounds());
@@ -90,7 +90,7 @@ function tune(name, model) {
 const variants = {
   buggy: [{}, { drive: 'band' }, { tire: 'tpu' }, { drive: 'band', tire: 'tpu' }, { ringID: 38, ringCS: 3.5 }, { ringID: 34, ringCS: 2.5 }, { springL: 27, springOD: 5.2 }, { springL: 20, springOD: 3.6 }, { washers: 7, washerT: 2.2 }, { rod: 3.5, slide: 0.4 }, { rod: 2, washers: 2 }],
   carousel: [{}, { drive: 'motor' }, { riders: 8, lift: 11 }, { riders: 3, waves: 1, lift: 4 }, { riders: 7, waves: 4 }, { slide: 0.1 }],
-  music: [{}, { side: 'wide', hole: 16, lift: 6, boxH: 38, stripes: 'relief' }, { riders: 3, waves: 1, lift: 10, cord: 500, boxL: 57, boxW: 52 }, { riders: 5, waves: 4, cord: 150, boxL: 50, boxW: 44, boxH: 24, name: 'Ğüşiöç & Çığ Ayşe!' }, { slide: 0.1, name: '' }, { side: 'wide', boxW: 44, name: 'Canım' }],
+  music: [{}, { side: 'wide', hole: 16, lift: 6, boxH: 38, stripes: 'relief' }, { riders: 3, waves: 1, lift: 10, cord: 500, boxL: 57, boxW: 52 }, { riders: 5, waves: 4, cord: 150, boxL: 50, boxW: 44, boxH: 24 }, { slide: 0.1 }, { side: 'wide', boxW: 44 }],
   fittest: [{}, { rod: 4 }],
 };
 const only = process.argv[2], [share, of] = (process.argv[3] || '0/1').split('/').map(Number);   // e.g. "buggy 0/4" runs a quarter of the size variants
@@ -106,11 +106,11 @@ for (const [id, list] of Object.entries(variants)) {
     if (id === 'buggy') {
       const d = buggyDims(p), rest = buggyRest(d), ang = r => Math.asin((LIMITS.RISE - r) / LIMITS.ARM);
       for (const [l, r] of [['hanging', -LIMITS.DROOP], ['rest', 0], ['mid', 4], ['full bump', LIMITS.BUMP]])
-        states.push([l, { ...rest, ar: ang(r), afl: ang(r), afr: ang(r), spin: r, spinF: r }]);
+        states.push([l, { ...rest, ar: ang(r), af: ang(r), spin: r }]);
       if (!Object.keys(v).length || Object.keys(v).join() === 'drive') for (let k = 0; k < 24; k++) { const t = k / 24 * model.motion.duration; states.push([`t=${t.toFixed(1)}`, model.motion.at(t)]); }
     } else if (id === 'carousel') for (let k = 0; k < (Object.keys(v).length ? 5 : 16); k++) states.push([`step ${k}`, { a: k * 0.0131 * 7.3 }]);
     else if (id === 'music') for (let k = 0; k < (Object.keys(v).length ? 5 : 16); k++) states.push([`step ${k}`, { a: k * 0.0131 * 13.7 }]);
-    collisions(name, model, states, { 'base+pole': 0.6, 'deck+horse-dark': 0.6, 'deck+horse-light': 0.6, 'chassis+reararm': 0.4, 'chassis+frontarm': 0.4 });
+    collisions(name, model, states, { 'base+pole': 0.6, 'deck+horse-gold': 0.6, 'deck+horse-light': 0.6, 'chassis+reararm': 0.4, 'chassis+frontarm': 0.4 });
     if (id !== 'fittest') boughtCollisions(name, model, states.slice(0, 6));
     console.log(name, `built in ${ms.toFixed(0)} ms,`, model.parts.length, 'parts,', states.length, 'poses');
     freeAll();

@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TRACK } from './buggy.js';
 
-const PAINT = { a: '#d3271b', b: '#2a2d33', rubber: '#15171a' };
+const PAINT = { a: '#d3271b', b: '#2a2d33', c: '#b9bec4', rubber: '#15171a' };
 const BED = 220;
 
 export function smooth(mesh) {                                         // round faces shade softly, real edges stay sharp
@@ -43,7 +43,7 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
 
   const mats = Object.fromEntries(Object.entries(PAINT).map(([k, c]) => [k, new THREE.MeshStandardMaterial({ color: c, roughness: k === 'rubber' ? 0.9 : 0.55 })]));
   const glow = Object.fromEntries(Object.entries(mats).map(([k, m]) => { const g = m.clone(); g.emissive.set('#19b7a6'); g.emissiveIntensity = 0.55; return [k, g]; }));
-  function plastics(list) { ['a', 'b'].forEach((k, i) => { const c = list[i]; mats[k].color.set(c); glow[k].color.set(c); }); dirty = true; }
+  function plastics(list) { ['a', 'b', 'c'].forEach((k, i) => { const c = list[i] || list[0]; mats[k].color.set(c); glow[k].color.set(c); }); dirty = true; }
   const steel = new THREE.MeshStandardMaterial({ color: '#c3cad1', roughness: 0.32, metalness: 0.65 });
   const white = new THREE.MeshStandardMaterial({ color: '#fbfbf8', roughness: 0.35 }), cord = new THREE.MeshStandardMaterial({ color: '#d8cfae', roughness: 0.9 });
   const rubber = mats.rubber, band = new THREE.MeshStandardMaterial({ color: '#c79a5b', roughness: 0.8 });
@@ -141,11 +141,11 @@ export function createScene(canvas, { onPick, covered = () => [0, 0] }) {
     const base = add(road, new THREE.PlaneGeometry(TRACK.period * 9, w), roadMat, false); base.position.z = -0.3; base.userData.fixed = true;
     const moving = new THREE.Group(); road.add(moving); road.userData.moving = moving;
     for (let k = -4; k <= 4; k++) {
-      for (const [x, h, side] of TRACK.bumps) {
-        const r = TRACK.radius, c = r - h, half = Math.acos(c / r), len = side ? w / 2 - 14 : w - 6;
+      for (const [x, h] of TRACK.bumps) {
+        const r = TRACK.radius, c = r - h, half = Math.acos(c / r), len = w - 6;
         const s = new THREE.Shape(); s.absarc(0, 0, r, Math.PI / 2 - half, Math.PI / 2 + half);
         const g = new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false, curveSegments: 20 }).translate(0, -c, 0).rotateX(Math.PI / 2);
-        const o = add(moving, g, bumpMat); o.position.set(x + k * TRACK.period, side ? (side > 0 ? w / 2 - 3 : -11) : len / 2, 0);
+        const o = add(moving, g, bumpMat); o.position.set(x + k * TRACK.period, len / 2, 0);
       }
       for (let j = 0; j < 6; j++) { const d = add(moving, new THREE.PlaneGeometry(20, 2.4), dashMat, false); d.position.set(k * TRACK.period + j * TRACK.period / 6, 0, -0.1); }
     }

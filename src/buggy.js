@@ -7,7 +7,8 @@ export const buggy = {
   id: 'buggy',
   title: 'Muscle buggy', tab: 'Buggy',
   tagline: 'Push it along the floor to spin up the steel flywheel, then let go.',
-  colors: [['Body', '#d3271b'], ['Chassis and patterns', '#2a2d33']],
+  colors: [['Body', '#d3271b'], ['Chassis and cabin', '#2a2d33'], ['Rims and bumper', '#b9bec4']],
+  palettes: [['Red', ['#d3271b', '#2a2d33', '#b9bec4']], ['Desert', ['#d9b98a', '#2a2d33', '#e2703a']], ['Night', ['#1f4e5f', '#2a2d33', '#d9a441']], ['Army', ['#6f6b45', '#2a2d33', '#d9c3a0']]],
   params: [
     { key: 'drive', label: 'Drive', options: [['flywheel', 'Friction flywheel'], ['band', 'Pull-back band']], value: 'flywheel', group: 'Shape' },
     { key: 'tire', label: 'Tires', options: [['rings', 'Hard, with O-rings'], ['tpu', 'Soft TPU']], value: 'rings', group: 'Shape' },
@@ -27,10 +28,10 @@ export const buggy = {
 
 const WB = 100, ARM = 39.5, SEAT = 29, Y0 = 14.4, ARM_W = 8, ARM_Y = Y0 + ARM_W / 2, Y1 = Y0 + ARM_W, ARM_H = 4.5;   // wheelbase; arm length, spring seat, inner face, width, centre, outer face, half height
 const RISE = 4.5, DROOP = 3, BUMP = 5, CLEAR = 6.5, DECK_T = 3, CUP = 2.5;   // pivot above axle, wheel travel down and up, deck above pivot, deck, spring cup depth
-const GAP = 0.5, EAR = 3.5, SKIN = 26.6, INNER = Y1 + 2.6, SPOOL_R = 2.5;      // pivot ears, body side, inner face of the tires
-const NOSE = 122, TAIL = -25, ROOF = 25, GUN_X = 46;
+const GAP = 0.5, SKIN = 26.6, FLANK = 32.6, INNER = Y1 + 2.6, SPOOL_R = 2.5;   // side play of the arms, body side, outer face of the flanks, inner face of the tires
+const NOSE = 122, TAIL = -25, ROOF = 25, GUN_X = 46, TONGUE = 7, REACH = 3.2, LIP = 3.4;   // the bumper and the tail plate slide over tongues on body and deck: half width, length, height above the deck
 // Friction drive: two 36:12 stages. Angles and positions are in the swing arm's own frame, pivot at the origin.
-const MOD = 0.8, Z_BIG = 36, Z_SMALL = 12, MESH = MOD * (Z_BIG + Z_SMALL) / 2 + 0.12, CLIMB = 40 * Math.PI / 180, FACE = 12;
+const MOD = 0.8, Z_BIG = 36, Z_SMALL = 12, MESH = MOD * (Z_BIG + Z_SMALL) / 2 + 0.12, CLIMB = 40 * Math.PI / 180, FACE = 10.7;
 const LAY = [-ARM + MESH, 0], FLY = [LAY[0] + MESH * Math.cos(CLIMB), MESH * Math.sin(CLIMB)];
 const WASHER = { r: 12, hole: 4.2 };                                // DIN 9021 M8: 24 mm outside, 8.4 mm hole
 const HUB_T = 5;                                                    // length of the flywheel's own small gear
@@ -48,10 +49,10 @@ export function buggyDims(p) {
     return { rows, rings, W: z }; };
   const wideTread = rowsOf([4.2, 2.4, 3.2]), slimTread = rowsOf([5.4, 3.4]);
   const hookX = WB - 6, slope = (pz - (R + SPOOL_R)) / ARM;
-  const stack = Math.min(p.washers, Math.floor((2 * FACE - HUB_T - 3 + 0.001) / p.washerT));
+  const stack = Math.min(p.washers, Math.floor((2 * FACE - HUB_T - 0.4 + 0.001) / p.washerT));
   return { R, g, h, pz, deck, top, a0, aDroop, springTop, wideTread, slimTread, inner: INNER, W: wideTread.W, Wf: slimTread.W, rimR: g - 3.9,
     cupD: p.springOD + 0.8, hookX, hookZ: R + SPOOL_R + slope * hookX, xr: ARM, xf: WB - ARM, washers: stack,
-    axleL: 2 * (INNER + wideTread.W + 2.6), stubL: INNER + slimTread.W + 2.6 - Y0, pinR: 15, pinF: 19, layL: 2 * Y1, flyL: 2 * (Y0 + 4) };
+    axleR: 2 * (INNER + wideTread.W) - 1, axleF: 2 * (INNER + slimTread.W) - 1, pinL: 16, gearL: 2 * (Y0 + 4) };
 }
 
 const alongX = (cs, x0, x1) => cs.extrude(x1 - x0).rotate(90, 0, 90).translate(x0, 0, 0);   // outline drawn in (y, z)
@@ -70,150 +71,146 @@ const line = (x0, y0, x1, y1, w = 0.55) => { const l = Math.hypot(x1 - x0, y1 - 
 const mirrored = cs => cs.add(cs.mirror([0, 1]));
 const UP = [0, 0, 1];
 
-// Body and everything bolted to it. x = 0 is the rear axle, z = 0 the top of the deck. No part needs supports.
+// Body, the dark core that fills it, bumper, tail plate and gun. x = 0 is the rear axle, z = 0 the top of the deck. No part needs supports.
 function buildBody(p, d) {
-  const fly = p.drive === 'flywheel', peg = 2 + p.press;
-  const shockX = [ARM - SEAT, WB - ARM + SEAT];
-  let body = union([
-    hull([TAIL, 14, 0], [TAIL, 16, 2.5], [TAIL, 13.5, 8], [-20, 21, 0], [-20, 22.5, 3], [-19, 20, 8.5], [-16, 12.5, 13], [26, 23, 0], [26, 23.8, 6], [26, 14, 14.5]),   // rear hips
-    hull([24, 22, 0], [24, 23.4, 8], [27, SKIN, 0], [27, SKIN, 9], [73, SKIN, 0], [73, SKIN, 9], [77, 21, 0], [77, 21.5, 10], [30, 23, 12.8], [68, 23, 12.4], [76, 19, 11]),   // waist
-    hull([22, 12.5, 14.6], [36, 12.5, ROOF], [56, 12.5, ROOF], [38, 22.5, 13], [64, 22.5, 13], [80, 12.5, 11.4], [22, 12.5, 8], [38, 22.5, 8], [64, 22.5, 8], [80, 12.5, 7]),   // cabin
-    hull([NOSE, 9, 0], [NOSE, 10, 2.2], [NOSE, 8.5, 6], [118, 13, 0], [WB, 22, 0], [WB, 22.5, 4], [74, 24, 0], [74, 24.3, 7], [80, 14, 12], [76, 19, 11.5]),   // hood and nose
-    hull([TAIL + 0.1, 13.4, 8.2], [-19.6, 13.5, 11], [-19.6, 13, 13], [-26.6, 13, 14.6], [-25.2, 13, 15]),   // ducktail
-    cyl(4.6, 2).translate(GUN_X, 0, ROOF - 0.1),                                                    // the gun turns on this pin
-  ]);
+  const shockX = [ARM - SEAT, WB - ARM + SEAT], flat = cs => cs.extrude(60).translate(0, 0, -10), g = 0.25;
+  const rect = (x0, x1, h) => poly([[x0, -h], [x1, -h], [x1, h], [x0, h]]);
 
-  // Windows and patterns: flat plates in the second colour ------------------------------
-  const plates = {};
-  const inlay = (id, name, outline, spots, cuts) => {              // cuts show the body colour through the plate
-    const shape = cuts ? outline.subtract(cuts) : outline;
-    plates[id] = { name, solid: spots[0].plate(shape), at: spots.map(s => s.place) };
-    body = body.subtract(union(spots.map(s => s.pocket(outline))));
-  };
-  const slope = Math.hypot(24, 13.6);
-  inlay('windscreen', 'Windscreen', poly([[-11, 1.8], [11, 1.8], [11, 17.5], [6.5, 24], [-6.5, 24], [-11, 17.5]]),
-    [facet([56, 0, ROOF], [0, 1, 0], [24, 0, -13.6], [13.6, 0, 24])], poly([[-0.45, 9], [0.45, 9], [0.45, 30], [-0.45, 30]]));
-  const sideOf = s => facet([0, s * 22.5, 13], [1, 0, 0], [0, -s * 10, 12], [0, s * 12, 10]);
-  inlay('sidewindow', 'Side window', poly([[40.5, 1.9], [60.6, 1.9], [54.4, 13.8], [44.5, 13.8], [38.4, 7.4]]), [sideOf(1), sideOf(-1)],
-    line(51.6, 4.2, 48.6, 16, 0.9));
-  const corner = s => facet3([56, s * 12.5, ROOF], [80, s * 12.5, 11.4], [64, s * 22.5, 13], [50, 0, 0]);
-  inlay('corner', 'Corner window', poly(corner(1).corners).offset(-1.5, 'Miter', 1.2), [corner(1), corner(-1)]);
-  inlay('louvre', 'Rear louvre', poly([[-9.8, 1.8], [9.8, 1.8], [9.8, 11], [7.4, 14.2], [-7.4, 14.2], [-9.8, 11]]),
-    [facet([36, 0, ROOF], [0, 1, 0], [-14, 0, -10.4], [-10.4, 0, 14])], add2([3.6, 6.4, 9.2, 12].map((y, i) => poly([[-8 + i * 0.6, y - 0.65], [8 - i * 0.6, y - 0.65], [8 - i * 0.6, y + 0.65], [-8 + i * 0.6, y + 0.65]]))));
-  // Hood: hexagon mesh around a lightning badge
-  const hood = poly([[-11, -9.6], [-11, 9.6], [6, 7.2], [10.5, 3.6], [10.5, -3.6], [6, -7.2]]), mesh = [];
-  for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const x = i * 3.3, y = j * 3.8 + (i & 1 ? 1.9 : 0); if (Math.hypot(x + 1, y) > 6.2) mesh.push(ngon(6, 1.55).translate(x, y)); }
-  const bolt = poly([[-5.2, 1.6], [0, -2.4], [-0.6, 0], [3.2, -0.8], [-2.2, 3], [-1.4, 0.8]]);
-  inlay('hood', 'Hood mesh with badge', hood, [facet([98.5, 0, 12 - 18.5 / 7], [42, 0, -6], [0, 1, 0], [6, 0, 42])],
-    add2(mesh).intersect(hood.offset(-0.9, 'Miter', 2)).add(bolt));
-
-  // Surface details ----------------------------------------------------------------------
-  const flat = cs => cs.extrude(60).translate(0, 0, -10);
-  const grooves = mirrored(add2([line(79.5, 15.2, 119, 9.9), line(-17, 13.6, 22, 13.6), line(26.5, 14, 26.5, 26), line(31, 21.6, 36, 14), line(104, 11.8, 104, 23), line(112, 10.8, 112, 18)]));
-  const vents = mirrored(add2([-13, -9.6, -6.2, -2.8].map(x => line(x, 14.8, x + 2, 19.6, 1.3)).concat([line(114.5, 2.4, 119, 2.2, 1.6), line(114.5, 5.4, 119, 5, 1.6)])));
-  const studs = mirrored(add2([[-22, 11.5], [31, 24.4], [36, 24.7], [66, 24.6], [71, 24.4], [38.2, 10.6], [54, 10.6], [38.2, 5], [54, 5], [82, 16.8], [99, 16.5], [107, 14]].map(([x, y]) => ngon(8, 0.75).translate(x, y))));
-  body = engrave(body, flat(grooves), UP, 0.5);
-  body = engrave(body, flat(vents), UP, 0.9);
-  body = emboss(body, flat(studs), UP, 0.5);
-
-  const cuts = [box(-17, 50, -12.5, 12.5, -1, 7.6), box(23, 44.5, -19.4, 19.4, -1, 8), box(-19, 21.8, -11.5, 11.5, 9.5, 40)];
-  if (fly) cuts.push(sideY(octagon(ARM + FLY[0] + 1, FLY[1] - CLEAR - DECK_T, WASHER.r + 1.4), -12.5, 12.5));
+  // Core: engine, cabin and hood panel in one piece. It stands on the deck and comes up through one long opening in the body ----------------------
+  const WALL = 12.7, SIDE = 21.4, BACK = -18.9;
+  const panel = poly([[78, -10], [87, -10], [103, -7.4], [108, -3.8], [108, 3.8], [103, 7.4], [87, 10], [78, 10]]);
+  const outline = add2([rect(BACK, 24, WALL), poly([[22, -14], [28, -SIDE], [64, -SIDE], [80, -12.5], [80, 12.5], [64, SIDE], [28, SIDE], [22, 14]]), panel]);
+  const foot = poly([[20, 0], [23, 0], [SIDE - 0.1, 1.7], [20, 1.7]]), feet = (grow, x0, x1) => both(s => { const f = alongX(foot.offset(grow, 'Miter', 3), x0, x1); return s > 0 ? f : f.mirror([0, 1, 0]); });
+  let cabin = hull([22, 14, 0], [28, SIDE, 0], [64, SIDE, 0], [80, 12.5, 0], [22, 14, 14.6], [28, SIDE, 13], [64, SIDE, 13], [80, 12.5, 11.4], [36, 12.5, ROOF], [56, 12.5, ROOF]);
+  const panes = [];
+  const pane = (at, shape, bars) => panes.push(at.pocket(bars ? shape.subtract(bars) : shape, 0));               // sunk glass; the bars stay level with the frame
+  const slats = (xs, h) => add2(xs.map(y => poly([[-h, y - 0.65], [h, y - 0.65], [h, y + 0.65], [-h, y + 0.65]])));
+  pane(facet([56, 0, ROOF], [0, 1, 0], [24, 0, -13.6], [13.6, 0, 24]), poly([[-10.6, 1.8], [10.6, 1.8], [10.6, 25], [-10.6, 25]]), add2([poly([[-0.6, 0], [0.6, 0], [0.6, 30], [-0.6, 30]]), line(3, 20, 8, 5, 0.8), line(5, 20, 10, 5, 0.8)]));
   for (const s of [1, -1]) {
-    for (const x of shockX) cuts.push(ybox(x - 5.6, x + 5.6, 13.9, 40, -1, 40, s));                          // the shocks stand in open bays
-    for (const [x, y] of [[-21, 9.5], [112, 6]]) cuts.push(cyl(5.2, peg + 0.05).translate(x, s * y, -1));
-    for (const x of [33, 67]) cuts.push(ycyl(s > 0 ? 22.4 : -30, s > 0 ? 30 : -22.4, x, 4.5, peg));
-    cuts.push(xcyl(NOSE - 4.9, NOSE + 1, s * 5, 3, peg), xcyl(TAIL - 1, TAIL + 4.9, s * 4.5, 4, peg));
+    pane(facet([0, s * SIDE, 13], [1, 0, 0], [0, -s * 8.9, 12], [0, s * 12, 8.9]), poly([[31.6, 1.7], [61.4, 1.7], [55.2, 13.2], [37.2, 13.2]]), add2([line(47.2, 0, 47.2, 16, 1.4), line(54, 0, 50, 16, 0.8), line(56.4, 0, 52.4, 16, 0.8)]));
+    const front = facet3([56, s * 12.5, ROOF], [80, s * 12.5, 11.4], [64, s * SIDE, 13], [50, 0, 0]), rear = facet3([36, s * 12.5, ROOF], [22, s * 14, 14.6], [28, s * SIDE, 13], [50, 0, 0]);
+    pane(front, poly(front.corners).offset(-1.4, 'Miter', 1.2));
+    pane(rear, poly(rear.corners).offset(-1.4, 'Miter', 1.2));
   }
-  body = body.subtract(union(cuts));
+  pane(facet([36, 0, ROOF], [0, 1, 0], [-14, 0, -10.4], [-10.4, 0, 14]), poly([[-10.4, 1.8], [10.4, 1.8], [11, 15.4], [-11, 15.4]]), slats([4, 6.8, 9.6, 12.4], 12));
+  cabin = cabin.subtract(union(panes));
 
-  // Side panels: printed lying down, so the relief comes out sharp ---------------------------
-  const Y = SKIN + 0.2, face = 32.6;
-  const slash = add2([0, 1, 2].map(k => poly([[47.5 + k * 5.6, -9], [50.5 + k * 5.6, -9], [56.3 + k * 5.6, 0.8], [53.3 + k * 5.6, 0.8]]))).add(poly([[47.5, -9], [61.7, -9], [62.4, -7.8], [48.2, -7.8]]));
-  const panelOf = s => {
-    let q = Manifold.hull([[26, 8.6], [29, -7], [36, -14], [67, -14], [74.5, -5], [75.5, 8.6]].map(([x, z]) => [x, s * Y, z])
-      .concat([[31, 4.4], [32.5, -6.5], [38, -11.4], [65.5, -11.4], [70.5, -4.5], [71.5, 4.4]].map(([x, z]) => [x, s * face, z])));
-    const out = [0, s, 0], through = cs => yside(cs, 20, 40, s);
-    const intake = poly([[34.5, 2.6], [47, 2.6], [42.6, -8.6], [36.6, -8.6]]);
-    q = q.subtract(yside(intake, face - 2.6, 40, s))
-      .add(union([0, 1, 2].map(k => yside(poly([[33, -0.6 - k * 3], [48, 1.8 - k * 3], [48, 0.6 - k * 3], [33, -1.8 - k * 3]]).intersect(intake.offset(0.4, 'Miter', 2)), Y + 1, face - 0.7, s))));
-    q = engrave(q, through(add2([line(49.6, 9, 45, -14), line(68.4, 6, 64.6, -14), line(26, 3.2, 34, 3.2), line(48.6, 2.9, 75, 2.9)])), out, 0.5);
-    q = emboss(q, through(add2([[33, 0.4], [34.6, -8], [39.6, -10.3], [64, -10.3], [69, -4.4], [69.6, 1.2], [52, 3.7], [60, 3.7], [68, 3.7]].map(([x, z]) => ngon(8, 0.7).translate(x, z)))), out, 0.5);
-    const holes = [ycyl(0, 3, 33, 4.5, peg), ycyl(0, 3, 67, 4.5, peg), ycyl(0, 3, ARM, -CLEAR - DECK_T, p.rod / 2 + p.press + 0.1), ycyl(0, 3, WB - ARM, -CLEAR - DECK_T, p.rod / 2 + p.press + 0.1)];
-    return q.subtract(union(holes.map(o => s > 0 ? o.translate(0, Y - 0.01, 0) : o.translate(0, -Y - 2.99, 0)))).subtract(stripe(s).pocket(slash));
-  };
-  const stripe = s => facet([0, s * face, 0], [1, 0, 0], [0, 0, 1], [0, s, 0]);
-  const sideR = panelOf(1), sideL = panelOf(-1);
-  plates.slash = { name: 'Claw stripes', solid: stripe(1).plate(slash), at: [stripe(1).place, stripe(-1).place] };
+  // Hood panel: hexagon mesh and an air scoop with a lightning badge
+  const mesh = [];
+  for (let i = -5; i <= 4; i++) for (let j = -4; j <= 4; j++) mesh.push(ngon(6, 1.55).translate(94 + i * 3.3, j * 3.8 + (i & 1 ? 1.9 : 0)));
+  const bolt = poly([[-5.2, 1.6], [0, -2.4], [-0.6, 0], [3.2, -0.8], [-2.2, 3], [-1.4, 0.8]]).translate(0.8, -0.2);
+  let hood = panel.extrude(30).trimByPlane([-1 / 7, 0, -1], -(23.43 + 0.5) / Math.hypot(1 / 7, 1));
+  hood = engrave(hood, flat(add2(mesh).intersect(panel.offset(-1.1, 'Miter', 2)).intersect(poly([[82, -12], [120, -12], [120, 12], [82, 12]]))), UP, 0.9);
+  const scoop = hull([83, 6.4, 8], [84, 5.4, 15.8], [96, 4.8, 14.8], [97.6, 5.8, 8]).subtract(both(s => ybox(92, 100, 0.6, 3.9, 11, 13.6, s)));
+  hood = hood.add(emboss(scoop, flat(bolt.translate(90, 0)), UP, 0.6));
 
-  // Engine: supercharged V8, drops into the bay behind the cab ----------------------------------
-  const EX = [-18.8, 21.6];
-  let plate = box(...EX, -11.3, 11.3, 0, 1.4);
+  // Engine: supercharged V8 behind the cab
   const treadPlate = []; for (let i = 0; i < 14; i++) for (const s of [1, -1]) treadPlate.push(line(-17.5 + i * 2.8, s * 9.2, -16 + i * 2.8, s * (i & 1 ? 10.6 : 7.9), 0.7));
-  plate = plate.add(add2(treadPlate).extrude(0.5).translate(0, 0, 1.39));
   const bank = s => {
-    const cs = poly([[3, 1], [7.4, 1], [13.4, 7], [9.8, 10.6], [3, 6]].map(([y, z]) => [s * y, z])), slots = [];
-    for (let k = 0; k < 9; k++) if (k !== 4) slots.push(ybox(-10.9 + k * 2.7, -9.7 + k * 2.7, 9.3, 30, 2.5, 20, s));
+    const cs = poly([[3, 1], [7.4, 1], [12.6, 6.2], [9, 9.8], [3, 6]].map(([y, z]) => [s * y, z])), slots = [];
+    for (let k = 0; k < 9; k++) if (k !== 4) slots.push(ybox(-10.9 + k * 2.7, -9.7 + k * 2.7, 9, 30, 2.5, 20, s));
     return alongX(cs, -12, 13).subtract(union(slots));
   };
-  const pipes = s => union([0, 1, 2, 3].map(k => cyl(9.5, 1.55).subtract(cyl(4, 0.85).translate(0, 0, 6.5)).rotate(-s * 24, -36, 0).translate(-6.5 + k * 5.6, s * 7.4, 1)));
+  const pipes = s => union([0, 1, 2, 3].map(k => cyl(9.5, 1.55).subtract(cyl(4, 0.85).translate(0, 0, 6.5)).rotate(-s * 24, -36, 0).translate(-6.5 + k * 5.6, s * 6.8, 1)));
   const blower = union([box(-8, 9, -3.6, 3.6, 1, 9.6), ...[0, 1, 2, 3, 4, 5].map(k => box(-7 + k * 2.7, -5.6 + k * 2.7, -4.3, 4.3, 5, 9.6)),
     Manifold.hull([box(-5, 6, -4, 4, 9.5, 10), box(-6.4, 8, -5.6, 5.6, 12, 14), box(-6, 5.5, -4.6, 4.6, 14, 15)])]).subtract(union([-3.5, 0, 3.5].map(y => xcyl(5.6, 10, y, 12.6, 1.25))));
   const belt = alongX(add2([circle(3.3).translate(0, 7.6), circle(2.4).translate(-1.6, 2.6)]).hull(), 13, 14.8).subtract(alongX(add2([circle(2).translate(0, 7.6), circle(1.2).translate(-1.6, 2.6)]), 14.2, 16));
-  const engine = union([plate, box(-13, 14, -5, 5, 1, 6), both(bank), blower, belt, both(pipes), union([16.5, 18.6].map(x => cyl(3.4, 0.9).translate(x, 6.5, 1)).concat([box(15.6, 20.4, -8, -3, 1, 4.6)]))])
-    .trimByPlane([0, 0, 1], 0);
+  const engine = union([add2(treadPlate).extrude(0.6).translate(0, 0, 1.29), box(-13, 14, -5, 5, 1, 6), both(bank), blower, belt, both(pipes), union([16.5, 18.6].map(x => cyl(3.4, 0.9).translate(x, 6.5, 1)).concat([box(15.6, 20.4, -8, -3, 1, 4.6)]))])
+    .intersect(box(BACK, 22, -WALL + 0.1, WALL - 0.1, 1, 40)).translate(0, 0, 9.5);
 
-  // Turret and gun ------------------------------------------------------------------------------------
-  const pivot = 8.2, notch = Array.from({ length: 16 }, (_, i) => circle(0.8).translate(8.4, 0).rotate(i * 22.5));
-  const turret = union([circle(8.2).subtract(add2(notch)).extrude(2), cyl(1.2, 7, 6.4).translate(0, 0, 1.99),
-    both(s => yside(poly([[-4.6, 2], [4.6, 2], [3, 10.6], [-3, 10.6]]), 4.3, 6.2, s)),
-    Manifold.hull([box(-3.6, 3.6, 5.8, 6.2, 2, 8.6), box(-4.6, 4.2, 6.2, 10, 5.4, 9.6)]), box(-3.8, -1.4, 6.4, 9.6, 9.5, 10.2), box(1, 3.4, 6.4, 9.6, 9.5, 10.2)])
-    .subtract(cyl(5, 2 + p.press + 0.05).translate(0, 0, -0.01)).subtract(ycyl(-8, 6.4, 0, pivot, p.rod / 2 + p.press));
-  const tube = (a, x0, x1) => alongX(octagon(0, a, a), x0, x1);
-  const gun = union([box(-9, 8, -3.5, 3.5, 0, 5.4), Manifold.hull([box(-8, 6, -2.6, 2.6, 5, 6.6), box(-9, 8, -3.5, 3.5, 5, 5.4)]), box(-3, 0, -1, 1, 6, 8), both(s => ybox(-13, -8.5, 1.2, 2.8, 0, 4.6, s)), box(-13, -11.6, -2.8, 2.8, 0, 1.6),
-    tube(2.2, 7.9, 22), tube(1.6, 21.9, 33), tube(2.2, 32.9, 38), box(20, 21.6, -0.6, 0.6, 3.6, 6)])
-    .subtract(ycyl(-6, 6, 0, 3.2, p.rod / 2 + p.slide)).subtract(union([10.5, 13.5, 16.5, 19.3].map(x => ycyl(-4, 4, x, 2.2, 0.75))))
-    .subtract(xcyl(34, 40, 0, 2.2, 0.9)).subtract(union([34.2, 36.2].map(x => box(x, x + 0.9, -4, 4, 1.4, 6))));
-  const gunOff = pivot - 3.2;
+  // Room for the gears, the flywheel and the two posts of the rear arm; sloped ceilings, so it prints without supports
+  const half = FACE + 0.5, fx = ARM + FLY[0] + 1, fz = FLY[1] - CLEAR - DECK_T;
+  const room = union([
+    box(-17.2, 24, -half, half, -1, 7.6).subtract(box(-18, 17, -0.8, 0.4, -2, 9)),                        // a rib between the gears holds up the engine floor
+    sideY(octagon(fx, fz, WASHER.r + 1.4), -half, half), box(fx - WASHER.r - 1.4, fx + WASHER.r + 1.4, -half, half, -1, fz),
+    alongX(poly([[-18.9, -1], [18.9, -1], [18.9, 7.8], [half - 0.1, 15.6], [0.1 - half, 15.6], [-18.9, 7.8]]), 26.6, 42),
+  ]);
+  const studsOn = list => flat(mirrored(add2(list.map(([x, y]) => ngon(8, 0.75).translate(x, y)))));
+  let core = union([box(BACK, 24, -WALL, WALL, 0, 10.9), engine, emboss(cabin, studsOn([[38.2, 10.6], [53.8, 10.6]]), UP, 0.5), hood, feet(0, 44, 62), feet(0, 28.5, 32)]).subtract(room);
+  core = core.add(cyl(4.6, 2).translate(GUN_X, 0, ROOF - 0.1));                                       // the gun turns on this pin
 
-  // Bumper and tail: printed on their backs, so the teeth can be any shape -------------------------------
-  const tusk = y => Manifold.hull([box(0, 3.4, y - 1.25, y + 1.25, -13.4, 4.6), box(0, 7.4, y - 1, y + 1, -7.5, -1.5)]);
-  const wingOut = poly([[-12, 5], [12, 5], [21.5, 1.6], [23.5, -4], [17.5, -11], [9, -14], [-9, -14], [-17.5, -11], [-23.5, -4], [-21.5, 1.6]]);
-  const bumper = union([alongX(wingOut, 0, 3), alongX(wingOut.subtract(wingOut.offset(-1.5, 'Miter', 2)), 0, 4), union([-9, -4.5, 0, 4.5, 9].map(tusk)),
-    both(s => xcyl(0, 5, s * 17, -3.6, 4.1, 3.7)), both(s => alongX(poly([[s * 12, 0.4], [s * 20, -0.4], [s * 20, 0.6], [s * 12, 1.8]]), 0, 4))])
-    .subtract(both(s => xcyl(-1, 2.4, s * 5, 3, peg))).subtract(both(s => xcyl(3.4, 6, s * 17, -3.6, 3 + p.press)))
-    .subtract(union([-6.75, -2.25, 2.25, 6.75].map(y => box(1.6, 4, y - 0.6, y + 0.6, -11, 0.4))));
-  const tailOut = poly([[-13, 7.6], [13, 7.6], [15.6, 2.4], [15.6, -3], [11, -9], [-11, -9], [-15.6, -3], [-15.6, 2.4]]), grid = [];
-  for (let i = -5; i <= 5; i++) for (let j = -2; j <= 2; j++) if ((i + j) % 2 === 0) grid.push(ngon(4, 1.25).translate(i * 1.35, 3.2 + j * 1.35));
-  const tail = union([alongX(tailOut, 0, 3.6), alongX(tailOut.subtract(tailOut.offset(-1.4, 'Miter', 2)), 0, 4.4), both(s => xcyl(0, 5.2, s * 11, 1.2, 4, 3.6)),
-    both(s => xcyl(0, 7, s * 6.4, -5.2, 2.3)), Manifold.hull([box(0, 3, -2, 2, -7.4, -2.6), box(0, 6.6, -1.2, 1.2, -6.4, -3.6)])])
-    .subtract(both(s => xcyl(-1, 2.4, s * 4.5, 4, peg))).subtract(both(s => xcyl(3.6, 6, s * 11, 1.2, 3 + p.press))).subtract(both(s => xcyl(3, 8, s * 6.4, -5.2, 1.4)))
-    .subtract(alongX(add2(grid), 3, 6)).subtract(ycyl(-3, 3, 4.6, -5, 0.8));
-  const lamp = cyl(1.8, 3).add(cyl(1, 3, 2.2).translate(0, 0, 1.79)).subtract(union([0, 60, 120].map(a => box(-4, 4, -0.3, 0.3, 2.3, 4).rotate(0, 0, a))));
-  return { body, sideR, sideL, plates, engine, turret, gun, gunOff, pivot, bumper, tail, lamp, slope };
+  // Body: a wide, angular shell around the core, with the four shock towers built in ---------------------------------------------------------------
+  let body = union([
+    hull([TAIL, 14, 0], [TAIL, 16, 2.5], [TAIL, 13.5, 8], [-20, 21, 0], [-20, 22.5, 3], [-19, 20, 8.5], [-16, 12.5, 13], [26, 23, 0], [26, 23.8, 6], [26, 14, 14.5]),   // rear hips
+    hull([24, 22, 0], [24, 23.4, 8], [27, SKIN, 0], [27, SKIN, 9], [73, SKIN, 0], [73, SKIN, 9], [77, 21, 0], [77, 21.5, 10], [30, 23, 12.8], [68, 23, 12.4], [76, 19, 11]),   // waist
+    hull([27, SKIN, 9.4], [28.6, SKIN, 0], [31.4, FLANK, 4.8], [32, FLANK, 0], [71, FLANK, 4.8], [70.6, FLANK, 0], [75, SKIN, 9.4], [73.6, SKIN, 0]),                       // flanks
+    hull([NOSE, 9, 0], [NOSE, 10, 2.2], [NOSE, 8.5, 6], [118, 13, 0], [WB, 22, 0], [WB, 22.5, 4], [74, 24, 0], [74, 24.3, 7], [80, 14, 12], [76, 19, 11.5]),   // hood and nose
+    hull([TAIL + 0.1, 13.4, 8.2], [-19.6, 13.5, 11], [-19.6, 13, 13], [-26.6, 13, 14.6], [-25.2, 13, 15]),   // ducktail
+  ]);
+  const grooves = mirrored(add2([line(82, 16.4, 119, 11), line(26, 15, 26, 40), line(75.4, 12, 75.4, 26), line(104, 11.8, 104, 23), line(112, 8, 112, 18), line(-19.5, 14, -19.5, 24)]));
+  const vents = mirrored(add2([-13, -9.6, -6.2, -2.8].map(x => line(x, 15.6, x + 2, 20, 1.3)).concat([line(114.5, 2.4, 119, 2.2, 1.6), line(114.5, 5.4, 119, 5, 1.6)])));
+  body = engrave(body, flat(grooves), UP, 0.5);
+  body = engrave(body, flat(vents), UP, 0.9);
+  body = emboss(body, studsOn([[-22.4, 11], [31, 24.4], [36, 24.7], [66, 24.6], [71, 24.4], [99, 17], [108, 13.4], [19.5, 17.5]]), UP, 0.5);
+  const claws = add2([0, 1, 2, 3].map(k => poly([[37 + k * 6.4, 1.4], [40.4 + k * 6.4, 1.4], [44.6 + k * 6.4, 8.4], [41.2 + k * 6.4, 8.4]])));
+  for (const s of [1, -1]) {
+    body = engrave(body, yside(add2([line(26, 4.8, 80, 4.8, 0.5)]), 25, 40, s), [0, s, 0], 0.5);
+    body = body.subtract(yside(claws, FLANK - 3.6, 50, s));                                              // four claw marks in each flank
+    body = emboss(body, yside(add2([[34, 2.4], [67.4, 2.4]].map(([x, z]) => ngon(8, 0.75).translate(x, z))), 25, 50, s), [0, s, 0], 0.5);
+  }
+  const inner = d.cupD / 2, outer = inner + 1.1, tall = d.springTop - d.top, BAY = 14.9;                     // shock tower: closed on top, the spring pushes up into it
+  const towers = [], bays = [], bores = [];
+  for (const x of shockX) for (const s of [1, -1]) {
+    const at = q => q.translate(x, s * ARM_Y, 0);
+    bays.push(ybox(x - 5.6, x + 5.6, BAY, 40, 3, 40, s));
+    towers.push(at(cyl(tall + 1.2, outer)), at(ngon(6, outer - 0.6).extrude(1.2).translate(0, 0, tall + 1.19)), ybox(x - 1.4, x + 1.4, BAY - 0.5, ARM_Y - outer + 0.6, 0, tall + 1.2, s));
+    bores.push(at(cyl(tall + 1, inner).translate(0, 0, -1)));
+    if (tall - 5 > 2) bores.push(at(union([45, 135].map(a => box(-1.7, 1.7, -10, 10, 4, tall - 1).rotate(0, 0, a)))).intersect(ybox(x - 9, x + 9, BAY, 40, 0, 40, s)));   // windows show the spring working
+  }
+  const tongue = (at, dir, z0, z1) => union([box(Math.min(at - dir, at + dir * REACH), Math.max(at - dir, at + dir * REACH), -TONGUE, TONGUE, z0, z1),
+    both(s => cyl(z1 - z0, 0.4).translate(at + dir * REACH * 0.55, s * (TONGUE - 0.15), z0))]);          // the small ribs click into the bumper
+  const tongues = (z0, z1) => tongue(NOSE, 1, z0, z1).add(tongue(TAIL, -1, z0, z1));
+  body = body.subtract(union(bays)).add(union(towers)).subtract(union(bores)).subtract(outline.offset(g, 'Miter', 2).extrude(60).translate(0, 0, -1)).subtract(feet(g, 43, 63).add(feet(g, 27.5, 33))).add(tongues(0, LIP));
+
+  // Gun: turns on the pin in the roof. Printed upside down on its flat top --------------------------------------------------------------------------
+  const TOP = 11.6, notch = Array.from({ length: 16 }, (_, i) => circle(0.8).translate(8.4, 0).rotate(i * 22.5)), tube = (a, x0, x1) => alongX(octagon(0, TOP - a, a), x0, x1);
+  const gun = union([circle(8.2).subtract(add2(notch)).extrude(2.2), cyl(3.6, 7.5, 3.9).translate(0, 0, 2.19), box(-9, 8, -3.5, 3.5, 5.4, TOP),
+    both(s => yside(poly([[-4.6, 2], [4.6, 2], [3, TOP], [-3, TOP]]), 3.4, 5.4, s)), both(s => ycyl(s > 0 ? 5.3 : -6.2, s > 0 ? 6.2 : -5.3, 0, 8.4, 1.7)),
+    Manifold.hull([box(-4, 4, 5.3, 5.5, 6, TOP), box(-4.6, 4.2, 6.4, 10, 7, TOP)]), both(s => ybox(-13, -8.5, 1.2, 2.8, 7, TOP, s)), box(-13, -11.6, -2.8, 2.8, TOP - 1.6, TOP),
+    tube(2.3, 7.9, 22), tube(1.7, 21.9, 33), tube(2.3, 32.9, 38)])
+    .subtract(cyl(5, 2 + p.press + 0.05).translate(0, 0, -0.01)).subtract(union([10.5, 13.5, 16.5, 19.3].map(x => ycyl(-4, 4, x, TOP - 2.3, 0.75))))
+    .subtract(xcyl(34, 40, 0, TOP - 2.3, 0.9)).subtract(union([34.2, 36.2].map(x => box(x, x + 0.9, -4, 4, TOP - 3.1, 20))))
+    .subtract(union([-6, -3.6, -1.2, 1.2, 3.6].map(x => box(x, x + 1, -2.3, 2.3, TOP - 0.6, 20))).add(box(-2.8, 2.4, 6.9, 9.4, TOP - 0.6, 20)));
+
+  // Bumper and tail: they slide over the tongues of body and deck and hold both together. Printed on their backs -------------------------------------
+  const PLATE = 5, k = p.press + 0.05;
+  const socket = box(-1, REACH + 0.2, -TONGUE - k, TONGUE + k, -DECK_T - k, LIP + k).add(both(s => cyl(DECK_T + LIP + 2 * k, 0.5).translate(REACH * 0.55, s * (TONGUE - 0.05), -DECK_T - k)));
+  const lamp = (y, z, x, rr) => [xcyl(0, x, y, z, rr, rr - 0.4), xcyl(x - 1.4, x + 1, y, z, rr - 1.1), xcyl(x - 1.6, x + 0.2, y, z, rr - 1.9, rr - 2.7)];   // housing, recess, lens
+  const tusk = y => Manifold.hull([box(1, PLATE + 0.6, y - 1.25, y + 1.25, -13.4, 4.6), box(1, PLATE + 4.4, y - 1, y + 1, -7.5, -1.5)]);
+  const wingOut = poly([[-12, 5], [12, 5], [21.5, 1.6], [23.5, -4], [17.5, -11], [9, -14], [-9, -14], [-17.5, -11], [-23.5, -4], [-21.5, 1.6]]), front = [1, -1].map(s => lamp(s * 17, -3.6, PLATE + 2.2, 4.2));
+  const bumper = union([alongX(wingOut, 0, PLATE - 1), alongX(wingOut.intersect(rect(-11, 11, 30).offset(0.01)).add(wingOut.subtract(wingOut.offset(-1.5, 'Miter', 2))), 0, PLATE), union([-9, -4.5, 0, 4.5, 9].map(tusk)), ...front.map(l => l[0]),
+    both(s => alongX(poly([[s * 12, 0.4], [s * 20, -0.4], [s * 20, 0.6], [s * 12, 1.8]]), 0, PLATE))]).subtract(union(front.map(l => l[1]))).add(union(front.map(l => l[2]))).subtract(socket)
+    .subtract(union([-6.75, -2.25, 2.25, 6.75].map(y => alongX(poly([[y - 1, -5], [y + 1, -5], [y + 1, -11.4], [y, -12.4], [y - 1, -11.4]]), -1, 20)))).subtract(union([-6.75, -2.25, 2.25, 6.75].map(y => box(PLATE - 1, 20, y - 0.9, y + 0.9, -5.1, 3.4))));
+  const tailOut = poly([[-13, 7.6], [13, 7.6], [15.6, 2.4], [15.6, -3], [11, -9], [-11, -9], [-15.6, -3], [-15.6, 2.4]]), grid = [], back = [1, -1].map(s => lamp(s * 11, 1.2, PLATE + 1.8, 3.8));
+  for (let i = -5; i <= 5; i++) for (let j = -2; j <= 2; j++) if ((i + j) % 2 === 0) grid.push(ngon(4, 1.25).translate(i * 1.25, 3 + j * 1.25));
+  const tail = union([alongX(tailOut, 0, PLATE), alongX(tailOut.subtract(tailOut.offset(-1.4, 'Miter', 2)), 0, PLATE + 0.8), ...back.map(l => l[0]),
+    both(s => xcyl(0, PLATE + 3, s * 6.6, -5.6, 2.3)), Manifold.hull([box(0, PLATE, -2, 2, -8, -3.2), box(0, PLATE + 3, -1.2, 1.2, -7, -4.2)])])
+    .subtract(both(s => xcyl(4, 12, s * 6.6, -5.6, 1.4))).subtract(union(back.map(l => l[1]))).add(union(back.map(l => l[2])))
+    .subtract(alongX(add2(grid), PLATE - 0.8, 9)).subtract(ycyl(-3, 3, PLATE + 1.4, -5.6, 0.8)).subtract(socket);
+  return { body, core, gun, bumper, tail, tongues, gunTop: TOP };
 }
 
 export function buildBuggy(p) {
   const d = buggyDims(p), { R, W, Wf } = d, fly = p.drive === 'flywheel';
   const tight = p.rod / 2 + p.press, loose = p.rod / 2 + p.slide;
 
-  // Chassis: flat deck, printed upside down --------------------------------------
-  const half = [[TAIL, 14], [-22, 21], [-10, 24], [24, 24], [28, SKIN], [72, SKIN], [77, 24], [104, 24], [118, 13.5], [NOSE - 0.5, 9]];
+  // Chassis: flat deck with side sills that carry both arms, printed upside down --------------------------------------
+  const B = buildBody(p, d), half = [[TAIL, 14], [-22, 21], [-10, 24], [24, 24], [28, SKIN], [72, SKIN], [77, 24], [104, 24], [118, 13.5], [NOSE - 0.5, 9]];
   let deck2 = poly([...half.map(([x, y]) => [x, -y]), ...half.slice().reverse()]);
   const rect = (x0, x1, h) => poly([[x0, -h], [x1, -h], [x1, h], [x0, h]]);
-  const capR = d.cupD / 2 + 1.1, spots = [[ARM - SEAT, 1], [ARM - SEAT, -1], [WB - ARM + SEAT, 1], [WB - ARM + SEAT, -1]];
-  const open = fly ? [rect(-16.8, 49.5, 12.8), rect(22, 44, 19)] : [rect(-13, 49.5, 11)];
-  for (const c of [...open, rect(71, fly ? 104 : 84, 6.5).offset(2, 'Round', 2, 24)]) deck2 = deck2.subtract(c);
-  for (const [x, s] of spots) deck2 = deck2.subtract(circle(capR + p.slide).translate(x, s * ARM_Y));
-  for (const [x, y] of [[-21, 9.5], [112, 6]]) for (const s of [1, -1]) deck2 = deck2.subtract(circle(2 + p.press).translate(x, s * y));
-  const solids = [deck2.extrude(DECK_T).translate(0, 0, d.deck)];
-  const ears = [[d.xr, Y1 + GAP, SKIN], [d.xf, Y0 - GAP - EAR, Y0 - GAP], [d.xf, Y1 + GAP, SKIN]];
-  for (const [x, a, b] of ears) for (const s of [1, -1]) {
-    const prof = circle(4).translate(x, d.pz).add(poly([[x - 7, d.deck + 0.5], [x - 3.8, d.pz - 0.5], [x + 3.8, d.pz - 0.5], [x + 7, d.deck + 0.5]]));
-    solids.push(yside(prof.subtract(circle(tight).translate(x, d.pz)), a, b, s));
-  }
-  const hx = d.hookX, hz = d.hookZ;
-  if (!fly) solids.push(sideY(poly([[hx - 3, d.deck + 0.5], [hx - 3, hz - 4], [hx + 2, hz - 4], [hx + 2, hz - 2.4], [hx, hz - 0.8], [hx, hz + 0.8], [hx + 1.2, hz + 1.6], [hx + 1.2, d.deck + 0.5]]), -4, 4));
-  const chassis = union(solids);
+  const spots = [[ARM - SEAT, 1], [ARM - SEAT, -1], [WB - ARM + SEAT, 1], [WB - ARM + SEAT, -1]];
+  const open = fly ? [rect(-16.8, 49.5, FACE + 0.5), rect(22, 44, 19)] : [rect(-13, 49.5, FACE)];
+  for (const c of [...open, rect(74, fly ? 102 : 84, 5).offset(2, 'Round', 2, 24)]) deck2 = deck2.subtract(c);
+  for (const [x, s] of spots) deck2 = deck2.subtract(circle(d.cupD / 2 + 0.1).translate(x, s * ARM_Y));
+  const sill = s => {
+    let q = Manifold.hull([[29, 23, 0], [74, 23, 0], [28.6, SKIN, 0], [73.6, SKIN, 0], [32, FLANK, 0], [70.6, FLANK, 0], [32.6, FLANK, -3.6], [70, FLANK, -3.6], [37.4, 30.8, -12], [65.4, 30.8, -12], [36, SKIN, -14], [67, SKIN, -14], [36, Y1 + GAP, -14], [67, Y1 + GAP, -14], [29, Y1 + GAP, 0], [74, Y1 + GAP, 0]].map(([x, y, z]) => [x, s * y, z]));
+    const out = [0, s, 0], through = cs => yside(cs, 20, 40, s);
+    q = engrave(q, through(add2([line(20, -3.6, 80, -3.6), line(46, -3.6, 48.6, -15), line(54, -3.6, 51.4, -15), poly([[48.4, -5.4], [51.6, -5.4], [50.9, -12], [49.1, -12]])])), out, 0.5);
+    return emboss(q, through(add2([[35.4, -2], [42.5, -2], [50, -2], [57.5, -2], [67, -2]].map(([x, z]) => ngon(8, 0.7).translate(x, z)))), out, 0.5);
+  };
+  let chassis = union([deck2.extrude(DECK_T).translate(0, 0, -DECK_T), both(sill), B.tongues(-DECK_T, 0)]).translate(0, 0, d.top);
+  if (!fly) { const hx = d.hookX, hz = d.hookZ; chassis = chassis.add(sideY(poly([[hx - 3, d.deck + 0.5], [hx - 3, hz - 4], [hx + 2, hz - 4], [hx + 2, hz - 2.4], [hx, hz - 0.8], [hx, hz + 0.8], [hx + 1.2, hz + 1.6], [hx + 1.2, d.deck + 0.5]]), -4, 4)); }
+  chassis = chassis.subtract(union([d.xr, d.xf].flatMap(x => [1, -1].map(s => yside(circle(tight).translate(x, d.pz), Y1, 40, s)))));
 
   // Arms: pivot at the origin, axle at x = -ARM -------------------------------------
   const tx = 8, th = (d.deck - d.pz - tx * Math.sin(d.aDroop)) / Math.cos(d.aDroop);
@@ -222,15 +219,14 @@ export function buildBuggy(p) {
     .subtract(circle(holeR).translate(-ARM, 0)).subtract(circle(loose));
   const cup = y => cyl(CUP + 1, d.cupD / 2).translate(-SEAT, y, ARM_H - CUP);
   const truss = add2([[-24.5, -16], [-14, -5.5]].map(([a, b]) => poly([[a, -2], [b, -2], [b - 1, 2], [a + 1, 2]])));
-  let rearArm;
+  const plainArm = union([both(s => yside(armProfile(loose).subtract(truss), Y0, Y1, s)), box(-26, -16, -Y0 - 1, Y0 + 1, -ARM_H, -2)]).subtract(cup(ARM_Y)).subtract(cup(-ARM_Y));
+  let rearArm = plainArm;
   if (fly) {
     const post = circle(4).translate(...FLY).add(poly([[-13, 2], [FLY[0] - 4, FLY[1]], [FLY[0] + 4, FLY[1]], [3, 2]])).subtract(circle(tight).translate(...FLY));
     const boss = (at, s) => yside(circle(p.rod / 2 + 1.7).translate(...at).subtract(circle(tight).translate(...at)), FACE, Y0 + 0.1, s);
     rearArm = union([both(s => union([yside(armProfile(loose).subtract(circle(tight).translate(...LAY)), Y0, Y1, s), yside(post, Y0, Y0 + 4, s), boss(LAY, s), boss(FLY, s)])),
-      box(-3, tx, -Y0 - 1, Y0 + 1, -ARM_H, -1.7)]);
-  } else rearArm = union([both(s => yside(armProfile(loose).subtract(truss), Y0, Y1, s)), box(-26, -16, -Y0 - 1, Y0 + 1, -ARM_H, -2)]);
-  rearArm = rearArm.subtract(cup(ARM_Y)).subtract(cup(-ARM_Y));
-  const frontArm = sideY(armProfile(tight).subtract(truss), -ARM_W / 2, ARM_W / 2).subtract(cup(0));
+      box(-3, tx, -Y0 - 1, Y0 + 1, -ARM_H, -1.7)]).subtract(cup(ARM_Y)).subtract(cup(-ARM_Y));
+  }
 
   // Friction drive ---------------------------------------------------------------------
   const teeth = { pressure: 25, thin: 0.15 }, big = gearOutline(MOD, Z_BIG, teeth), small = gearOutline(MOD, Z_SMALL, teeth);
@@ -240,16 +236,15 @@ export function buildBuggy(p) {
     axleGear: union([big.subtract(web).extrude(4), cyl(14.6, 4)]).subtract(cyl(30, tight).translate(0, 0, -1)),
     midGear: union([big.subtract(web).extrude(4), small.extrude(5.6).translate(0, 0, 3.99), cyl(span, 3.2)]).subtract(cyl(span + 2, loose).translate(0, 0, -1)),
     hub: union([small.extrude(HUB_T), cyl(span, WASHER.hole - 0.05 - p.press)]).subtract(cyl(span + 2, loose).translate(0, 0, -1)),
-    collar: circle(7.4).subtract(circle(WASHER.hole - 0.05)).subtract(add2([0, 1, 2, 3, 4, 5].map(i => circle(1.4).translate(7.6, 0).rotate(i * 60)))).extrude(2.8),
   } : null;
 
-  // Wheels: a rigid rim in the body colour inside a chunky tire. Axis Z, outer face at z = 0 ----------
+  // Wheels: a rigid rim with a moulded wheel nut inside a chunky tire. Axis Z, outer face at z = 0 ----------
   const { rimR, g, h } = d, spacer = INNER - Y1 - 0.2, hubR = Math.max(3.6, p.rod / 2 + 1.9), tpu = p.tire === 'tpu', ro = rimR - 1.9;
   const windows = add2([0, 1, 2, 3, 4, 5].map(i => poly([wedge(hubR + 2.6, -0.3), wedge(ro - 1, -0.38), wedge(ro - 0.5, 0), wedge(ro - 1, 0.38), wedge(hubR + 2.6, 0.3)]).offset(-0.6, 'Round', 2, 12).offset(0.6, 'Round', 2, 12).rotate(i * 60)));
   const spokes = add2([0, 1, 2, 3, 4, 5].map(i => poly([[hubR, -1.1], [ro + 0.2, -0.7], [ro + 0.2, 0.7], [hubR, 1.1]]).rotate(i * 60 + 30)));
-  const dish = circle(ro).subtract(circle(hubR + 1.4)).subtract(spokes), marks = add2(Array.from({ length: 12 }, (_, i) => circle(0.6).translate((ro + rimR) / 2, 0).rotate(i * 30 + 15)));
+  const dish = circle(ro).subtract(ngon(6, hubR + 2.1)).subtract(spokes), marks = add2(Array.from({ length: 12 }, (_, i) => circle(0.6).translate((ro + rimR) / 2, 0).rotate(i * 30 + 15)));
   const rimOf = (w, hole) => cyl(w, rimR).subtract(cyl(w, ro).translate(0, 0, 3.4)).add(cyl(w + spacer, hubR)).subtract(windows.extrude(9).translate(0, 0, -1))
-    .subtract(dish.extrude(2).translate(0, 0, -1)).subtract(marks.extrude(1.7).translate(0, 0, -1)).subtract(cyl(w + 9, hole).translate(0, 0, -1));
+    .subtract(dish.extrude(2.4).translate(0, 0, -1)).subtract(ngon(6, hubR + 2.1).subtract(ngon(6, hubR + 1.3)).extrude(1.7).translate(0, 0, -1)).subtract(marks.extrude(1.7).translate(0, 0, -1)).subtract(cyl(w + 9, hole).translate(0, 0, -1));
   const tireOf = ({ rows, W: w }) => {
     const a = rimR + p.press, N = 18, lr = tpu ? R : g + h, lugs = [];
     const carcass = poly([[a, 0], [a + 1.2, 0], [a + 1.5, 0.8], [g, 0.8], [g, w - 0.8], [g - 0.8, w], [a, w]]).revolve(96);
@@ -261,7 +256,6 @@ export function buildBuggy(p) {
     const mid = w / 2, chevron = union(lugs).warp(v => { const t = 0.022 * Math.abs(v[2] - mid), x = v[0], y = v[1]; v[0] = x * Math.cos(t) - y * Math.sin(t); v[1] = x * Math.sin(t) + y * Math.cos(t); });
     return carcass.add(chevron).subtract(cyl(w + 2, a).translate(0, 0, -1));
   };
-  const nut = ngon(6, 4.3).extrude(3.8).intersect(cyl(3.8, 4.8, 3.5)).subtract(cyl(2.9, tight).translate(0, 0, -0.001));   // open end at z = 0
 
   // Spool: hourglass on the rear axle with a catch for the band; axis Z ----------------
   const sl = 2 * Y0 - 0.6, m = sl / 2;
@@ -269,72 +263,44 @@ export function buildBuggy(p) {
     .add(sideY(poly([[0, m - 5.2], [2.2, m - 5.2], [5.4, m - 2], [5.4, m + 0.4], [0, m + 0.4]]), -1.1, 1.1))
     .subtract(cyl(sl + 2, tight).translate(0, 0, -1));
 
-  // Shock: two ears under the deck hold it, the spring pushes up into the closed end
-  const capH = d.springTop - d.deck, winA = DECK_T + 1, winB = capH - 1;
-  let cap = union([cyl(capH + 1.2, capR), ngon(6, capR - 0.6).extrude(1.2).translate(0, 0, capH + 1.19), cyl(1, capR + 1.4).translate(0, 0, -1).intersect(box(-9, 9, -capR, capR, -2, 1))])
-    .subtract(cyl(capH + 1, d.cupD / 2).translate(0, 0, -1));
-  if (winB - winA > 2) cap = cap.subtract(union([45, 135].map(a => box(-1.7, 1.7, -10, 10, winA, winB).rotate(0, 0, a))));   // windows show the spring working
-  const pin = cyl(7, 2).intersect(union([cyl(0.5, 1.6, 2), cyl(6, 2).translate(0, 0, 0.5), cyl(0.5, 2, 1.6).translate(0, 0, 6.5)]));
-  const B = buildBody(p, d);
-
   const same = q => q, flip = q => q.rotate(180, 0, 0), onBack = q => q.rotate(0, -90, 0);
   const rear = d.wideTread, slim = d.slimTread, soft = tpu ? { material: 'TPU', note: 'Print in TPU' } : {};
   const parts = [
-    { id: 'body', name: 'Body', qty: 1, color: 'a', solid: B.body, print: same },
-    { id: 'panel-right', name: 'Side panel, right', qty: 1, color: 'a', solid: B.sideR, print: q => q.rotate(90, 0, 0) },
-    { id: 'panel-left', name: 'Side panel, left', qty: 1, color: 'a', solid: B.sideL, print: q => q.rotate(-90, 0, 0) },
-    { id: 'rearrim', name: 'Rear rim (tight hole)', qty: 2, color: 'a', solid: rimOf(W, tight), print: same },
-    { id: 'frontrim', name: 'Front rim (loose hole)', qty: 2, color: 'a', solid: rimOf(Wf, loose), print: same },
-    { id: 'shock', name: 'Shock', qty: 4, color: 'a', solid: cap, print: same, note: 'Use a brim' },
-    { id: 'lamp', name: 'Lamp', qty: 4, color: 'a', solid: B.lamp, print: same },
-    ...(fly ? [
-      { id: 'axlegear', name: 'Axle gear, 36 teeth', qty: 1, color: 'a', solid: drive.axleGear, print: same, note: 'Print slowly' },
-      { id: 'midgear', name: 'Middle gear, 36 and 12 teeth', qty: 1, color: 'a', solid: drive.midGear, print: same, note: 'Print slowly' },
-      { id: 'hub', name: 'Flywheel hub, 12 teeth', qty: 1, color: 'a', solid: drive.hub, print: same, note: 'Print slowly, use a brim' },
-      { id: 'collar', name: 'Flywheel collar', qty: 1, color: 'a', solid: drive.collar, print: same },
-    ] : [{ id: 'spool', name: 'Band spool', qty: 1, color: 'a', solid: spool, print: same, note: 'Use a brim' }]),
+    { id: 'body', name: 'Body with shock towers', qty: 1, color: 'a', solid: B.body, print: same },
     { id: 'chassis', name: 'Chassis', qty: 1, color: 'b', solid: chassis, print: flip, note: 'Prints upside down' },
-    { id: 'reararm', name: fly ? 'Rear arm and gearbox' : 'Rear swing arm', qty: 1, color: 'b', solid: rearArm, print: same },
-    { id: 'frontarm', name: 'Front arm', qty: 2, color: 'b', solid: frontArm, print: q => q.rotate(90, 0, 0), note: 'Prints on its side' },
+    { id: 'core', name: 'Cabin with engine and hood panel', qty: 1, color: 'b', solid: B.core, print: same },
+    { id: 'reararm', name: fly ? 'Rear arm and gearbox' : 'Rear arm', qty: 1, color: 'b', solid: rearArm, print: same },
+    { id: 'frontarm', name: 'Front arm', qty: 1, color: 'b', solid: plainArm, print: same },
     { id: 'reartire', name: 'Rear tire', qty: 2, color: 'b', solid: tireOf(rear), print: same, ...soft },
     { id: 'fronttire', name: 'Front tire', qty: 2, color: 'b', solid: tireOf(slim), print: same, ...soft },
-    { id: 'engine', name: 'Engine', qty: 1, color: 'b', solid: B.engine, print: same },
-    { id: 'bumper', name: 'Front bumper', qty: 1, color: 'b', solid: B.bumper, print: onBack, note: 'Prints on its back' },
-    { id: 'tail', name: 'Tail plate', qty: 1, color: 'b', solid: B.tail, print: onBack, note: 'Prints on its back' },
-    { id: 'turret', name: 'Turret', qty: 1, color: 'b', solid: B.turret, print: same },
-    { id: 'gun', name: 'Gun', qty: 1, color: 'b', solid: B.gun, print: same },
-    ...Object.entries(B.plates).map(([id, q]) => ({ id, name: q.name, qty: q.at.length, color: 'b', solid: q.solid, print: same, note: 'Glue into its pocket' })),
-    { id: 'nut', name: 'Wheel nut', qty: 4, color: 'b', solid: nut, print: flip },
-    { id: 'peg', name: 'Peg', qty: 12, color: 'b', solid: pin, print: same, note: 'Use a brim' },
+    { id: 'bumper', name: 'Front bumper', qty: 1, color: 'c', solid: B.bumper, print: onBack, note: 'Prints on its back' },
+    { id: 'tail', name: 'Tail plate', qty: 1, color: 'c', solid: B.tail, print: onBack, note: 'Prints on its back' },
+    { id: 'gun', name: 'Gun', qty: 1, color: 'c', solid: B.gun, print: flip, note: 'Prints upside down, use a brim' },
+    { id: 'rearrim', name: 'Rear rim', qty: 2, color: 'c', solid: rimOf(W, tight), print: same },
+    { id: 'frontrim', name: 'Front rim', qty: 2, color: 'c', solid: rimOf(Wf, tight), print: same },
+    ...(fly ? [
+      { id: 'axlegear', name: 'Axle gear, 36 teeth', qty: 1, color: 'c', solid: drive.axleGear, print: same, note: 'Print slowly' },
+      { id: 'midgear', name: 'Middle gear, 36 and 12 teeth', qty: 1, color: 'c', solid: drive.midGear, print: same, note: 'Print slowly' },
+      { id: 'hub', name: 'Flywheel hub, 12 teeth', qty: 1, color: 'c', solid: drive.hub, print: same, note: 'Print slowly, use a brim' },
+    ] : [{ id: 'spool', name: 'Band spool', qty: 1, color: 'c', solid: spool, print: same, note: 'Use a brim' }]),
   ];
 
   // Where everything sits. s = motion state --------------------------------------------
   const T = (x, y, z) => new Matrix4().makeTranslation(x, y, z);
   const ry = a => new Matrix4().makeRotationY(a), rx = a => new Matrix4().makeRotationX(a), rz = a => new Matrix4().makeRotationZ(a);
   const mul = (...q) => q.reduce((a, b) => a.multiply(b), new Matrix4());
-  const car = s => mul(T(0, 0, s.zr), T(0, 0, R), ry(-Math.atan2(s.zf - s.zr, WB)), rx(s.roll), T(0, 0, -R));
+  const car = s => mul(T(0, 0, s.zr), T(0, 0, R), ry(-Math.atan2(s.zf - s.zr, WB)), T(0, 0, -R));
   const rearAt = s => mul(car(s), T(d.xr, 0, d.pz), ry(-s.ar));
-  const front = (s, side) => mul(car(s), T(d.xf, side * ARM_Y, d.pz), ry(side > 0 ? s.afl : s.afr), rz(Math.PI));
+  const frontAt = s => mul(car(s), T(d.xf, 0, d.pz), ry(s.af), rz(Math.PI));
   const wheelTo = side => rx(side > 0 ? Math.PI / 2 : -Math.PI / 2);          // wheel axis Z -> inward along Y
   const onDeck = (part, away, ...place) => ({ part, away, shell: true, at: s => mul(car(s), T(0, 0, d.top), ...place.map(q => typeof q === 'function' ? q(s) : q)) });
   const inst = [
     { part: 'chassis', at: car, away: [0, 0, 0] },
-    onDeck('body', [0, 0, 46]),
-    onDeck('panel-right', [0, 30, 34]), onDeck('panel-left', [0, -30, 34]),
-    onDeck('engine', [-6, 0, 74], T(0, 0, 9.5)),
-    onDeck('turret', [0, 0, 84], T(GUN_X, 0, ROOF), s => rz(s.turret)),
-    onDeck('gun', [0, 0, 100], T(GUN_X, 0, ROOF), s => rz(s.turret), T(0, 0, B.gunOff)),
-    onDeck('bumper', [30, 0, 40], T(NOSE, 0, 0)), onDeck('tail', [-28, 0, 40], T(TAIL, 0, 0), rz(Math.PI)),
-    { part: 'reararm', at: rearAt, away: [-28, 0, -36] },
+    onDeck('core', [0, 0, 34]), onDeck('body', [0, 0, 82]),
+    onDeck('gun', [0, 0, 112], T(GUN_X, 0, ROOF), s => rz(s.turret)),
+    onDeck('bumper', [34, 0, 40], T(NOSE, 0, 0)), onDeck('tail', [-32, 0, 40], T(TAIL, 0, 0), rz(Math.PI)),
+    { part: 'reararm', at: rearAt, away: [-28, 0, -36] }, { part: 'frontarm', at: frontAt, away: [22, 0, -36] },
   ];
-  const lift = { windscreen: [10, 0, 62], sidewindow: [0, 14, 60], corner: [8, 12, 60], louvre: [-4, 0, 62], hood: [6, 0, 62], slash: [0, 42, 34] };
-  for (const [id, q] of Object.entries(B.plates)) q.at.forEach((m, i) => inst.push(onDeck(id, lift[id].map((v, k) => k === 1 && i ? -v : v), m)));
-  for (const s of [1, -1]) {
-    inst.push(onDeck('lamp', [40, 0, 40], T(NOSE + 3.4, s * 17, -3.6), ry(Math.PI / 2)), onDeck('lamp', [-38, 0, 40], T(TAIL - 3.6, s * 11, 1.2), ry(-Math.PI / 2)));
-    inst.push(onDeck('peg', [18, 0, 42], T(NOSE - 4.75, s * 5, 3), ry(Math.PI / 2)), onDeck('peg', [-14, 0, 42], T(TAIL + 4.75, s * 4.5, 4), ry(-Math.PI / 2)));
-    for (const x of [33, 67]) inst.push(onDeck('peg', [0, s * 16, 38], T(x, s * 22.7, 4.5), rx(-s * Math.PI / 2)));
-    for (const [x, y] of [[-21, 9.5], [112, 6]]) inst.push(onDeck('peg', [0, 0, 20], T(x, s * y, -DECK_T)));
-  }
   // Gear angles: a tooth of the driving gear always faces a gap of the driven one
   const follow = (dir, drawn) => dir + Math.PI - Math.PI / Z_SMALL - (drawn - dir) * Z_BIG / Z_SMALL;
   const aMid0 = follow(0, 0), aFly0 = follow(CLIMB, aMid0);
@@ -343,39 +309,33 @@ export function buildBuggy(p) {
   if (fly) inst.push(
     { part: 'axlegear', at: s => mul(rearAt(s), T(-ARM, FACE - 5.2, 0), ry(s.spin), rx(Math.PI / 2)), away: [-64, 0, -36] },
     { part: 'midgear', at: midAt, away: [-46, 0, -4] },
-    { part: 'hub', at: flyAt, away: [-28, 0, 12] },
-    { part: 'collar', at: s => mul(flyAt(s), T(0, 0, HUB_T + stack)), away: [-28, -46, 12] });
+    { part: 'hub', at: flyAt, away: [-28, 0, 12] });
   else inst.push({ part: 'spool', at: s => mul(rearAt(s), T(-ARM, -sl / 2, 0), ry(s.spin), rx(-Math.PI / 2)), away: [-56, 0, -36] });
-  for (const [x, side] of spots) inst.push({ part: 'shock', at: s => mul(car(s), T(x, side * ARM_Y, d.deck)), away: [0, side * 4, 20] });
   const outR = INNER + W, outF = INNER + Wf;
   for (const side of [1, -1]) {
     const rw = s => mul(rearAt(s), T(-ARM, side * outR, 0), ry(s.spin), wheelTo(side));
-    const fw = s => mul(front(s, side), T(-ARM, -side * (outF - ARM_Y), 0), rz(Math.PI), ry(s.spinF), wheelTo(side));
-    const ra = y => [-64, side * y, -36], fa = y => [22, side * y, -36];
-    inst.push({ part: 'frontarm', at: s => front(s, side), away: fa(5) }, { part: 'rearrim', at: rw, away: ra(28) }, { part: 'frontrim', at: fw, away: fa(32) },
-      { part: 'reartire', at: rw, away: ra(52) }, { part: 'fronttire', at: fw, away: fa(50) },
-      { part: 'nut', at: s => mul(rw(s), rx(Math.PI)), away: ra(74) }, { part: 'nut', at: s => mul(fw(s), rx(Math.PI)), away: fa(70) });
+    const fw = s => mul(frontAt(s), T(-ARM, -side * outF, 0), rz(Math.PI), ry(s.spin), wheelTo(side));
+    const ra = y => [-64, side * y, -36], fa = y => [60, side * y, -36];
+    inst.push({ part: 'rearrim', at: rw, away: ra(28) }, { part: 'frontrim', at: fw, away: fa(28) }, { part: 'reartire', at: rw, away: ra(52) }, { part: 'fronttire', at: fw, away: fa(48) });
   }
 
   // Bought parts, drawn but never exported ----------------------------------------------
   const bought = [];
   const rod = (len, where, away, shell) => bought.push({ kind: 'rod', r: p.rod / 2, len, at: where, away, shell });
-  rod(d.axleL, s => mul(rearAt(s), T(-ARM, 0, 0)), [-64, 0, -36]);
-  rod(12, s => mul(car(s), T(GUN_X, 0, d.top + ROOF + B.pivot), rz(s.turret)), [0, 0, 92], true);
+  rod(d.axleR, s => mul(rearAt(s), T(-ARM, 0, 0)), [-64, 0, -36]);
+  rod(d.axleF, s => mul(frontAt(s), T(-ARM, 0, 0)), [60, 0, -36]);
   if (fly) {
-    rod(d.layL, s => mul(rearAt(s), T(LAY[0], 0, LAY[1])), [-46, 0, -4]);
-    rod(d.flyL, s => mul(rearAt(s), T(FLY[0], 0, FLY[1])), [-28, 0, 12]);
+    rod(d.gearL, s => mul(rearAt(s), T(LAY[0], 0, LAY[1])), [-46, 0, -4]);
+    rod(d.gearL, s => mul(rearAt(s), T(FLY[0], 0, FLY[1])), [-28, 0, 12]);
     for (let i = 0; i < d.washers; i++) bought.push({ kind: 'washer', r: WASHER.r, hole: WASHER.hole, t: p.washerT,
       at: s => mul(flyAt(s), T(0, 0, HUB_T + i * p.washerT)), away: [-28, -8 - i * 4, 12] });
   }
   for (const side of [1, -1]) {
-    rod(d.stubL, s => mul(front(s, side), T(-ARM, -side * (Y0 + d.stubL / 2 - ARM_Y), 0)), [22, side * 18, -36]);
-    rod(d.pinR, s => mul(car(s), T(d.xr, side * (Y0 + d.pinR / 2), d.pz)), [0, side * 26, 0]);
-    rod(d.pinF, s => mul(car(s), T(d.xf, side * (Y0 - GAP - EAR + d.pinF / 2), d.pz)), [0, side * 26, 0]);
+    for (const x of [d.xr, d.xf]) rod(d.pinL, s => mul(car(s), T(x, side * (Y0 + 0.2 + d.pinL / 2), d.pz)), [0, side * 26, 0]);
     const ring = { kind: 'ring', r: g + p.ringCS / 2, tube: p.ringCS / 2 };
     if (!tpu) {
       rear.rings.forEach((c, i) => bought.push({ ...ring, at: s => mul(rearAt(s), T(-ARM, side * (outR - c), 0), ry(s.spin)), away: [-64, side * (66 - i * 5), -36] }));
-      slim.rings.forEach(c => bought.push({ ...ring, at: s => mul(front(s, side), T(-ARM, -side * (outF - c - ARM_Y), 0), ry(-s.spinF)), away: [22, side * 62, -36] }));
+      slim.rings.forEach(c => bought.push({ ...ring, at: s => mul(frontAt(s), T(-ARM, -side * (outF - c), 0), ry(-s.spin)), away: [60, side * 58, -36] }));
     }
   }
   const up = new Vector3(0, 0, 1);
@@ -383,8 +343,8 @@ export function buildBuggy(p) {
     const isRear = x < WB / 2;
     bought.push({ kind: 'spring', r: (p.springOD - p.wire) / 2, wire: p.wire / 2, coils: p.coils, away: [0, 0, 5],
       at: s => {
-        const arm = isRear ? rearAt(s) : front(s, side);
-        const a = new Vector3(-SEAT, isRear ? side * ARM_Y : 0, ARM_H - CUP).applyMatrix4(arm);
+        const arm = isRear ? rearAt(s) : frontAt(s);
+        const a = new Vector3(-SEAT, isRear ? side * ARM_Y : -side * ARM_Y, ARM_H - CUP).applyMatrix4(arm);
         const b = new Vector3(x, side * ARM_Y, d.springTop).applyMatrix4(car(s));
         const v = b.clone().sub(a), len = v.length();
         return new Matrix4().compose(a, new Quaternion().setFromUnitVectors(up, v.normalize()), new Vector3(1, 1, len));
@@ -400,7 +360,7 @@ export function buildBuggy(p) {
 
   // Bill of materials ------------------------------------------------------------------
   const steel = 0.00785, f = n => n.toFixed(0);
-  const cutList = [[1, d.axleL], ...(fly ? [[1, d.layL], [1, d.flyL]] : []), [2, d.stubL], [2, d.pinF], [2, d.pinR], [1, 12]];
+  const cutList = [[1, d.axleR], [1, d.axleF], ...(fly ? [[2, d.gearL]] : []), [4, d.pinL]];
   const rodLen = cutList.reduce((a, [n, l]) => a + n * l, 0);
   const ringV = 2 * Math.PI * (g + p.ringCS / 2) * Math.PI * (p.ringCS / 2) ** 2;
   const springV = p.coils * Math.PI * (p.springOD - p.wire) * Math.PI * (p.wire / 2) ** 2;
@@ -419,19 +379,16 @@ export function buildBuggy(p) {
   const steps = [
     'Cut the rod to the lengths in the parts list and smooth the ends.',
     ...(fly ? [
-      'Flywheel: push the washers onto the hub and centre them, then press and glue the collar tight against them. It must spin without wobbling.',
-      'Gearbox: hold the flywheel between the two posts of the rear arm and push its rod through. Do the same with the middle gear. The rods stay still and the gears spin on them, so keep glue away and add a little grease.',
-      'Slide the long rod through the arm and the axle gear. Line the axle gear up with the small teeth of the middle gear and glue it to the rod. Turn the rod: the flywheel must spin nine times faster.',
-    ] : ['Slide the long rod through the rear arm and the spool. Add a drop of super glue to the spool: it must turn with the rod.']),
-    `Wheels: glue each rim into its tire, outer faces level.${tpu ? '' : ' Stretch two O-rings into the grooves of the wide tires and one into the narrow ones.'}`,
-    'Glue the wide wheels to the long rod, then add the wheel nuts.',
-    'Push the four shocks up through the deck from below and drop a pen spring into each.',
-    'Set the springs into the cups on the arms, hold each arm in place and push the short pins in from the outside.',
-    'Press the two medium rods into the front arms. Slide on the narrow wheels, then press on the wheel nuts. The wheels must spin freely.',
+      'Flywheel: push the washers onto the hub against the small gear, with a drop of super glue between them. It must spin without wobbling.',
+      'Gearbox: hold the flywheel between the two posts of the rear arm and push a 37 mm rod through. Do the same with the middle gear. The rods stay still and the gears spin on them, so keep glue away and add a little grease.',
+      'Slide the rear axle through the arm and the axle gear. Line the axle gear up with the small teeth of the middle gear and glue it to the rod. Turn the rod: the flywheel must spin nine times faster.',
+    ] : ['Slide the rear axle through the rear arm and the spool. Add a drop of super glue to the spool: it must turn with the rod.']),
+    `Wheels: press each rim into its tire, outer faces level, with a drop of glue.${tpu ? '' : ' Stretch two O-rings into the grooves of the wide tires and one into the narrow ones.'}`,
+    'Put the front axle through the front arm. Glue the wheels to the ends of both axles. Axles and wheels must turn freely in the arms.',
+    'Stand the cabin on the chassis and lower the body over it. Slide the bumper and the tail plate over the tongues at both ends until they click. They hold everything together.',
+    'Turn the car over and drop a pen spring into each shock tower. Set the springs into the cups on the arms, hold each arm in place and push the short pins in through the holes in the side sills.',
     ...(fly ? [] : ['Loop the band around the front hook, pull it back and catch the other end on the spool tooth.']),
-    'Glue the dark plates into their pockets on the body and side panels. Try each one dry first.',
-    'Press four pegs into the deck and push the body on. Fix the side panels, bumper and tail plate with two pegs each; the side panels also cover the pins.',
-    'Drop in the engine and the lamps. Hang the gun in the turret on the shortest rod, and press the turret onto the roof pin. You can turn and tilt it by hand.',
+    'Press the gun onto the pin on the roof. It turns by hand.',
     fly ? 'Press the car down lightly, push it forward two or three times to spin up the flywheel, and let go.' : 'Pull the car backwards to wind the band, then let go.',
   ];
   return { parts, inst, bought, shopping, motion, steps, dims: d, inside: true, sound: { kind: 'car', from: fly ? 2.9 : 3.8, wind: fly ? 0 : 3 },
@@ -441,7 +398,8 @@ export function buildBuggy(p) {
       const feel = sink >= travel ? 'Too soft: the car sits on its stops' : sink < 0.3 ? 'Too stiff: the springs will hardly move' : 'Good match for this car';
       const extra = inertia * (RATIO / (R / 1000)) ** 2;                              // flywheel energy, seen as extra moving mass
       return [
-        ['Size', `${f(NOSE + 7.4 - TAIL + 7)} × ${f(2 * (outR + 3.8))} × ${f(d.top + ROOF + 13)} mm`],
+        ['Size', `${f(NOSE + 9.4 - TAIL + 8)} × ${f(2 * outR)} × ${f(d.top + ROOF + B.gunTop)} mm`],
+        ['Pieces', `${parts.reduce((n, q) => n + q.qty, 0)} to print`],
         ...(fly ? [['Flywheel', `${f(d.washers * washerG)} g of steel, ${RATIO} turns per wheel turn`],
           ['Push and go', `keeps rolling like a ${(extra + grams / 1000).toFixed(1)} kg car`]] : [['Band power', `about ${(motion.power / 1000).toFixed(1)} m, then it coasts`]]),
         ['Spring stiffness', `${k.toFixed(2)} N/mm`],
@@ -452,14 +410,14 @@ export function buildBuggy(p) {
 
 export const springRate = p => 77000 * p.wire ** 4 / (8 * (p.springOD - p.wire) ** 3 * p.coils);
 
-// The test track repeats every PERIOD mm: [position, height, which wheels]
-export const TRACK = { period: 330, radius: 11, bumps: [[155, 3.5, 0], [225, 4.4, 1], [288, 4.4, -1]] };
+// The test track repeats every PERIOD mm: [position, height]
+export const TRACK = { period: 330, radius: 11, bumps: [[155, 3.4], [205, 4.6], [292, 4]] };
 
 export function buggyMotion(p, d) {
   const { period, radius: rb, bumps } = TRACK, R = d.R;
-  const lift = (x, side) => {
+  const lift = x => {
     let z = 0;
-    for (const [bx, h, w] of bumps) if (w === 0 || w === side) {
+    for (const [bx, h] of bumps) {
       let dx = ((x - bx) % period + period) % period; if (dx > period / 2) dx -= period;
       const r = R + rb; if (Math.abs(dx) < r) z = Math.max(z, Math.sqrt(r * r - dx * dx) - (rb - h) - R);
     }
@@ -474,25 +432,22 @@ export function buggyMotion(p, d) {
   let area = 0; const cum = new Float32Array(N + 1);
   for (let i = 1; i <= N; i++) { area += speed(i / 240 - hold) / 240; cum[i] = area; }
   let zr = 0, zf = 0, vr = 0, vf = 0;
-  const y = d.inner + d.W / 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), h = 1 / 240;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), h = 1 / 240;
   for (let i = 0; i <= N; i++) {
     const t = i / 240;
     const x = fly ? end * cum[i] / area : t < back ? -power * ease(t / back) : t < hold ? -power : -power + (end + power) * cum[i] / area;
-    const rl = lift(x, 1), rrr = lift(x, -1), fl = lift(x + WB, 1), fr = lift(x + WB, -1);
-    const roll = Math.atan((rl - rrr) / (2 * y));                       // the one-piece rear arm carries roll into the car
-    const tr = (rl + rrr) / 2, tf = (fl + fr) / 2, w = 26, c = 0.45;
+    const tr = lift(x), tf = lift(x + WB), w = 26, c = 0.45;
     vr += (w * w * (tr - zr) - 2 * c * w * vr) * h; zr += vr * h;
     vf += (w * w * (tf - zf) - 2 * c * w * vf) * h; zf += vf * h;
     zr = clamp(zr, tr - BUMP + 0.5, tr + DROOP);
-    const lo = Math.max(fl - y * Math.sin(roll), fr + y * Math.sin(roll)) - BUMP + 0.5, hi = Math.min(fl - y * Math.sin(roll), fr + y * Math.sin(roll)) + DROOP;
-    zf = lo < hi ? clamp(zf, lo, hi) : (lo + hi) / 2;
+    zf = clamp(zf, tf - BUMP + 0.5, tf + DROOP);
     const ang = rel => Math.asin(clamp((RISE - clamp(rel, -DROOP, BUMP)) / ARM, -1, 1));
     const turns = fly ? 0 : t < hold ? -x / power * turnsMax : Math.max(0, -x / power * turnsMax);
-    rows.push({ x, zr, zf, roll, ar: ang(tr - zr), afl: ang(fl - zf - y * Math.sin(roll)), afr: ang(fr - zf + y * Math.sin(roll)), spin: x / R, spinF: x / R, turns, turret: 0.55 * Math.sin(t / T * 4 * Math.PI) });
+    rows.push({ x, zr, zf, ar: ang(tr - zr), af: ang(tf - zf), spin: x / R, turns, turret: 0.55 * Math.sin(t / T * 4 * Math.PI) });
   }
   const labels = t => fly ? (t < hold ? 'Ready' : t < hold + 2 ? 'Push: flywheel spins up' : 'Flywheel drives the car') : t < back ? 'Pulling back, band winds up' : t < hold ? 'Ready' : rows[Math.round(t * 240)].turns > 0 ? 'Band power' : 'Coasting';
   return { duration: T, power, at: t => rows[Math.min(N, Math.max(0, Math.round(t * 240)))], label: labels, start: 5.2 };
 }
 
-export const buggyRest = d => ({ x: 0, zr: 0, zf: 0, roll: 0, ar: d.a0, afl: d.a0, afr: d.a0, spin: 0, spinF: 0, turns: 0, turret: 0 });
+export const buggyRest = d => ({ x: 0, zr: 0, zf: 0, ar: d.a0, af: d.a0, spin: 0, turns: 0, turret: 0 });
 export const LIMITS = { ARM, RISE, DROOP, BUMP };

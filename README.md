@@ -6,14 +6,20 @@
 
 | Object | What it does | To buy |
 |---|---|---|
-| **Muscle buggy** (161 × 95 × 74 mm, 157 g of plastic) | Push it to spin up a steel flywheel (1:9 gears), let go and it keeps driving. Four sprung wheels, a turning roof gun. Can also be built with a pull-back rubber band. | 8 wide M8 washers (DIN 9021), 3 mm rod (about 310 mm), 6 O-rings 36 × 3 mm, 4 click-pen springs |
+| **Muscle buggy** (164 × 88 × 72 mm, 158 g of plastic) | Push it to spin up a steel flywheel (1:9 gears), let go and it keeps driving. Four sprung wheels, a turning roof gun. Can also be built with a pull-back rubber band. 19 printed pieces. | 8 wide M8 washers (DIN 9021), 3 mm rod (about 300 mm), 6 O-rings 36 × 3 mm, 4 click-pen springs |
 | **Car carousel** (117 × 101 × 109 mm, 144 g of plastic) | Turn the steering wheel: six mini cars circle and bob on a wavy track. 20 printed pieces, no glue. | Nothing, or one N20 motor |
-| **Music carousel** (101 × 109 × 157 mm, 208 g of plastic) | Turn the top by hand and let go: a pull-string music box plays, winds its string back in and turns six galloping horses. No battery. Your own text on the sign. 15 printed pieces, no glue. | One battery-free pull-string music box, 55 × 50 × 32 mm (`ipli müzik kutusu pilsiz`) |
+| **Music carousel** (101 × 101 × 158 mm, 200 g of plastic) | Turn the top by hand and let go: a pull-string music box plays, winds its string back in and turns six galloping horses. No battery. 14 printed pieces, no glue. | One battery-free pull-string music box, 55 × 50 × 32 mm (`ipli müzik kutusu pilsiz`) |
 | **Fit test** | A small bar with seven holes. Tells you which gaps your printer needs. | Your rod |
 
-**Two colors, two beds.** Each object uses two filaments and prints on two 220 × 220 mm beds, one color per bed, so there is
-no filament swap. On the carousels the light roof is one flat star: it folds over the red roof, and the roof ring holds its ends down.
-On the buggy the patterns are thin plates that you glue on.
+**Three colors, three beds.** Each object uses three filaments and prints on three 220 × 220 mm beds, one color per bed, so there is
+no filament swap. The third color is a small bed for the parts that should stand out: the crown and roof ring of the carousels, the rims, bumper and gears of the buggy.
+
+Few pieces, because the colors come from parts that show through each other:
+
+- **Carousels:** the light roof is one flat star. It folds over the roof, and the roof ring holds its ends down. In the music carousel the
+  middle column, the string drum and the crown with the heart are one gold part that comes out through the roof.
+- **Buggy:** cabin, engine and hood panel are one dark part that comes up through the body from below. The shock towers are part of the body.
+  Bumper and tail plate slide over tongues at both ends and hold body and chassis together. Only the wheels, gears and washers need glue.
 
 ## Use it
 
@@ -23,7 +29,7 @@ Open `index.html` in a browser. It is one file and works offline. (On GitHub, us
   and the buggy its motor and horn. The tune follows the motion. A real music box plays its own melody.
 - **Look:** play the motion, drag the time slider, or switch to the exploded, inside and print bed views.
   "Inside" takes the covers off so you can watch the gears and flywheel, or the string drive.
-- **Change colors** to the filaments you have.
+- **Pick a color set** (Rose, Midnight, Burgundy and more), or set each color to the filaments you have.
 - **Change sizes:** match the rod, O-rings and springs you actually have.
 - **Weigh:** volume, grams and filament length for PLA, PETG or TPU, including the added parts.
 - **Order:** no printer? See below.
@@ -48,7 +54,7 @@ Ready-made packages in the standard sizes are in [`siparis/`](siparis). For the 
 ## Print settings
 
 - 0.2 mm layers, 0.4 mm nozzle, 3 walls, 15% infill, **no supports**.
-- Add a brim to the parts marked with it: flywheel hub, pegs, shocks, mini cars, and the lace and roof rings of the carousels.
+- Add a brim to the parts marked with it: flywheel hub, gun, mini cars, the music carousel's column, and the lace and roof rings of the carousels.
 - Carousels: print the part with the wavy track, the horses and the car poles with 0.12 mm layers. Do not use silk filament for parts that slide.
 - Carousels: print the platform and one horse (or one car pole) first. It must fall through the slot under its own weight. If it does not, raise
   "Gap for moving parts" before you print the rest.
@@ -97,8 +103,8 @@ pull needed at the string drops from about 100 g to about 50 g. (An earlier vers
 ## What has been checked
 
 `npm test` builds each object in many sizes and checks that every part is one closed solid, fits the bed, does not
-collide with other parts through its full motion, never starts printing in mid-air, and that each object needs at most two
-beds and two colors (soft TPU tires need a third bed). It also checks that the order form lists every part and copy. `test/slice.mjs` slices each STL
+collide with other parts through its full motion, never starts printing in mid-air, and that each object needs at most three
+beds and three colors (soft TPU tires need one more bed). It also checks that the order form lists every part and copy. `test/slice.mjs` slices each STL
 with PrusaSlicer. The weight calculator came out within about 3% of the slicer
 in total for each object. Single parts are mostly within 10%.
 
@@ -116,6 +122,5 @@ npm run stl      # rewrites stl/
 
 Each object is one file in `src/`: `buggy.js`, `carousel.js`, `music.js` (with `horse.js`),
 `fittest.js`. The folding roof star, the pivot and the sliding feet are in `canopy.js`, patterns and pockets in `inlay.js`, tunes in
-`sound.js`, the order form in `order.js` with its Turkish texts in `turkish.js`. The sign lettering is
-[Pacifico](https://github.com/googlefonts/Pacifico) (SIL Open Font License 1.1). Built with
+`sound.js`, the order form in `order.js` with its Turkish texts in `turkish.js`. Built with
 [three.js](https://threejs.org) (MIT) and [Manifold](https://github.com/elalish/manifold) (Apache 2.0).

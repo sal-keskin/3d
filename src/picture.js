@@ -27,7 +27,7 @@ export function createCamera(model, colors) {
       m.geometry.dispose(); m.material.dispose(); return pic;
     },
     whole(w, h) {
-      const g = new THREE.Group(), s = model.motion.at(model.motion.start), mats = { a: paint(colors[0]), b: paint(colors[1] || colors[0]) }, made = {};
+      const g = new THREE.Group(), s = model.motion.at(model.motion.start), mats = Object.fromEntries(['a', 'b', 'c'].map((k, i) => [k, paint(colors[i] || colors[0])])), made = {};
       for (const i of model.inst) { const p = model.parts.find(q => q.id === i.part), m = new THREE.Mesh(made[p.id] ||= smooth(p.view), mats[p.color]); m.matrixAutoUpdate = false; m.matrix.copy(i.at(s)); g.add(m); }
       const pic = shoot(g, new THREE.Vector3(0.6, -1.25, 0.42), w, h); Object.values(made).forEach(q => q.dispose()); Object.values(mats).forEach(q => q.dispose()); return pic;
     },

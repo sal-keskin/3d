@@ -54,9 +54,16 @@ aside .big { font-size: 24px; color: var(--ink); font-weight: 700; margin: 0 0 6
 .big small { font-size: 16px; font-weight: 400; margin-left: 6px }
 .field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; margin-top: 10px }
 .field input[type=range] { grid-column: 1 / -1 }
-.field input[type=text] { grid-column: 1 / -1; margin-top: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--fill); color: inherit; font-family: inherit; font-size: 16px; font-weight: 500 }
-.field input[type=text]:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px }
 .field .seg { background: var(--fill); grid-column: 1 / -1; justify-self: start; margin-top: 6px }
+#palettes { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin-bottom: 16px }
+#palettes[hidden] { display: none }
+.palette { position: relative; cursor: pointer }
+.palette input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer }
+.palette > span { display: grid; gap: 8px; padding: 8px 8px 9px; border-radius: 12px; border: 2px solid transparent; background: var(--fill); font-weight: 500; text-align: center }
+.palette input:checked + span { border-color: var(--ink) }
+.palette input:focus-visible + span { outline: 3px solid var(--hot); outline-offset: 2px }
+.bands { display: grid; grid-template-columns: 5fr 4fr 3fr; block-size: 36px; border-radius: 7px; overflow: hidden; border: 1px solid var(--track) }
+.bands, .bands i, .dot { forced-color-adjust: none }
 #colors { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-bottom: 20px }
 .swatch { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer }
 .swatch input { inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer }
@@ -67,6 +74,7 @@ aside .big { font-size: 24px; color: var(--ink); font-weight: 700; margin: 0 0 6
 .dot { display: inline-block; inline-size: 12px; block-size: 12px; margin-right: 8px; border-radius: 50%; border: 1px solid var(--track) }
 .dot.a { background: var(--c0) }
 .dot.b { background: var(--c1) }
+.dot.c { background: var(--c2) }
 output { font-weight: 500; font-variant-numeric: tabular-nums }
 fieldset { border: 0; padding: 0; margin: 0 0 20px }
 legend { font-weight: 700; padding: 0 }
@@ -122,3 +130,4 @@ ol li::marker { font-weight: 700; color: var(--hot) }
   aside { overflow: visible; padding: 0 16px 40px }
 }
 @media (max-width: 400px) { .seg span { padding: 0 8px; font-size: 14px } #home { padding: 0 10px } }
+@media (forced-colors: active) { :is(.palette, .seg) input:checked + span { outline: 3px solid Highlight; outline-offset: -3px } }

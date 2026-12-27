@@ -9,7 +9,8 @@ export const carousel = {
   id: 'carousel',
   title: 'Car carousel', tab: 'Car carousel',
   tagline: 'Turn the steering wheel: the cars circle and bob up and down.',
-  colors: [['Roof and base', '#c9281d'], ['Platform and trim', '#f3ead6']],
+  colors: [['Roof and base', '#c9281d'], ['Platform and poles', '#f3ead6'], ['Roof ring and wheel', '#e0a52e']],
+  palettes: [['Circus', ['#c9281d', '#f3ead6', '#e0a52e']], ['Retro', ['#1f4e5f', '#f3ead6', '#e2703a']], ['Racing', ['#24304f', '#f3ead6', '#d63a2a']]],
   params: [
     { key: 'riders', label: 'Cars', unit: '', min: 3, max: 8, step: 1, value: 6, group: 'Shape' },
     { key: 'waves', label: 'Ups and downs per turn', unit: '', min: 1, max: 4, step: 1, value: 3, group: 'Shape' },
@@ -165,20 +166,20 @@ export function buildCarousel(p) {
   const rail = lying(pole, RAIL);
 
   // Six different riders: three cars, each in both colours -------------------------------------------------------------------
-  const names = Object.keys(CARS), who = Array.from({ length: p.riders }, (_, i) => [names[i % 3], i & 1 ? 'b' : 'a']);
+  const names = Object.keys(CARS), who = Array.from({ length: p.riders }, (_, i) => [names[i % 3], i & 1 ? 'c' : 'a']);
   const kinds = [...new Set(who.map(w => w.join('-')))], shapes = Object.fromEntries(names.map(n => [n, miniCar(n, p)]));
 
   const same = m => m, parts = [
     { id: 'roof', name: 'Roof', qty: 1, color: 'a', solid: roof, print: same },
     { id: 'base', name: motor ? 'Base with motor box' : 'Base', qty: 1, color: 'a', solid: base, print: same },
-    { id: 'pinion', name: motor ? 'Motor gear' : 'Steering wheel gear', qty: 1, color: 'a', solid: pinion, print: same },
-    { id: 'sleeve', name: 'Column sleeve', qty: 1, color: 'a', solid: sleeve, print: same },
+    { id: 'pinion', name: motor ? 'Motor gear' : 'Steering wheel gear', qty: 1, color: 'c', solid: pinion, print: same },
+    { id: 'sleeve', name: 'Column sleeve', qty: 1, color: 'c', solid: sleeve, print: same },
     { id: 'platform', name: 'Platform with gear', qty: 1, color: 'b', solid: platform, print: same },
     { id: 'star', name: 'Roof star', qty: 1, color: 'b', solid: tent.flat, placed: tent.onRoof, print: same, note: 'Prints flat, folds over the roof' },
-    { id: 'roofring', name: 'Roof ring', qty: 1, color: 'b', solid: roofRing, print: same, note: 'Use a brim' },
+    { id: 'roofring', name: 'Roof ring', qty: 1, color: 'c', solid: roofRing, print: same, note: 'Use a brim' },
     { id: 'pole', name: 'Rider pole', qty: p.riders, color: 'b', solid: rail, print: same, note: 'Prints lying flat for strength' },
-    { id: 'flag', name: 'Flag', qty: 1, color: 'b', solid: flag, print: same },
-    ...kinds.map(k => { const [n, c] = k.split('-'); return { id: k.replace('-a', '-red').replace('-b', '-light'), key: k, name: `Mini ${n}`, qty: who.filter(w => w.join('-') === k).length, color: c, solid: shapes[n], print: same, note: 'Use a brim' }; }),
+    { id: 'flag', name: 'Flag', qty: 1, color: 'c', solid: flag, print: same },
+    ...kinds.map(k => { const [n, c] = k.split('-'); return { id: k.replace('-a', '-red').replace('-c', '-yellow'), key: k, name: `Mini ${n}`, qty: who.filter(w => w.join('-') === k).length, color: c, solid: shapes[n], print: same, note: 'Use a brim' }; }),
   ];
 
   const T = (x, y, z) => new Matrix4().makeTranslation(x, y, z);
@@ -212,7 +213,7 @@ export function buildCarousel(p) {
     'Slide a pole through each slot of the platform and take it out again. It must drop under its own weight; rub it with fine sandpaper if it does not.',
     'Lower the platform onto the centre post until it rests on the shoulder.',
     motor ? 'Push the motor into its box with the shaft up and the wires out of the side slot. Press the gear onto the shaft.' : 'Drop the steering wheel gear onto its post so the teeth mesh.',
-    'Slide the red sleeve over the middle column. Drop the poles through the platform slots, foot first, onto the wavy track.',
+    'Slide the sleeve over the middle column. Drop the poles through the platform slots, foot first, onto the wavy track.',
     'Press a car onto each pole until it sits on the step. All cars face the same way. A loose car may get a drop of glue.',
     'Fold the six arms of the star gently downwards, lay it over the roof so each arm lies in its hollow, and push the checkered ring over the roof to hold the arms down.',
     'Guide the pole tips into the roof slots and press the roof onto the hexagon. Push the flag into the top.',

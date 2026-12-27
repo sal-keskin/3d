@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Motion Lab</title>
-<meta name="claude:search" content="A 3D viewer for printable moving toys in two colors: a music box carousel with galloping horses, hearts and a name sign, a muscle buggy with a friction flywheel and spring suspension, and a carousel of mini cars. Turn the model, play its motion, look inside, change colors and sizes, see volume and weight, and save STL or 3MF files for a 3D printer. Red models on a turquoise stage.">
+<meta name="claude:search" content="A 3D viewer for printable moving toys in three colors: a music box carousel with galloping horses, hearts and a golden crown, a muscle buggy with a friction flywheel and spring suspension, and a carousel of mini cars. Turn the model, play its motion, look inside, pick a color set, change sizes, see volume and weight, and save STL or 3MF files for a 3D printer.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
 <style>/*CSS*/</style>
 </head>
@@ -46,6 +46,13 @@
       <div class="field"><label for="walls">Wall lines</label><output id="o-walls" for="walls"></output><input type="range" id="walls" min="1" max="6" step="1" value="3"></div>
     </section>
     <section>
+      <h2>Colors and sizes</h2>
+      <div id="palettes" role="radiogroup" aria-label="Ready-made color sets"></div>
+      <div id="colors" role="group" aria-label="Filament colors"></div>
+      <div id="params"></div>
+      <button id="reset" type="button" class="quiet">Reset colors and sizes</button>
+    </section>
+    <section>
       <h2>Order the print</h2>
       <p>No printer needed. The package holds the numbered files, a form with a picture of every part and all print settings, in Turkish. Set your sizes, colors and plastic first, then send it to a print shop.</p>
       <div class="buttons"><button id="saveorder" type="button">Order package (ZIP)</button><span class="copying"><button type="button" class="quiet" command="--copy" commandfor="message">Copy message</button><span class="tip" role="status"></span></span></div>
@@ -57,12 +64,6 @@
       <p id="plates"></p>
       <div class="buttons"><button id="save3mf" type="button" class="quiet">Print file (3MF)</button></div>
       <table><thead><tr><th scope="col">Part</th><th scope="col">cm³ each</th><th scope="col">g each</th><th scope="col"><span class="sr">File</span></th></tr></thead><tbody id="parts"></tbody></table>
-    </section>
-    <section>
-      <h2>Colors and sizes</h2>
-      <div id="colors" role="group" aria-label="Filament colors"></div>
-      <div id="params"></div>
-      <button id="reset" type="button" class="quiet">Reset colors and sizes</button>
     </section>
     <section>
       <h2>Parts to buy</h2>

@@ -2,7 +2,6 @@
 import { plasticVolume, grams } from './mass.js';
 import { stl, threeMF, zip } from './export.js';
 import { strToU8 } from 'fflate';
-import { known } from './letters.js';
 import { TURKISH, tr, plain, colourName } from './turkish.js';
 
 const cap = s => s[0].toLocaleUpperCase('tr') + s.slice(1);
@@ -12,12 +11,12 @@ export function orderOf(def, model, params, colors, print) {
   const heavy = g => g < 10 ? tr(g.toFixed(1)) : tr(Math.round(g));
   let no = 0, total = 0;
   for (const key of [...new Set(model.parts.map(p => `${p.color}/${p.material || ''}`))].sort()) {
-    const [side, soft] = key.split('/'), hex = colors[side === 'a' ? 0 : 1] || colors[0], colour = colourName(hex), material = soft || print.material, rows = [];
+    const [side, soft] = key.split('/'), hex = colors['abc'.indexOf(side)] || colors[0], colour = colourName(hex), material = soft || print.material, rows = [];
     for (const p of model.parts.filter(q => `${q.color}/${q.material || ''}` === key)) {
       const entry = [words.parts[p.id]].flat(), [name, own = {}] = entry, g = grams(plasticVolume(p.stats, print.infill / 100), material);
       if (!name) throw new Error(`No Turkish name for ${def.id}/${p.id}`);
       no++; total += g * p.qty;
-      rows.push({ no, part: p, name: p.id === 'sign' ? `${name} (${known(params.name || '').trim() || 'kalp'})` : name, qty: p.qty, size: p.size.map(n => tr(n.toFixed(1))).join(' × '), g, grams: heavy(g),
+      rows.push({ no, part: p, name, qty: p.qty, size: p.size.map(n => tr(n.toFixed(1))).join(' × '), g, grams: heavy(g),
         file: `${String(no).padStart(2, '0')}-${plain(name)}-${p.qty}-adet.stl`, layer: own.layer || 0.2, walls: Math.max(own.walls || 0, print.walls), brim: /brim/i.test(p.note || '') });
     }
     const sum = rows.reduce((s, r) => s + r.g * r.qty, 0);
@@ -81,10 +80,10 @@ export function drawForm(order, { whole, part }) {
   c.save(); c.beginPath(); c.roundRect(W - M - picW, M, picW, picH, 28); c.clip(); c.drawImage(whole(picW, picH), W - M - picW, M, picW, picH); c.restore();
   y = M + 34; say('3D baskı sipariş formu', M, y, 34, 500, SOFT); y += 84;
   para(order.title, M, left, 72, 700, INK, 1.1); y += 4;
-  for (const [a, b] of order.facts) { say(a, M, y, 28, 400, SOFT); y += 38; say(b, M, y, 34, 500); y += 46; }
-  y += 10;
-  for (const g of order.groups) { swatch(M + 24, y + 2, 24, g.hex); say(`${cap(g.colour)} ${g.material}`, M + 66, y - 4, 34, 700); say(`${g.pieces} adet, yaklaşık ${g.grams} g, renk kodu ${g.hex}`, M + 66, y + 34, 26, 400, SOFT); y += 86; }
-  y = Math.max(y, M + picH) + 62;
+  for (const [a, b] of order.facts) { say(a, M, y, 28, 400, SOFT); y += 38; say(b, M, y, 34, 500); y += 42; }
+  y += 6;
+  for (const g of order.groups) { swatch(M + 24, y + 2, 24, g.hex); say(`${cap(g.colour)} ${g.material}`, M + 66, y - 4, 34, 700); say(`${g.pieces} adet, yaklaşık ${g.grams} g, renk kodu ${g.hex}`, M + 66, y + 32, 26, 400, SOFT); y += 76; }
+  y = Math.max(y, M + picH) + 52;
   say('Baskı ayarları', M, y, 40, 700); y += 22;
   for (const [a, b] of order.settings) { rule(y); y += 34; say(a, M, y, 28, 400, SOFT); const x = M + 420, start = y; para(b, x, W - M - x, 28, 500); y = Math.max(y, start + 40) - 28; }
   y += 60;
@@ -98,14 +97,14 @@ export function drawForm(order, { whole, part }) {
   // Parts, a picture for each. x of every column
   const ROW = 156, col = { no: M, pic: M + 62, name: M + 330, qty: M + 845, size: M + 885, extra: M + 1232 };
   const head = first => { say(first ? 'Parça listesi' : 'Parça listesi, devamı', M, y + 34, 44, 700); y += 86; };
-  const names = () => { for (const [t, x, a] of [['No', col.no], ['Parça ve dosya adı', col.name], ['Adet', col.qty, 'right'], ['Ölçü ve ağırlık (tanesi)', col.size], ['Ayar', col.extra]]) say(t, x, y, 24, 400, SOFT, a); y += 18; };
+  let named = false;                                                                  // column titles once a page
+  const names = () => { if (named) return; named = true; y += 30; for (const [t, x, a] of [['No', col.no], ['Parça ve dosya adı', col.name], ['Adet', col.qty, 'right'], ['Ölçü ve ağırlık (tanesi)', col.size], ['Ayar', col.extra]]) say(t, x, y, 24, 400, SOFT, a); y += 18; };
   page(); head(true);
   order.groups.forEach((g, k) => {
-    if (y + 150 + ROW > H - M) { page(); head(false); }
-    if (k) y += 50;
-    box(M, y, W - 2 * M, 70, 16, PALE); swatch(M + 40, y + 35, 20, g.hex); say(`${cap(g.colour)} ${g.material}`, M + 78, y + 47, 34, 700); say(`Klasör: ${g.folder}`, W - M - 28, y + 46, 27, 400, SOFT, 'right'); y += 112; names();
+    if (y + 150 + ROW > H - M) { page(); head(false); named = false; } else if (k) y += 34;
+    box(M, y, W - 2 * M, 70, 16, PALE); swatch(M + 40, y + 35, 20, g.hex); say(`${cap(g.colour)} ${g.material}`, M + 78, y + 47, 34, 700); say(`Klasör: ${g.folder}`, W - M - 28, y + 46, 27, 400, SOFT, 'right'); y += 82; names();
     for (const r of g.rows) {
-      if (y + ROW > H - M) { page(); head(false); names(); }
+      if (y + ROW > H - M) { page(); head(false); named = false; y -= 30; names(); }
       rule(y);
       say(String(r.no), col.no, y + 92, 36, 700); c.drawImage(part(r.part, g.hex, 232, ROW - 16), col.pic, y + 8, 232, ROW - 16);
       const keep = y, nm = wrap(r.name, 440, 33, 700).slice(0, 2); y += nm.length > 1 ? 48 : 68; for (const l of nm) { say(l, col.name, y, 33, 700); y += 40; }

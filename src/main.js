@@ -17,18 +17,18 @@ const state = {
   view: 'assembled',
   params: Object.fromEntries(MODELS.map(m => [m.id, clean(m, saved.params?.[m.id])])),
   print: { material: 'PLA', walls: 3, infill: 15, ...saved.print },
-  colors: Object.fromEntries(MODELS.map(m => [m.id, m.colors.map(([, c], i) => /^#[0-9a-f]{6}$/.test(saved.colors?.[m.id]?.[i]) ? saved.colors[m.id][i] : c)])),
+  colors: Object.fromEntries(MODELS.map(m => [m.id, m.colors.map(([, c], i) => /^#[0-9a-f]{6}$/.test(saved.dyes?.[m.id]?.[i]) ? saved.dyes[m.id][i] : c)])),
 };
 if (!MATERIALS[state.print.material]) state.print.material = 'PLA';
 function clean(m, old = {}) {                                    // keep saved values only where they are still valid
   const v = defaults(m);
   for (const p of m.params) {
     const o = old[p.key];
-    if (p.text ? typeof o === 'string' && o.length <= p.text : p.options ? p.options.some(x => x[0] === o) : typeof o === 'number' && o >= p.min && o <= p.max) v[p.key] = o;
+    if (p.options ? p.options.some(x => x[0] === o) : typeof o === 'number' && o >= p.min && o <= p.max) v[p.key] = o;
   }
   return v;
 }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ params: state.params, print: state.print, colors: state.colors })); } catch { /* private window */ } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ params: state.params, print: state.print, dyes: state.colors })); } catch { /* private window */ } };
 const def = () => MODELS.find(m => m.id === state.id);
 
 let model = null, plates = [], order = null, time = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, picked = null;
@@ -74,24 +74,31 @@ const show = (p, v) => `${+(+v).toFixed(2)}${p.unit ? ` ${p.unit}` : ''}`;
 function drawParams() {
   const d = def(), v = state.params[d.id], groups = [...new Set(d.params.map(p => p.group))];
   $('title').textContent = d.title; $('tagline').textContent = d.tagline;
-  $('params').innerHTML = groups.map(g => `<fieldset><legend>${esc(g)}</legend>${d.params.filter(p => p.group === g).map(p => p.text
-    ? `<div class="field"><label for="p-${p.key}">${esc(p.label)}</label><input type="text" id="p-${p.key}" data-key="${p.key}" maxlength="${p.text}" autocomplete="off" spellcheck="false" value="${esc(v[p.key])}"></div>` : p.options
+  $('params').innerHTML = groups.map(g => `<fieldset><legend>${esc(g)}</legend>${d.params.filter(p => p.group === g).map(p => p.options
     ? `<div class="field"><span id="l-${p.key}">${esc(p.label)}</span><div class="seg" role="radiogroup" aria-labelledby="l-${p.key}">${p.options.map(([k, n]) => `<label><input type="radio" id="p-${p.key}-${k}" name="p-${p.key}" value="${k}" data-key="${p.key}"${v[p.key] === k ? ' checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div></div>`
     : `<div class="field"><label for="p-${p.key}">${esc(p.label)}</label><output id="o-${p.key}" for="p-${p.key}">${show(p, v[p.key])}</output><input type="range" id="p-${p.key}" data-key="${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" value="${v[p.key]}" aria-valuetext="${show(p, v[p.key])}"></div>`).join('')}</fieldset>`).join('');
   $('params').querySelectorAll('input[type=range]').forEach(fill);
+  $('palettes').hidden = !d.palettes;
+  $('palettes').innerHTML = (d.palettes || []).map(([name, list], i) => `<label class="palette"><input type="radio" name="palette" value="${i}"><span><i class="bands">${list.map(c => `<i style="background:${c}"></i>`).join('')}</i>${esc(name)}</span></label>`).join('');
   $('colors').innerHTML = d.colors.map(([name], i) => `<label class="swatch"><input type="color" data-color="${i}" value="${state.colors[d.id][i]}"><span>${esc(name)}</span></label>`).join('');
   dye();
 }
 function dye() {
   const c = state.colors[state.id];
-  scene.plastics(c.length > 1 ? c : [c[0], c[0]]); c.forEach((v, i) => document.documentElement.style.setProperty(`--c${i}`, v));
+  scene.plastics(c); c.forEach((v, i) => document.documentElement.style.setProperty(`--c${i}`, v));
+  $('palettes').querySelectorAll('input').forEach((el, i) => { el.checked = def().palettes[i][1].every((v, k) => v === c[k]); });   // no set is marked once a color is changed by hand
 }
+$('palettes').addEventListener('change', e => {
+  state.colors[state.id] = [...def().palettes[+e.target.value][1]];
+  $('colors').querySelectorAll('input').forEach((el, i) => { el.value = state.colors[state.id][i]; });
+  dye(); save(); showOrder();
+});
 $('colors').addEventListener('input', e => { state.colors[state.id][+e.target.dataset.color] = e.target.value; dye(); save(); showOrder(); });
 $('params').addEventListener('input', e => {
   const p = def().params.find(q => q.key === e.target.dataset.key); if (!p) return;
-  const v = p.text || p.options ? e.target.value : +e.target.value;
+  const v = p.options ? e.target.value : +e.target.value;
   state.params[state.id][p.key] = v;
-  if (!p.text && !p.options) { fill(e.target); $(`o-${p.key}`).textContent = show(p, v); e.target.setAttribute('aria-valuetext', show(p, v)); }
+  if (!p.options) { fill(e.target); $(`o-${p.key}`).textContent = show(p, v); e.target.setAttribute('aria-valuetext', show(p, v)); }
   save(); later();
 });
 $('reset').addEventListener('click', () => { state.params[state.id] = defaults(def()); state.colors[state.id] = def().colors.map(c => c[1]); save(); drawParams(); rebuild(true); });
@@ -149,7 +156,7 @@ function showResults() {
   showOrder();
 }
 function showOrder() { if (model) { order = orderOf(def(), model, state.params[state.id], state.colors[state.id], state.print); $('message').textContent = order.message; } }
-const plateName = q => q.material ? `${q.material} parts` : def().colors[q.color === 'a' ? 0 : 1][0];
+const plateName = q => q.material ? `${q.material} parts` : def().colors['abc'.indexOf(q.color)][0];
 function pick(id, scroll) {
   picked = id; scene.highlight(id);
   for (const tr of $('parts').children) { const on = tr.dataset.id === id; tr.classList.toggle('on', on); tr.querySelector('[data-pick]').setAttribute('aria-pressed', on); if (on && scroll && matchMedia('(min-width: 860px)').matches) tr.scrollIntoView({ block: 'nearest' }); }
