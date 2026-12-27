@@ -34,30 +34,32 @@ export async function buildModel(def, params, { walls = 3, keep = false, pause }
   return model;
 }
 
-// Lay copies of every part out in rows on square beds
-export function arrange(parts, bed = 220, gap = 5) {
-  const items = [];
-  parts.forEach((part, index) => {
-    for (let k = 0; k < part.qty; k++) {
-      const [w, h] = part.size;
-      items.push({ index, w, h });
-    }
-  });
-  items.sort((a, b) => b.h - a.h || b.w - a.w);
-  const margin = 5, plates = [];
-  for (const it of items) {
-    let spot = null;
-    for (let pl = 0; pl < plates.length && !spot; pl++) {
-      for (const row of plates[pl].rows) if (it.h <= row.h && row.x + it.w <= bed - margin) { spot = [pl, row]; break; }
-      if (!spot) {
-        const last = plates[pl].rows.at(-1), y = last.y + last.h + gap;
-        if (y + it.h <= bed - margin) { const row = { x: margin, y, h: it.h }; plates[pl].rows.push(row); spot = [pl, row]; }
+// Lay copies of every part out on square beds. One colour and one plastic per bed, so filament never has to be swapped.
+export function arrange(parts, bed = 220, gap = 4, margin = 5) {
+  const groups = {};
+  parts.forEach((part, index) => { const key = `${part.material || ''}/${part.color}`; (groups[key] ||= []).push({ part, index }); });
+  return Object.keys(groups).sort().flatMap(key => {
+    const plates = [], items = groups[key].flatMap(({ part, index }) => Array.from({ length: part.qty }, () => ({ index, w: part.size[0] + gap, h: part.size[1] + gap })));
+    items.sort((a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h) || b.w * b.h - a.w * a.h);
+    for (const it of items) {
+      let best = null;                                             // tightest free rectangle, on the earliest bed that has room
+      for (let n = 0; n <= plates.length && !best; n++) {
+        if (n === plates.length) { const side = bed - 2 * margin + gap; plates.push({ color: groups[key][0].part.color, material: groups[key][0].part.material, items: [], free: [[0, 0, side, side]] }); }
+        for (const [x, y, w, h] of plates[n].free) for (const turn of [false, true]) {
+          const iw = turn ? it.h : it.w, ih = turn ? it.w : it.h;
+          if (iw > w + 1e-6 || ih > h + 1e-6) continue;
+          const score = Math.min(w - iw, h - ih);
+          if (!best || score < best.score) best = { score, n, x, y, w: iw, h: ih, turn };
+        }
+        if (!best && n === plates.length - 1 && !plates[n].items.length) break;   // larger than an empty bed
       }
+      if (!best) continue;
+      const plate = plates[best.n], { x, y, w, h } = best;
+      plate.items.push({ index: it.index, x: x + margin, y: y + margin, turn: best.turn });
+      const cut = plate.free.flatMap(([a, b, c, e]) => x >= a + c - 1e-6 || x + w <= a + 1e-6 || y >= b + e - 1e-6 || y + h <= b + 1e-6 ? [[a, b, c, e]]
+        : [[a, b, x - a, e], [x + w, b, a + c - x - w, e], [a, b, c, y - b], [a, y + h, c, b + e - y - h]].filter(r => r[2] > 1 && r[3] > 1));
+      plate.free = cut.filter((r, i) => !cut.some((q, j) => i !== j && r[0] >= q[0] - 1e-6 && r[1] >= q[1] - 1e-6 && r[0] + r[2] <= q[0] + q[2] + 1e-6 && r[1] + r[3] <= q[1] + q[3] + 1e-6 && (j < i || r.some((v, k) => Math.abs(v - q[k]) > 1e-6))));
     }
-    if (!spot) { const row = { x: margin, y: margin, h: it.h }; plates.push({ rows: [row], items: [] }); spot = [plates.length - 1, row]; }
-    const [pl, row] = spot;
-    plates[pl].items.push({ index: it.index, x: row.x, y: row.y });
-    row.x += it.w + gap;
-  }
-  return plates.map(p => p.items);
+    return plates.map(({ color, material, items }) => ({ color, material, items }));
+  });
 }

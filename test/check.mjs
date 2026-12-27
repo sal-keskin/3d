@@ -49,13 +49,15 @@ const solids = (name, model, bed = 220) => {
     ok(p.stats.volume > 5, `${name}/${p.id} is empty`);
     ok(p.size[0] <= bed && p.size[1] <= bed && p.size[2] <= 220, `${name}/${p.id} does not fit the bed: ${p.size}`);
   }
-  const n = arrange(model.parts).flat().length;
+  const plates = arrange(model.parts), n = plates.flatMap(q => q.items).length;
+  ok(plates.length <= (model.parts.some(q => q.material) ? 3 : 2), `${name}: needs ${plates.length} beds`);
+  ok(new Set(model.parts.map(q => q.color)).size <= 2, `${name}: more than two colours`);
   ok(n === model.parts.reduce((s, p) => s + p.qty, 0), `${name}: plate is missing parts`);
 };
 
 const variants = {
-  buggy: [{}, { drive: 'band' }, { tire: 'tpu' }, { drive: 'band', tire: 'tpu', wb: 130 }, { ringID: 44, ringCS: 5.5 }, { ringID: 37, ringCS: 3.5 }, { springL: 28, springOD: 6.5 }, { springL: 20, springOD: 4 }, { wb: 130, washers: 8, washerT: 3 }, { rod: 4, slide: 0.4 }, { rod: 2, washers: 2 }],
-  carousel: [{}, { drive: 'motor' }, { riders: 8, lift: 14 }, { riders: 3, waves: 1, lift: 4 }, { riders: 7, waves: 4 }, { slide: 0.1 }],
+  buggy: [{}, { drive: 'band' }, { tire: 'tpu' }, { drive: 'band', tire: 'tpu' }, { ringID: 38, ringCS: 3.5 }, { ringID: 34, ringCS: 2.5 }, { springL: 27, springOD: 5.2 }, { springL: 20, springOD: 3.6 }, { washers: 7, washerT: 2.2 }, { rod: 3.5, slide: 0.4 }, { rod: 2, washers: 2 }],
+  carousel: [{}, { drive: 'motor' }, { riders: 8, lift: 11 }, { riders: 3, waves: 1, lift: 4 }, { riders: 7, waves: 4 }, { slide: 0.1 }],
   fittest: [{}, { rod: 4 }],
 };
 const only = process.argv[2], [share, of] = (process.argv[3] || '0/1').split('/').map(Number);   // e.g. "buggy 0/4" runs a quarter of the size variants
@@ -74,7 +76,7 @@ for (const [id, list] of Object.entries(variants)) {
         states.push([l, { ...rest, ar: ang(r), afl: ang(r), afr: ang(r), spin: r, spinF: r }]);
       if (!Object.keys(v).length || Object.keys(v).join() === 'drive') for (let k = 0; k < 24; k++) { const t = k / 24 * model.motion.duration; states.push([`t=${t.toFixed(1)}`, model.motion.at(t)]); }
     } else if (id === 'carousel') for (let k = 0; k < (Object.keys(v).length ? 5 : 16); k++) states.push([`step ${k}`, { a: k * 0.0131 * 7.3 }]);
-    collisions(name, model, states, { 'base+rail': 0.6, 'chassis+reararm': 0.4, 'chassis+frontarm': 0.4 });
+    collisions(name, model, states, { 'base+pole': 0.6, 'chassis+reararm': 0.4, 'chassis+frontarm': 0.4 });
     if (id !== 'fittest') boughtCollisions(name, model, states.slice(0, 6));
     console.log(name, `built in ${ms.toFixed(0)} ms,`, model.parts.length, 'parts,', states.length, 'poses');
     freeAll();

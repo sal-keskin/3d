@@ -5,6 +5,7 @@ export const fittest = {
   id: 'fittest',
   title: 'Fit test',
   tagline: 'Print this first. It shows which gaps your printer needs.',
+  colors: [['Bar', '#d3271b']],
   params: [{ key: 'rod', label: 'Axle rod diameter', unit: 'mm', min: 2, max: 4, step: 0.1, value: 3, group: 'Match your parts' }],
 };
 
@@ -21,7 +22,7 @@ export function buildFittest(p) {
   });
   bar = bar.subtract(union(cuts));
   return {
-    parts: [{ id: 'fitbar', name: 'Fit test bar', qty: 1, color: 'accent', solid: bar, print: m => m }],
+    parts: [{ id: 'fitbar', name: 'Fit test bar', qty: 1, color: 'a', solid: bar, print: m => m }],
     inst: [{ part: 'fitbar', at: () => new Matrix4().makeTranslation(-L / 2, 0, 0), away: [0, 0, 0] }],
     bought: FIT_GAPS.map((_, i) => ({ kind: 'rod', r: p.rod / 2, len: 20, at: s => new Matrix4().makeTranslation(pitch * (i + 0.5) - L / 2, y, 13 - 6 * Math.max(0, Math.sin(s.a - i * 0.45))).multiply(new Matrix4().makeRotationX(Math.PI / 2)), away: [0, 0, 0] })),
     shopping: [{ name: `Your ${p.rod} mm rod`, detail: 'Use it to try each hole', tr: `${p.rod} mm çelik mil`, grams: 0 }],

@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TRACK } from './buggy.js';
 
-const PAINT = { main: '#e8452c', accent: '#f7b52b', light: '#f6f1e4', dark: '#27364a', rubber: '#22252a', steel: '#8d99a6' };
+const PAINT = { a: '#d3271b', b: '#2a2d33', rubber: '#15171a' };
 const BED = 220;
 
 export function createScene(canvas, { onPick }) {
@@ -20,12 +20,14 @@ export function createScene(canvas, { onPick }) {
   let dirty = true;
   controls.addEventListener('change', () => { dirty = true; });
 
-  scene.add(new THREE.HemisphereLight('#ffffff', '#8fa7a5', 1.9));
-  const sun = new THREE.DirectionalLight('#fff4e0', 2.6);
+  scene.add(new THREE.HemisphereLight('#ffffff', '#9fb0ae', 1.7));
+  const sun = new THREE.DirectionalLight('#fff4e0', 2.2);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.normalBias = 0.6; sun.shadow.bias = -0.0004;
   scene.add(sun, sun.target);
+  const fill = new THREE.DirectionalLight('#eaf6ff', 0.95);          // soft light from the viewer, so parts under a roof stay readable
+  camera.add(fill); fill.position.set(0.3, -0.1, 1); fill.target.position.set(0, 0, -1); camera.add(fill.target); scene.add(camera);
 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), new THREE.ShadowMaterial({ opacity: 0.34 }));
   floor.receiveShadow = true; floor.position.z = -0.6;
@@ -33,6 +35,7 @@ export function createScene(canvas, { onPick }) {
 
   const mats = Object.fromEntries(Object.entries(PAINT).map(([k, c]) => [k, new THREE.MeshStandardMaterial({ color: c, roughness: k === 'rubber' ? 0.9 : 0.55 })]));
   const glow = Object.fromEntries(Object.entries(mats).map(([k, m]) => { const g = m.clone(); g.emissive.set('#19b7a6'); g.emissiveIntensity = 0.55; return [k, g]; }));
+  function plastics(list) { ['a', 'b'].forEach((k, i) => { const c = list[i]; mats[k].color.set(c); glow[k].color.set(c); }); dirty = true; }
   const steel = new THREE.MeshStandardMaterial({ color: '#c3cad1', roughness: 0.32, metalness: 0.65 });
   const rubber = mats.rubber, band = new THREE.MeshStandardMaterial({ color: '#c79a5b', roughness: 0.8 });
 
@@ -111,14 +114,14 @@ export function createScene(canvas, { onPick }) {
     boughtMeshes = m.bought.map(b => ({ b, g: makeBought(b) }));
 
     const bedGeo = m.parts.map(p => geo(p.bed));
-    plates.forEach((items, n) => {
+    plates.forEach(({ items }, n) => {
       const g = new THREE.Group(); g.position.set((n - (plates.length - 1) / 2) * (BED + 25) - BED / 2, -BED / 2, 0); bedGroup.add(g);
       const sheet = add(g, new THREE.BoxGeometry(BED, BED, 3).translate(BED / 2, BED / 2, -1.55), new THREE.MeshStandardMaterial({ color: '#b9c6c9', roughness: 0.95 }), false);
       sheet.userData.bed = true;
       const grid = new THREE.GridHelper(BED, 22, '#8c9ea2', '#a3b2b6'); grid.rotation.x = Math.PI / 2; grid.position.set(BED / 2, BED / 2, 0.02); g.add(grid);
       for (const it of items) {
         const p = m.parts[it.index], o = add(g, bedGeo[it.index], mats[p.color]);
-        o.position.set(it.x, it.y, 0); o.userData = { id: p.id, paint: p.color };
+        o.position.set(it.x + (it.turn ? p.size[1] : 0), it.y, 0); if (it.turn) o.rotation.z = Math.PI / 2; o.userData = { id: p.id, paint: p.color };
       }
     });
     clear(road);
@@ -138,7 +141,7 @@ export function createScene(canvas, { onPick }) {
         const g = new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false, curveSegments: 20 }).translate(0, -c, 0).rotateX(Math.PI / 2);
         const o = add(moving, g, bumpMat); o.position.set(x + k * TRACK.period, side ? (side > 0 ? w / 2 - 3 : -11) : len / 2, 0);
       }
-      for (let j = 0; j < 6; j++) { const d = add(moving, new THREE.PlaneGeometry(26, 3), dashMat, false); d.position.set(k * TRACK.period + j * 70, 0, -0.1); }
+      for (let j = 0; j < 6; j++) { const d = add(moving, new THREE.PlaneGeometry(20, 2.4), dashMat, false); d.position.set(k * TRACK.period + j * TRACK.period / 6, 0, -0.1); }
     }
   }
   const roadMat = new THREE.MeshLambertMaterial(), bumpMat = new THREE.MeshLambertMaterial({ color: '#f3efe2' }), dashMat = new THREE.MeshLambertMaterial();
@@ -159,7 +162,7 @@ export function createScene(canvas, { onPick }) {
       if (b.kind === 'band') { g.visible = explode < 0.05; placeBand(g, m, off); }
       else { g.matrix.multiplyMatrices(shift.makeTranslation(off.x, off.y, off.z), m); g.matrixWorldNeedsUpdate = true; }
     }
-    root.position.z = modelId === 'buggy' ? explode * 46 : 0;
+    root.position.z = modelId === 'buggy' ? explode * 36 : 0;
     if (road.userData.moving && modelId === 'buggy') {
       road.userData.moving.position.x = -(((s.x % TRACK.period) + TRACK.period) % TRACK.period);
     }
@@ -176,7 +179,7 @@ export function createScene(canvas, { onPick }) {
       explode = e; pose(lastT);
     }
     const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
-    const dir = (view === 'bed' ? new THREE.Vector3(0, -0.62, 1) : modelId === 'carousel' ? new THREE.Vector3(0.8, -1.25, 0.34) : modelId === 'fittest' ? new THREE.Vector3(0.25, -1, 0.95) : view === 'inside' ? new THREE.Vector3(-0.95, -1.05, 1.05) : new THREE.Vector3(0.95, -1.25, 0.72)).normalize();
+    const dir = (view === 'bed' ? new THREE.Vector3(0, -0.62, 1) : modelId === 'carousel' ? new THREE.Vector3(0.8, -1.25, 0.22) : modelId === 'fittest' ? new THREE.Vector3(0.25, -1, 0.95) : view === 'inside' ? new THREE.Vector3(-0.95, -1.05, 1.05) : new THREE.Vector3(0.95, -1.25, 0.72)).normalize();
     // distance at which every corner of the box is inside the view
     const fwd = dir.clone().negate(), right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize(), upv = new THREE.Vector3().crossVectors(right, fwd);
     const ty = Math.tan(camera.fov * Math.PI / 360) * 0.92, tx = ty * camera.aspect;
@@ -196,7 +199,7 @@ export function createScene(canvas, { onPick }) {
   controls.addEventListener('start', () => { goal = null; });
 
   // The inside view takes the body off so the drive can be seen working
-  function undress() { for (const { inst, mesh } of parts) mesh.visible = !(view === 'inside' && inst.shell); }
+  function undress() { for (const { inst, mesh } of parts) mesh.visible = !(view === 'inside' && inst.shell); for (const { b, g } of boughtMeshes) if (b.shell) g.visible = view !== 'inside'; }
 
   function setView(v, instant) {
     view = v; explodeTo = v === 'exploded' ? 1 : 0;
@@ -252,5 +255,5 @@ export function createScene(canvas, { onPick }) {
     controls.update();
     if (dirty) { renderer.render(scene, camera); dirty = false; }
   }
-  return { setModel, setView, frame, pose: t => { lastT = t; pose(t); }, tick, highlight, colours, resize };
+  return { setModel, setView, frame, pose: t => { lastT = t; pose(t); }, tick, highlight, colours, plastics, resize };
 }

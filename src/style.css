@@ -50,6 +50,16 @@ aside .big { font-size: 24px; color: var(--ink); font-weight: 700; margin: 0 0 6
 .field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; margin-top: 10px }
 .field input[type=range] { grid-column: 1 / -1 }
 .field .seg { background: var(--fill); grid-column: 1 / -1; justify-self: start; margin-top: 6px }
+#colors { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-bottom: 20px }
+.swatch { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer }
+.swatch input { inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer }
+.swatch input:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px }
+.swatch input::-webkit-color-swatch-wrapper { padding: 0 }
+.swatch input::-webkit-color-swatch { border: 1.5px solid var(--track); border-radius: 10px }
+.swatch input::-moz-color-swatch { border: 1.5px solid var(--track); border-radius: 10px }
+.dot { display: inline-block; inline-size: 12px; block-size: 12px; margin-right: 8px; border-radius: 50%; border: 1px solid var(--track) }
+.dot.a { background: var(--c0) }
+.dot.b { background: var(--c1) }
 output { font-weight: 500; font-variant-numeric: tabular-nums }
 fieldset { border: 0; padding: 0; margin: 0 0 20px }
 legend { font-weight: 700; padding: 0 }
