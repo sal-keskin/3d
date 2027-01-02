@@ -31,10 +31,35 @@ All clocks run on the same silent movement (`askısız 16 mm akar sessiz saat me
 
 The pieces do not count the four spare hands that come with every clock (three hole sizes, see [Buy the movement first](#buy-the-movement-first)).
 
+### Design schools
+
+![Twelve clocks from twelve design schools](docs/schools.png)
+
+Twelve more clocks for the same movement, each in the manner of a design school. In every one something happens at a certain time, and the button
+under the 3D view plays that moment. The button's name is in the third column. They borrow the rules of a school, not a single work, and carry no name or logo. What comes
+from where, with links: [docs/design-schools.md](docs/design-schools.md).
+
+| Clock | School | What happens |
+|---|---|---|
+| **Closing star** (208 × 208 mm, 221 g, 9 pieces) | Seljuk geometry, Konya | The middle of the star net is the minute hand. Every five minutes all its lines meet the fixed net: *Close the net* |
+| **Dragonfly** (206 × 205 × 69 mm, 188 g, 8 pieces, desk) | Art Nouveau | A dragonfly shows the minutes and lands on a water lily, the hour, 11 times in 12 hours: *Land on the lily* |
+| **Crystal** (198 × 209 mm, 241 g, 6 pieces) | Czech Cubism | Broken stone with twelve brass crystals. Every five minutes the minute hand completes one of them: *Complete the crystal* |
+| **Nested squares** (209 × 209 mm, 174 g, 8 pieces) | Vienna Secession | Three squares turn inside each other. At 12, 3, 6 and 9 they stand in line: *Line up the squares* |
+| **Three dots** (208 mm across, 172 g, 8 pieces) | Ottoman çintemani, Iznik | Circles that always lean to one side: a white ring for the minutes, a coral disc for the hours: *Meet at the top* |
+| **Eclipse** (196 × 211 × 87 mm, 240 g, 8 pieces, desk) | Space Age, Milan | The orange sun is the hour. A black moon on the minute hand is invisible until it covers the sun: *Cover the sun* |
+| **Squiggle** (169 × 202 × 81 mm, 221 g, 7 pieces, desk) | Memphis, Milan | One of the squiggles is the second hand. Twice a minute it lies over its own empty bed: *Fill the bed* |
+| **Twelve steps** (191 × 200 mm, 245 g, 7 pieces) | Brutalism | A concrete stair climbs 3 mm every hour and ends at twelve in a cliff of 33 mm: *Reach the cliff* |
+| **Domino** (158 × 264 mm, 199 g, 8 pieces) | Glasgow School | Twelve domino stones with holes for dots. On the hour, and only then, all dots of one stone are red: *Turn a stone red* |
+| **Wedge** (221 × 226 mm, 191 g, 8 pieces) | Russian avant-garde | The disc is the hour hand, the red wedge the minute hand. 11 times in 12 hours the wedge fits into the cut of the disc: *Fit the wedge* |
+| **Poster** (200 × 200 mm, 178 g, 6 pieces) | Swiss Style | Black rings with a gap, and the missing red pieces are the hands. At 12:00 both rings are complete: *Close the rings* |
+| **Missing line** (208 × 207 mm, 155 g, 9 pieces) | De Stijl | The two lines through the middle of the picture are missing, because they are the hands: *Complete the picture* |
+
+Nine hang on one screw, three stand on a desk. The pieces do not count the spare hands. To buy: movement, battery, super glue, and for the wall clocks a 4 × 40 mm screw with a 6 mm plug.
+
 **Three colors, three beds.** Each object uses three filaments and prints on three 220 × 220 mm beds, one color per bed, so there is
 no filament swap. The third color is a small bed for the parts that should stand out: the crown and roof ring of the carousels, the rims, bumper and gears of the buggy.
 
-Two objects need a fourth bed for one of the colors: Ghost and Low sun.
+Four objects need a fourth bed for one of the colors: Ghost, Low sun, Dragonfly and Domino.
 
 Few pieces, because the colors come from parts that show through each other:
 
@@ -43,7 +68,7 @@ Few pieces, because the colors come from parts that show through each other:
 - **Buggy:** cabin, engine and hood panel are one dark part that comes up through the body from below. The shock towers are part of the body.
   Bumper and tail plate slide over tongues at both ends and hold body and chassis together. Only the wheels, gears and washers need glue.
 - **Pencil holder:** the third color is a single 1 g pin. If the shop charges extra for it, choose "Same as base" and it needs only two beds.
-- **Clocks:** marks, rays and waves are one plate behind the front, or a front with cuts. The plate comes up through slots, so nothing is painted.
+- **Clocks:** marks, rays, nets and rings are one plate behind the front, or a front with cuts. The plate comes up through slots, so nothing is painted.
 
 ## Use it
 
@@ -53,7 +78,7 @@ Open `index.html` in a browser. It is one file and works offline. (On GitHub, us
   and the buggy its motor and horn. The tune follows the motion. A real music box plays its own melody.
 - **Look:** play the motion, drag the time slider, or switch to the exploded, inside and print bed views.
   "Inside" takes the covers off so you can watch the gears and flywheel, or the string drive.
-- **Clocks:** the first row picks the kind of object, the second row the clock. They show your real time until you touch the slider.
+- **Clocks:** the first row picks the kind of object, the second row the clock. They show your real time until you touch the slider. A clock from a design school has one more button, for its moment. Play brings the real time back.
 - **Pick a color set** (Rose, Midnight, Burgundy, Light, Black and more), or set each color to the filaments you have.
 - **Turn it:** drag, or use the arrow keys, plus, minus and Home.
 - **Change sizes:** match the rod, O-rings and springs you actually have.
@@ -256,9 +281,9 @@ The movement is made for light metal hands. Its maker gives no limits, so the cl
 
 `npm test` builds each object in many sizes and checks that every part is one closed solid, fits the bed, does not
 collide with other parts through its full motion, never starts printing in mid-air, and that each object needs at most three
-beds and three colors (soft TPU tires, desk clocks from 124 mm up, their support frame, Ghost and Low sun need one bed more; a 150 mm clock on its frame needs seven). For the clocks it also checks that the hands clear each
+beds and three colors (soft TPU tires, desk clocks from 124 mm up, their support frame, Ghost, Low sun, Dragonfly and Domino need one bed more; a 150 mm clock on its frame needs seven). For the clocks it also checks that the hands clear each
 other in every mix of sizes, that they hold on to at least 1 mm of the shaft, how heavy and how balanced they are with everything that turns with them, and that a standing clock does not tip over.
-Every clock has its own checks in `test/clocks/`, such as: do the parts slide to their places in a straight line, does the glow of the Ghost stand at the right second, where is Pierrot's centre of mass. It also checks that the order form lists every part and copy. `test/slice.mjs` slices each STL
+Every clock has its own checks in `test/clocks/`, such as: do the parts slide to their places in a straight line, does the glow of the Ghost stand at the right second, where is Pierrot's centre of mass, are all dots of a domino stone red on the hour and none of another, does a wall clock hang straight on its one screw. It also checks that the order form lists every part and copy. `test/slice.mjs` slices each STL
 with PrusaSlicer. The weight calculator came out within about 3% of the slicer
 in total for each object. Single parts are mostly within 10%.
 
@@ -275,7 +300,8 @@ npm run stl      # rewrites stl/
 ```
 
 Each object is one file in `src/`: `buggy.js`, `carousel.js`, `music.js` (with `horse.js`),
-`pencil.js`, `fittest.js` and one for each clock: `clock.js` (its frame is in `step.js`), `harlequin.js`, `lowsun.js`, `cuckoo.js`, `daisy.js`, `setback.js`, `ghost.js`, `pierrot.js`.
-The list of tabs is `list.js`. Hands and movement are in `hands.js`, the sizes of bought things such as monitor, frame and magnets in `extras.js`. `ID=name npm run build` makes a page with only `src/name.js`. The folding roof star, the pivot and the sliding feet are in `canopy.js`, patterns and pockets in `inlay.js`, tunes in
+`pencil.js`, `fittest.js` and one for each clock: `clock.js` (its frame is in `step.js`), `harlequin.js`, `lowsun.js`, `cuckoo.js`, `daisy.js`, `setback.js`, `ghost.js`, `pierrot.js`. The design schools are
+`selcuklu.js`, `artnouveau.js`, `kubizm.js`, `viyana.js`, `cintemani.js`, `uzay.js`, `memphis.js`, `brutalizm.js`, `glasgow.js`, `konstruktivizm.js`, `isvicre.js` and `destijl.js`.
+The list of tabs is `list.js`. Hands and movement are in `hands.js`, the hook for one screw in `hang.js`, the sizes of bought things such as monitor, frame and magnets in `extras.js`. `ID=name npm run build` makes a page with only `src/name.js`. The folding roof star, the pivot and the sliding feet are in `canopy.js`, patterns and pockets in `inlay.js`, tunes in
 `sound.js`, the order form in `order.js` with its Turkish texts in `turkish.js`. Built with
 [three.js](https://threejs.org) (MIT) and [Manifold](https://github.com/elalish/manifold) (Apache 2.0).

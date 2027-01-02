@@ -38,13 +38,13 @@ export function handSet(p, { wall, gap = 0.8, bar: BAR = 1.2, hour: H, minute: M
   const funnel = (r0, z0, r1, z1) => poly([[0, z0 - 30], [r0, z0 - 30], [r0, z0], [r1, z1], [r1, z1 + 60], [0, z1 + 60]]);                  // a cylinder that narrows to a bore
   const flat = h => h?.bar ?? BAR, tall = h => flat(h) + (h?.hub ? FLANGE : 0);                                                      // a separate plate sits on a rim, so it needs a little more height
   const cone = (r0, z0, r1, z1) => poly([[0, z0], [r0, z0], [r0, z0 + BAR], [r1, z1], [0, z1]]);
-  const steep = (r0, z0, r1, top) => z0 + (r0 - r1) * Math.min(0.95, Math.max(0.7, (top - 1.2 - z0) / (r0 - r1)));                      // where the bore starts: at least 1.2 mm of grip, never flatter than 35 degrees
+  const steep = (r0, z0, r1, top, flattest = 0.7) => z0 + (r0 - r1) * Math.min(0.95, Math.max(flattest, (top - 1.2 - z0) / (r0 - r1)));  // where the bore starts: at least 1.2 mm of grip, never flatter than 35 degrees, in the minute hand 30
   const up = MOVEMENT.nut + (p.screw < 8 ? 0 : MOVEMENT.washer) + 0.2, hourTop = T + MOVEMENT.hour[1] - 0.2, minuteTop = T + MOVEMENT.minute[1];
   const low1 = gap, low2 = low1 + tall(H) + gap + (M.up || 0), low3 = low2 + tall(M) + gap + (Q?.up || 0), top3 = Math.max(minuteTop + 3, low3 + BAR + 4), wide = HUB.hour, r2 = HUB.minute, r3 = HUB.second, rim = HUB.rim;
   const hours = p.sizes === 'three' ? HANDS.hour : [0], minutes = p.sizes === 'three' ? HANDS.minute : [0], thick = Math.max(...hours), thickM = Math.max(...minutes);
   const hourIn = extra => { const b = bore(p.hourShaft, extra); return funnel(wide, up, b, steep(wide, up, b, hourTop)).add(funnel(MOVEMENT.thread + 0.5, T + 0.2, b, T + 0.2 + Math.min(2.05, MOVEMENT.thread + 0.5 - b)).intersect(layer(-30, hourTop))); };
   const hourOut = extra => grow(hourIn(extra), WALL).intersect(layer(low1, hourTop)), widest = grow(hours.map(hourOut).reduce((a, b) => a.add(b)), AIR), neck = bore(p.hourShaft, thick) + WALL + AIR;
-  const minuteIn = extra => { const b = bore(p.minuteShaft, extra), z = hourTop + AIR; return widest.add(rect(0, r2, -30, low2)).add(funnel(neck, z, b, steep(neck, z, b, minuteTop))); };
+  const minuteIn = extra => { const b = bore(p.minuteShaft, extra), z = hourTop + AIR; return widest.add(rect(0, r2, -30, low2)).add(funnel(neck, z, b, steep(neck, z, b, minuteTop, 0.58))); };
   const roof = minuteTop + 1.7, open = extra => grow(minuteIn(extra), WALL).intersect(layer(low2, minuteTop));                          // the pin of the second hand stands 1.2 mm above the minute shaft
   const minuteOut = extra => M.closed ? open(extra).add(rect(0, bore(p.minuteShaft, thickM) + WALL, minuteTop - 0.5, roof + 0.5)).add(poly([[0, roof + 0.5], [bore(p.minuteShaft, thickM) + WALL, roof + 0.5], [bore(p.minuteShaft, thickM) + WALL - 0.6, roof + 1.1], [0, roof + 1.1]])) : open(extra);
   const hollow = (solid, inside, z0, y0, dots, top = 60) => solid.subtract(union([inside.intersect(layer(-5, top)).revolve(96), ...[5, 8].slice(0, dots).map(y => cyl(0.5, 0.8).translate(0, y0 + y, z0 - 0.01))]));

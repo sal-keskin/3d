@@ -135,7 +135,7 @@ for (const id of ['models', 'styles']) narrower.observe($(id));
 function openModel(id) {
   if (id === state.id) return;
   state.id = id; picked = null; scene.highlight(null); document.body.toggleAttribute('data-stale', shown !== id);
-  drawTabs(); drawParams(); later('open', 120); save();               // a short wait, so arrow keys can run along the row
+  drawTabs(); drawParams(); paint(); later('open', 120); save();               // a short wait, so arrow keys can run along the row
 }
 const go = id => { openModel(id); history.replaceState(null, '', `#${id}`); };
 $('models').addEventListener('change', e => { const kin = MODELS.filter(m => m.family === e.target.value); go(kin.length ? (kin.find(m => m.id === recent[e.target.value]) || kin[0]).id : e.target.value); });
@@ -157,7 +157,7 @@ $('moment').addEventListener('click', () => {
 const soft = k => k * k * (3 - 2 * k);
 function towards(dt) {
   run.t += dt; const a = Math.min(1, run.t / 1.2), b = Math.min(1, Math.max(0, (run.t - 1.4) / 7)), all = model.motion.duration;
-  time = (run.start + run.lead * soft(a) + run.way * soft(b) + all) % all; if (b === 1) run = null;
+  time = (run.start + run.lead * soft(a) + run.way * soft(b) + all) % all; if (b === 1) { time = def().moment.at % all; run = null; }   // exactly, or rounding shows the minute before
 }
 $('sound').addEventListener('click', async () => {
   const on = !player.on; $('sound').setAttribute('aria-pressed', on);
@@ -266,6 +266,7 @@ else document.addEventListener('click', e => { const b = e.target.closest('butto
 
 // ---- Colours follow the page theme --------------------------------------------
 function paint() {
+  const own = def().stage; if (own) document.documentElement.style.setProperty('--stage', `light-dark(${own[0]}, ${own[1]})`); else document.documentElement.style.removeProperty('--stage');   // a clock in the color of the page gets its own wall
   const probe = $('probe'), get = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
   scene.colours({ stage: get('--stage'), road: get('--road'), dash: get('--dash') });
 }

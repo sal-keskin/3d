@@ -17,6 +17,12 @@ import kubizm from './kubizm.js';
 import viyana from './viyana.js';
 import cintemani from './cintemani.js';
 import uzay from './uzay.js';
+import memphis from './memphis.js';
+import brutalizm from './brutalizm.js';
+import glasgow from './glasgow.js';
+import konstruktivizm from './konstruktivizm.js';
+import isvicre from './isvicre.js';
+import destijl from './destijl.js';
 import { fittest, buildFittest } from './fittest.js';
 
 export const MODELS = [
@@ -38,5 +44,11 @@ export const MODELS = [
   viyana,
   cintemani,
   uzay,
+  memphis,
+  brutalizm,
+  glasgow,
+  konstruktivizm,
+  isvicre,
+  destijl,
   { ...fittest, build: buildFittest },
 ];
