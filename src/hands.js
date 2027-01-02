@@ -38,13 +38,13 @@ export function handSet(p, { wall, gap = 0.8, bar: BAR = 1.2, hour: H, minute: M
   const funnel = (r0, z0, r1, z1) => poly([[0, z0 - 30], [r0, z0 - 30], [r0, z0], [r1, z1], [r1, z1 + 60], [0, z1 + 60]]);                  // a cylinder that narrows to a bore
   const flat = h => h?.bar ?? BAR, tall = h => flat(h) + (h?.hub ? FLANGE : 0);                                                      // a separate plate sits on a rim, so it needs a little more height
   const cone = (r0, z0, r1, z1) => poly([[0, z0], [r0, z0], [r0, z0 + BAR], [r1, z1], [0, z1]]);
-  const steep = (r0, z0, r1, top, flattest = 0.7) => z0 + (r0 - r1) * Math.min(0.95, Math.max(flattest, (top - 1.2 - z0) / (r0 - r1)));  // where the bore starts: at least 1.2 mm of grip, never flatter than 35 degrees, in the minute hand 30
-  const up = MOVEMENT.nut + (p.screw < 8 ? 0 : MOVEMENT.washer) + 0.2, hourTop = T + MOVEMENT.hour[1] - 0.2, minuteTop = T + MOVEMENT.minute[1];
+  const steep = (r0, z0, r1, top, flattest = 0.58) => z0 + (r0 - r1) * Math.min(0.95, Math.max(flattest, (top - 1.2 - z0) / (r0 - r1)));  // where the bore starts: at least 1.2 mm of grip, never flatter than 30 degrees, in the minute hand 29. Short threads and thin shafts need it that flat
+  const hourTop = T + MOVEMENT.hour[1] - 0.2, minuteTop = T + MOVEMENT.minute[1], hours = p.sizes === 'three' ? HANDS.hour : [0], minutes = p.sizes === 'three' ? HANDS.minute : [0], thick = Math.max(...hours), thickM = Math.max(...minutes);
+  const tight = hourTop - 1.2 - 0.58 * (HUB.hour - bore(p.hourShaft, Math.min(...hours))), up = Math.min(MOVEMENT.nut + MOVEMENT.washer + 0.2, Math.max(MOVEMENT.nut + 0.3, tight));       // the cone begins 0.2 mm above nut and washer. Only a thread of 7 mm behind a thick dial leaves a little less room
   const low1 = gap, low2 = low1 + tall(H) + gap + (M.up || 0), low3 = low2 + tall(M) + gap + (Q?.up || 0), top3 = Math.max(minuteTop + 3, low3 + BAR + 4), wide = HUB.hour, r2 = HUB.minute, r3 = HUB.second, rim = HUB.rim;
-  const hours = p.sizes === 'three' ? HANDS.hour : [0], minutes = p.sizes === 'three' ? HANDS.minute : [0], thick = Math.max(...hours), thickM = Math.max(...minutes);
   const hourIn = extra => { const b = bore(p.hourShaft, extra); return funnel(wide, up, b, steep(wide, up, b, hourTop)).add(funnel(MOVEMENT.thread + 0.5, T + 0.2, b, T + 0.2 + Math.min(2.05, MOVEMENT.thread + 0.5 - b)).intersect(layer(-30, hourTop))); };
   const hourOut = extra => grow(hourIn(extra), WALL).intersect(layer(low1, hourTop)), widest = grow(hours.map(hourOut).reduce((a, b) => a.add(b)), AIR), neck = bore(p.hourShaft, thick) + WALL + AIR;
-  const minuteIn = extra => { const b = bore(p.minuteShaft, extra), z = hourTop + AIR; return widest.add(rect(0, r2, -30, low2)).add(funnel(neck, z, b, steep(neck, z, b, minuteTop, 0.58))); };
+  const minuteIn = extra => { const b = bore(p.minuteShaft, extra), z = hourTop + AIR; return widest.add(rect(0, r2, -30, low2)).add(funnel(neck, z, b, steep(neck, z, b, minuteTop, 0.55))); };
   const roof = minuteTop + 1.7, open = extra => grow(minuteIn(extra), WALL).intersect(layer(low2, minuteTop));                          // the pin of the second hand stands 1.2 mm above the minute shaft
   const minuteOut = extra => M.closed ? open(extra).add(rect(0, bore(p.minuteShaft, thickM) + WALL, minuteTop - 0.5, roof + 0.5)).add(poly([[0, roof + 0.5], [bore(p.minuteShaft, thickM) + WALL, roof + 0.5], [bore(p.minuteShaft, thickM) + WALL - 0.6, roof + 1.1], [0, roof + 1.1]])) : open(extra);
   const hollow = (solid, inside, z0, y0, dots, top = 60) => solid.subtract(union([inside.intersect(layer(-5, top)).revolve(96), ...[5, 8].slice(0, dots).map(y => cyl(0.5, 0.8).translate(0, y0 + y, z0 - 0.01))]));
@@ -96,15 +96,15 @@ export const clockMotion = (start = 10 * 3600 + 8 * 60 + 37) => ({ duration: 12 
   label: t => `${Math.floor(t / 3600) || 12}:${two(t / 60 % 60)}` });
 
 export const BUY = {
-  movement: { name: '1 silent clock movement', detail: 'Continuous sweep, 56 × 56 × 16 mm, without hanger, with nut and hands. Shaft 16 mm long, 9 mm of it is thread. The version with a 10 mm shaft is probably too short', tr: 'askısız 16 mm akar sessiz saat mekanizması akrep yelkovan saniye', grams: 38 },
+  movement: { name: '1 silent clock movement', detail: 'Continuous sweep, 56 × 56 × 16 mm, without hanger, with nut and hands. Shaft 16 mm long, 9 mm of it is thread. The version with a 10 mm shaft is probably too short. Buy it first and compare its thread with the thread length on this page, then order the print', tr: 'askısız 16 mm akar sessiz saat mekanizması akrep yelkovan saniye', grams: 38 },
   battery: { name: '1 AA battery', detail: 'A normal alkaline one, 1.5 V', tr: 'AA kalem pil', grams: 23 },
   glue: { name: 'Super glue', detail: 'One drop, only for the second hand', tr: 'Japon yapıştırıcısı', grams: 0 },
 };
 export const HAND_STEPS = {
   movement: 'Take the rubber ring off the movement. Push its shaft through from behind, with the battery at the top. Put the brass washer on from the front and tighten the nut.',
-  hands: 'You do not need the metal hour and minute hands that came with the movement. Push the hour hand on so it points at 12, then the minute hand, also at 12. Press straight and gently, and leave a gap as thin as a bank card between them. Start with the hands without a dot. If one is loose, take the one with one dot below. If it is too tight, take the one with two dots.',
+  hands: 'You do not need the metal hour and minute hands that came with the movement. Push the hour hand on so it points at 12, then the minute hand, also at 12. Press straight and gently, never down to the stop. Leave a gap as thin as a bank card under the hour hand, and another one under the minute hand. Start with the hands without a dot. If one is loose, take the one with one dot below. If it is too tight, take the one with two dots.',
   hubs: 'You do not need the metal hour and minute hands that came with the movement. Find the right cone first: push the cone without a dot onto the shaft. If it is loose, take the one with one dot below. If it is too tight, take the one with two dots.',
-  middle: 'Cut both arms off the metal second hand that came with the movement. Glue its little round middle into the hollow of the printed second hand with one drop, and let it dry.',
+  middle: 'Cut both arms off the metal second hand that came with the movement, with strong scissors. Glue its little round middle into the hollow of the printed second hand with one drop, its small tube pointing out. Keep the hole free of glue, and let it dry.',
   closed: 'Leave the metal second hand in the bag, this clock does not need it. Turn the small wheel on the back of the movement through 12 hours and check that nothing touches. Then put the battery in and set the time.',
   set: 'Push the second hand on, again with a thin gap. Turn the small wheel on the back of the movement through 12 hours and check that no hand touches another. Then put the battery in and set the time.',
 };

@@ -25,17 +25,18 @@ export const selcuklu = {
   words: {
     title: 'Selçuklu yıldızlı duvar saati',
     parts: {
-      ...HAND_WORDS, net: 'Yıldız ağlı çerçeve', front: 'Kabartma panelli ön plaka', back: 'Dört kollu arka taşıyıcı', hourplate: ['Akrep yıldızı', FINE], minuteplate: ['Yelkovan ağı', FINE], second: ['Saniye yıldızı', FINE], secondcap: ['Saniye yıldızının külahı', FINE],
+      ...HAND_WORDS, net: 'Yıldız ağlı çerçeve', front: 'Ön plaka (kabartma panelli)', back: 'Arka taşıyıcı (dört kollu)', hourplate: ['Akrep yıldızı', FINE], minuteplate: ['Yelkovan ağı', FINE], second: ['Saniye yıldızı', FINE], secondcap: ['Saniye yıldızının külahı', FINE],
       hour: ['Akrep göbeği', FINE], minute: ['Yelkovan göbeği', FINE], hour1: ['Yedek akrep göbeği, dar delikli', FINE], hour2: ['Yedek akrep göbeği, geniş delikli', FINE], minute1: ['Yedek yelkovan göbeği, dar delikli', FINE], minute2: ['Yedek yelkovan göbeği, geniş delikli', FINE],
     },
     notes: [
       'Yıldız ağlı çerçeve, ön yüzü tablaya bakacak şekilde basılıyor. En çok o yüz görünecek, bu yüzden temiz ve dokulu (textured) PEI tabla kullanın.',
-      'Çerçevedeki ağın çizgileri tablada yalnızca 1 mm genişliğinde. İlk katmanı yavaş basın.',
+      'Çerçevedeki ağın çizgileri tablaya yalnızca 1 mm genişlikte değiyor. İlk katmanı yavaş basın.',
+      'Ön plakanın panelleri üstte kalıyor. Üst katman desenini tek yönlü (monotonic) seçin, ütüleme (ironing) yapmayın.',
       'Üç tabla yetiyor. Hazır tabla dosyalarında yelkovan ağı çerçevenin ortasındaki boşlukta, saniye yıldızı ön plakanın deliğinde duruyor.',
       'Yelkovan ağı geniş ve ince. Tabla soğuyunca bükmeden alın, iki karton arasında düz paketleyin.',
       'Stokta varsa mat PLA kullanın. İpek (silk) ve parlak filament istemiyorum.',
     ],
-    checks: () => ['Yelkovan ağı düz olmalı, masaya koyunca hiçbir yeri havada kalmamalı.', 'Ön plaka çerçeveye arkadan elle girmeli, paneller ağın gözlerine oturmalı.', 'Arka taşıyıcıyı denemek için çerçeveye bastırmayın. Tık diye oturuyor ve geri çıkması zor.', HAND_CHECK],
+    checks: () => ['Yelkovan ağı düz olmalı, masaya koyunca hiçbir yeri havada kalmamalı.', 'Ön plaka çerçeveye arkadan elle girmeli, paneller ağın gözlerine oturmalı.', 'Arka taşıyıcıyı denemek için çerçeveye bastırmayın. Tık diye oturuyor ve geri çıkması zor.', HAND_CHECK.replace('yelkovanların', 'yelkovan göbeklerinin')],
   },
 };
 
@@ -147,11 +148,11 @@ export function buildSelcuklu(p) {
     shopping: [BUY.movement, BUY.battery, SHOP.screw, { ...BUY.glue, detail: 'A few small drops, for the hour star, the net and the second hand' }],
     steps: [
       'Lay the frame on its face on a soft cloth. Lay the front in from behind, panels down. It fits in all four directions. Press until every panel sits between the lines.',
-      'Lay the back on top of it, hook up. Press down its four corners one after the other until all sides click. The side with the hook is now the top.',
-      HAND_STEPS.movement,
-      `The hour star and the turning net each sit on a small round hub. Try the hubs on the movement first: the one in the color of the hour star goes on the thick shaft, the other one on the thin shaft.${three ? ' Start with the hubs without a dot. If one is loose, take the one with one dot below. If it is too tight, take the one with two dots.' : ''}`,
+      'Lay the back on top of it, with its hook facing you. Press down its four corners one after the other until all sides click. The side with the hook is now the top.',
+      HAND_STEPS.movement.replace('Put the brass', 'Hold it and turn the clock on its back. Put the brass'),
+      `The hour star and the minute net each sit on a small round hub. Try the hubs on the movement first: the one in the color of the hour star goes on the thick shaft, the other one on the thin shaft.${three ? ' Start with the hubs without a dot. If one is loose, take the one with one dot below. If it is too tight, take the one with two dots.' : ''}`,
       'Take the hubs off again. Put the hour star and the net over their hubs from the front, until they lie flat on the rim. Fix each from behind with three small drops of glue and let it dry.',
-      'Lay the clock on its back. Push the hour star on so its long point shows 12, then the net so its filled point also shows 12. Press on the middle, never on the lines. The net is right when it is level with the fixed net and all lines meet.',
+      'Now put them on for good. Push the hour star on so its long point shows 12, with a gap as thin as a bank card under it. Then push the net on so its filled point also shows 12. Press on the middle, never on the lines. The net is right when it is level with the fixed net and all lines meet.',
       `${HAND_STEPS.middle} The printed second hand is the small star. Put the small cap on top of it with one more drop.`,
       HAND_STEPS.set,
       `Put the screw into the wall, ${REST} mm above the place for the middle of the clock. That is the short side of a bank card. Leave its head 3 mm out. Hold the clock flat on the wall so that the head goes into the wide hole of the hook, and let it slide down 6 mm. It finds the middle by itself.`,

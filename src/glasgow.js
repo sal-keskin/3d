@@ -25,16 +25,16 @@ export const glasgow = {
   ],
   words: {
     title: 'Domino taşlı duvar saati',
-    parts: { ...HAND_WORDS, frame: 'Dış çerçeve (iki direkli)', panel: 'Domino taşlı ön plaka (kafesli)', base: 'Alt parça (çubuklu ayak)', back: 'Arka plaka (iki ayaklı)', hour: ['Akrep (gizli dilim)', FINE], second: ['Saniye ibresinin külahı', FINE], secondplate: ['Saniye ibresi', FINE] },
+    parts: { ...HAND_WORDS, frame: 'Dış çerçeve (iki direkli)', panel: 'Ön plaka (domino taşlı, kafesli)', base: 'Alt parça (çubuklu)', back: 'Arka plaka (iki bacaklı)', hour: ['Akrep (geniş dilim)', FINE], second: ['Saniye ibresinin külahı', FINE], secondplate: ['Saniye ibresi', FINE] },
     notes: [
       'Dış çerçeve, ön plaka, alt parça ve arka plaka dosyadaki yönde basılacak. Ön yüzleri tablaya bakıyor. Temiz ve dokulu (textured) PEI tabla kullanın.',
       'Ön plakanın zemininde ince dikey oluklar, her taşın çevresinde de bir oluk var. İlk katmanı yavaş basın, olukların ve yuvarlak deliklerin kenarı temiz çıksın.',
       'Stokta varsa mat PLA kullanın. İpek (silk) ve parlak filament istemiyorum.',
       'Akrep 0,8 mm kalınlığında geniş bir dilim. Tabla soğuyunca bükmeden alın, kenarında çapak kalmasın.',
       'Yelkovan ince bir merdivene benziyor. Aralarını temizlerken çıtaları kırmayın.',
-      'Parçaları iki karton arasında düz paketleyin. Arka plakanın iki ayağı ve alt parçanın çubukları boşta kalmasın.',
+      'Büyük parçaları iki karton arasında düz paketleyin. Arka plakanın iki bacağı ve alt parçanın çubukları boşta kalmasın.',
     ],
-    checks: () => ['Domino noktalarında ve küçük kare deliklerde iplik veya çapak kalmasın. Saat bu deliklerden okunuyor.', 'Akrep düz olmalı, masaya koyunca hiçbir yeri havada kalmamalı.', 'Alt parça, arka plakanın iki ayağına elle geçmeli. Çerçeveyle arka plakayı birbirine bastırıp denemeyin, tık diye oturuyor ve zor ayrılıyor.', 'Çubuklardaki küçük kare delikler tasarımın parçası, arkaları boş.', HAND_CHECK],
+    checks: () => ['Domino noktalarında ve küçük kare deliklerde iplik veya çapak kalmasın. Saat bu deliklerden okunuyor.', 'Akrep düz olmalı, masaya koyunca hiçbir yeri havada kalmamalı.', 'Alt parça, arka plakanın iki bacağına elle geçmeli. Çerçeveyle arka plakayı birbirine bastırıp denemeyin, tık diye oturuyor ve zor ayrılıyor.', 'Çubuklardaki küçük kare delikler tasarımın parçası, arkaları boş.', HAND_CHECK],
   },
 };
 
@@ -135,17 +135,17 @@ export function buildGlasgow(p) {
     shopping: [BUY.movement, BUY.battery, SHOP.screw, BUY.glue],
     steps: [
       `The back plate is the part with two legs. Its long tongue is the top, its smooth side is the front. ${HAND_STEPS.movement}`,
-      'You do not need the metal hour and minute hands that came with the movement. Push the flat slice onto the thick shaft, with its wide end at the long tongue. This is the hour hand, later you see only its color. Start with the one without a dot. If it is loose, take the one with one dot below. If it is too tight, take the one with two dots.',
-      'The gap under the slice must be as thin as a bank card, all the way around. Turn the small wheel on the back of the movement through 12 hours and check that nothing touches. If the slice cannot go down that far, the thread of your movement is longer than the length set on this page.',
+      `You do not need the metal hour and minute hands that came with the movement. Push the hour hand, the flat slice, onto the thick shaft. Its narrow neck points to the long tongue, its half circle to the two legs. Later you see only its color.${p.sizes === 'three' ? ' Start with the one without a dot. If it is loose, take the one with one dot below. If it is too tight, take the one with two dots.' : ''}`,
+      'The gap under the slice must be as thin as a bank card, all the way around. Turn the small wheel on the back of the movement through 12 hours and check that nothing touches. If the slice cannot go down that far, the thread of your movement is longer than the length set on this page. Then set the right length and order new hands.',
       'Lay the tall frame on its face over two thick books, so that its middle is free. Lay the panel with the domino stones into it, also on its face, with the lattice at the wide top bar.',
       'Turn the back plate over, so that the slice looks down and the long tongue points to the lattice, and lower it into the frame. The cone goes through the hole in the panel. Press on the left and right edge, high up and low down, until you have heard four clicks.',
       'Push the foot piece with the slats onto the two legs from below until it clicks on both sides. Now you can hold the clock upright.',
-      `Turn the small wheel until all 12 dots of the stone at the top have changed their color${p.ring === 'all' ? ', and in the ring below it one big square with a small one on each side' : ', and the square below it too'}. That is exactly 12 o\'clock. Now push the minute hand, the one like a ladder, onto the thin shaft so it points at 12, and leave about 1 mm of air to the panel. Its spare ones are marked with dots in the same way.`,
+      `Turn the small wheel until all 12 dots of the stone at the top have changed their color${p.ring === 'all' ? ', and in the ring below it one big square with a small one on each side' : ', and the square below it too'}. That is exactly 12 o\'clock. Now push the minute hand, the one like a ladder, onto the thin shaft so it points at 12, and leave about 1 mm of air to the panel.${p.sizes === 'three' ? ' Its spare ones are marked with dots in the same way.' : ''}`,
       `${HAND_STEPS.middle.replace('the printed second hand', 'the pointed cap')} Then press the thin second hand with its square eye over the square on top of the cap. If it feels loose, a tiny drop of glue holds it.`,
       HAND_STEPS.set.replace('the second hand on', 'the cap on'),
       `Put the screw into the wall ${(Math.round(TOP - hang.rest) / 10).toFixed(1)} cm below the place for the top edge of the clock, in the middle, and leave its head 3 mm out. Hold the clock flat on the wall so that the head goes into the wide hole at the back, and let the clock slide down. It finds the middle by itself.`,
       'For a new battery, or to set the time, lift the clock off the screw. The back is open. To get to the hidden hand, pull off the cap and the minute hand, and then pull the frame forward, first at the top and then at the bottom. The foot piece can stay on.',
     ],
-    facts: () => [['Size', `158 × ${(TOP - LOW).toFixed(0)} mm, ${(DEEP + T + NEEDLE + 0.8).toFixed(0)} mm deep with the hands`], ['Pieces', p.sizes === 'three' ? '8 printed and 4 spare hands' : '8 printed'], ['Red stone', 'All of its dots from one minute before to one minute after the hour'], ['Movement', 'Silent, 56 × 56 mm, one AA battery'], ['Good to know', 'The dots are small holes. In a dark room the light body reads better']] };
+    facts: () => [['Size', `158 × ${(TOP - LOW).toFixed(0)} mm, ${(DEEP + T + NEEDLE + 0.8).toFixed(0)} mm deep with the hands`], ['Pieces', p.sizes === 'three' ? '8 printed and 4 spare hands' : '8 printed'], ['Red stone', 'Complete, and the only red one, for at least a minute before and after the hour'], ['Movement', 'Silent, 56 × 56 mm, one AA battery'], ['Good to know', 'The dots are small holes. For a dark room choose the color set "White room"']] };
 }
 export default { ...glasgow, build: buildGlasgow };

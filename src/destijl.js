@@ -22,19 +22,19 @@ export const destijl = {
     ...FIT, PRESS, SLIDE,
   ],
   words: {
-    title: 'Eksik çizgi duvar saati',
-    parts: { ...HUB_WORDS, field: 'Ön plaka (arkası kutulu)', low: 'L biçimli plaka', grid: 'Çubuklardan ızgara', plane: 'Çerçeveli arka plaka', hour: ['Akrep göbeği (ince çubuklu ve uçlu)', { layer: 0.12 }], minute: ['Yelkovan göbeği (ince çubuklu ve uçlu)', { layer: 0.12 }], hourplate: ['Akrep çubuğu (dört kollu)', { layer: 0.12 }], minuteplate: ['Yelkovan çubuğu', { layer: 0.12 }], second: ['Saniye ibresi', { layer: 0.12 }] },
+    title: 'Eksik çizgili duvar saati',
+    parts: { ...HUB_WORDS, field: 'Ön plaka (arkası kutulu)', low: 'L biçimli plaka', grid: 'Izgara (çubuklu)', plane: 'Arka plaka (çerçeveli)', hour: ['Akrep göbeği (ince şeritli)', { layer: 0.12 }], minute: ['Yelkovan göbeği (ince şeritli)', { layer: 0.12 }], hourplate: ['Akrep çubuğu (dört kollu)', { layer: 0.12 }], minuteplate: ['Yelkovan çubuğu', { layer: 0.12 }], second: ['Saniye ibresi', { layer: 0.12 }] },
     notes: [
       'Ön plaka, L biçimli plaka ve arka plaka yüzüstü basılıyor, görünen yüzleri tablaya bakıyor. Temiz ve dokulu (textured) PEI tabla kullanın.',
-      'Izgara sırtüstü basılıyor. En büyük boyda 208 mm, 220 mm tablaya ancak sığıyor. Tam ortaya yerleştirin.',
+      'Izgara sırtüstü basılıyor ve tablanın neredeyse tamamını kaplıyor. Tam ortaya yerleştirin.',
       'Üç tabla yetiyor. L biçimli plaka ön plakanın yanına, akrep ve yelkovan çubukları ızgaranın boşluklarına yerleşiyor.',
       'Ön plakanın arkasındaki sekiz ince tırnak kırılgan. Parçayı tabladan alırken onlardan tutmayın.',
-      'Izgaranın iç kenarlarında ve iki göbeğin ince çubuklarında küçük çıkıntılar var. Parçaları onlar sıkı tutuyor, lütfen temizlemeyin.',
-      'Akrep ve yelkovan göbeklerinin çubukları çok ince. Tabla iyice soğuyunca bükmeden alın.',
-      'Parçaları iki karton arasında düz paketleyin. Izgaranın çubuk uçları boşta kalmasın.',
+      'Izgaranın iç kenarlarında ve göbeklerin ince şeritlerinde küçük çıkıntılar var. Parçaları onlar sıkı tutuyor, lütfen temizlemeyin.',
+      'Akrep ve yelkovan göbeklerinin şeritleri çok ince. Tabla iyice soğuyunca bükmeden alın.',
+      'Büyük parçaları iki karton arasında düz paketleyin. Izgaranın çubuk uçları boşta kalmasın.',
       'Stokta varsa mat PLA kullanın. İpek (silk) ve parlak filament istemiyorum.',
     ],
-    checks: () => ['Ön plaka ızgaranın çubukları arasına elle bastırınca düz oturmalı.', 'Arka plakayı ön plakanın kutusuna tık sesine kadar itmeyin, geri çıkarmak zor.', 'Akrep ve yelkovan çubukları göbeklerinin üstüne elle, sıkıca geçmeli.', HAND_CHECK],
+    checks: () => ['Ön plaka ızgaranın çubukları arasına elle bastırınca düz oturmalı.', 'Arka plakayı ön plakanın kutusuna tık sesine kadar itmeyin, geri çıkarmak zor.', 'Akrep ve yelkovan çubukları göbeklerinin üstüne elle, sıkıca geçmeli. Geri ayırırken ince şeritleri bükmeyin.', HAND_CHECK.replace('yelkovanların', 'yelkovan göbeklerinin')],
   },
 };
 
@@ -98,7 +98,7 @@ export function buildDestijl(p) {
   // Above the hour hand the minute cone is already narrower, so its rim can be cut smaller, and with it the black square in the middle
   const rimM = Math.max(6, wide(sizes[1], low2 + 1.1) + 0.5), ease = 0.1 + p.press; cores('minute').forEach((q, i) => { sizes[1][i] = q.solid = q.solid.subtract(cyl(2, 10.2).subtract(cyl(2, rimM)).translate(0, 0, low2 - 1)).add(block([-1.5, 1.5, rimM - 0.3, 10.4], low2, low2 + STRIP)); });
   const dress = (key, k, name, z, len, t, shape, arms, middle) => {
-    for (const q of cores(key)) { q.solid = union([q.solid, slab([-2.5, 2.5, len - t, len], z, z + T), ...[0.3, 0.6, 0.9].flatMap(k => [-1, 1].map(s => cyl(STRIP, 0.5).translate(s * (1.1 + ease), 12 + (len - t - 12) * k, z)))]); q.name = q.name.replace('hand', 'hand core'); }
+    for (const q of cores(key)) { q.solid = union([q.solid, slab([-2.5, 2.5, len - t, len], z, z + T), ...[0.3, 0.6, 0.9].flatMap(k => [-1, 1].map(s => cyl(STRIP, 0.5).translate(s * (1.1 + ease), 12 + (len - t - 12) * k, z)))]); q.name = q.name.replace('hand', 'cone with strip'); }
     const hs = Array.from({ length: 11 }, (_, i) => z + 0.02 + (T + 0.2) * i / 10), well = poly([[0, z - 1], [wide(sizes[k], hs[0]) + 0.05 + p.press, z - 1], ...hs.map((h, i) => [wide(sizes[k], Math.max(hs[0], h - 0.1)) + (i < 3 ? 0.05 : 0.15) + p.press, h]), [0, hs[10]]]).revolve(96);
     hands.parts.push({ id: `${key}plate`, name, qty: 1, color: 'b', solid: union([...arms.map(a => slab(a, z, z + T)), middle.translate(0, 0, z)]).subtract(union([shape.offset(ease, 'Miter', 2).extrude(STRIP + 0.06).translate(0, 0, z - 0.01), well])), print: over, note: 'Prints on its face' });
   };
@@ -131,9 +131,9 @@ export function buildDestijl(p) {
       'Lay the grid on its flat back over two thick books, so that its middle is free. Put the front field on from above: its box goes down through the grid, its slots go over the bars. Press all around until it lies flat.',
       'Turn both over onto a folded towel. Lay the L-shaped plane around the box, with its ribs up, so that the three pegs go into its holes.',
       'Push the back plane with its frame over the box, also with its ribs up. It fits in one way only. Press close to the box until the eight tongues click. Now all the planes are held.',
-      HAND_STEPS.movement,
-      `Lay the clock on its back. ${HAND_STEPS.hubs} The cone with the short strip goes on the thick shaft, the one with the long strip on the thin shaft.`,
-      'Take both cones off again and lay them on the table. Press the bar with four arms over the cone with the short strip, and the long bar over the cone with the long strip, until they lie flat. The strip disappears in the groove of the bar, and its tip closes the end. If a bar feels loose, a tiny drop of glue holds it.',
+      `The end of the box with the wide hole for the screw is the top. ${HAND_STEPS.movement}`,
+      `Lay the clock on its back. ${p.sizes === 'three' ? HAND_STEPS.hubs : 'You do not need the metal hour and minute hands that came with the movement.'} The cone with the short strip goes on the thick shaft, the one with the long strip on the thin shaft.`,
+      `${p.sizes === 'three' ? 'Take both cones off again and lay them' : 'Lay both cones'} on the table, flat side down. Press the hour bar, the one with four arms, over the cone with the short strip, and the minute bar over the cone with the long strip, until they lie flat. The strip disappears in the groove of the bar, and its tip closes the end. If a bar feels loose, a tiny drop of glue holds it.`,
       `Push the short hand on so that it points at 12, about ${low1.toFixed(0)} mm above the front field. Then push the long hand on, also at 12, about ${(low2 - one).toFixed(0)} mm above the short one. Both must lie exactly in the line of the fixed bars, and the tip of the long hand should be as high as the end of the bar in front of it. Press in the middle only.`,
       HAND_STEPS.middle,
       HAND_STEPS.set.replace('again with a thin gap', 'and leave a gap as thin as a bank card under it'),

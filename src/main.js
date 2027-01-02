@@ -33,8 +33,9 @@ function clean(m, old) {                                         // keep saved v
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ params: state.params, print: state.print, dyes: state.colors, recent })); } catch { /* private window */ } };
 const def = () => MODELS.find(m => m.id === state.id);
 
-let run = null;                                                        // the hands are on their way to the moment of this clock
-let model = null, plates = [], order = null, time = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, picked = null;
+let run = null, asked = false, held = false;                           // `run`: the hands are on their way to the moment of this clock. `asked`: that was wanted before the clock was ready. `held`: only this button stopped the motion
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let model = null, plates = [], order = null, time = 0, playing = !calm.matches, picked = null;
 const player = createPlayer();
 const scene = createScene($('stage'), { onPick: id => pick(id === picked ? null : id, true), covered: () => {                    // how far the controls reach into the picture. On a low screen they stand beside it
   const s = $('stage').getBoundingClientRect(), h = document.querySelector('.stage header').getBoundingClientRect(), t = $('transport').getBoundingClientRect(), beside = h.width < s.width * 0.6;
@@ -53,14 +54,15 @@ async function rebuild() {
     try {
       const next = await buildModel(d, state.params[id], { walls: state.print.walls, pause: async () => { await pause(); if (again) throw new Error('old'); } });      // stop as soon as something newer is wanted
       model = next; shown = id; plates = arrange(model.parts);
-      if (fresh) { time = model.motion.start; $('time').step = model.motion.step || 0.01; $('time').max = model.motion.duration; }
+      if (fresh) { time = model.motion.start; $('time').step = model.motion.step || 0.01; $('time').max = model.motion.duration; if (held) { held = false; playing = true; drawPlay(); } }
       $('v-inside').parentElement.hidden = !model.inside;
       if (state.view === 'inside' && !model.inside) { state.view = 'assembled'; $('v-assembled').checked = true; }
       $('sound').hidden = !player.load(model);
-      scene.setModel(id, model, plates); dye();
+      scene.setModel(id, model, plates); paint(); dye();
       scene.pose(time);
       if (fresh) scene.setView(state.view, true); else scene.refit();
       showResults(); broken = false; $('error').hidden = true;
+      if (asked && !again) toMoment();
     } catch (e) {
       if (again) { if (fresh) again = 'open'; continue; }
       console.error(e); broken = true;
@@ -85,7 +87,7 @@ const fill = el => el.style.setProperty('--p', `${(el.value - el.min) / (el.max 
 const show = (p, v) => `${+(+v).toFixed(2)}${p.unit ? ` ${p.unit}` : ''}`;
 function drawParams() {
   const d = def(), v = state.params[d.id], groups = [...new Set(d.params.map(p => p.group))];
-  $('moment').hidden = !d.moment; $('moment').textContent = d.moment?.label || ''; run = null;
+  $('moment').hidden = !d.moment; $('moment').textContent = d.moment?.label || ''; run = null; asked = false; $('said').textContent = '';
   $('school').hidden = !d.school; $('school').textContent = d.school || '';
   $('title').textContent = d.title; $('tagline').textContent = d.tagline; document.title = `${d.title} · Motion Lab`;
   $('params').innerHTML = groups.map(g => `<fieldset><legend>${esc(g)}</legend>${d.params.filter(p => p.group === g).map(p => p.options
@@ -129,35 +131,45 @@ function drawTabs() {
   if (d.family) { recent[d.family] = d.id; $(`s-${d.id}`).checked = true; }
   ['models', 'styles'].forEach(reveal);
 }
-const reveal = id => $(id).querySelector(':checked')?.parentElement.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' });
+const reveal = id => {                                                  // by hand, because scrollIntoView also moves the page in browsers that do not know its `container`
+  const row = $(id), on = row.querySelector(':checked')?.parentElement; if (!on) return;
+  const a = row.getBoundingClientRect(), b = on.getBoundingClientRect(), edge = 40, left = b.left - a.left - edge, right = b.right - a.right + edge;      // `edge`: a faded tab is not in sight
+  row.scrollLeft += left < 0 ? left : Math.max(0, Math.min(left, right));
+};
 const narrower = new ResizeObserver(list => list.forEach(e => reveal(e.target.id)));          // a row that gets narrower keeps the chosen tab in sight
 for (const id of ['models', 'styles']) narrower.observe($(id));
 function openModel(id) {
   if (id === state.id) return;
   state.id = id; picked = null; scene.highlight(null); document.body.toggleAttribute('data-stale', shown !== id);
-  drawTabs(); drawParams(); paint(); later('open', 120); save();               // a short wait, so arrow keys can run along the row
+  drawTabs(); drawParams(); later('open', 120); save();               // a short wait, so arrow keys can run along the row
 }
-const go = id => { openModel(id); history.replaceState(null, '', `#${id}`); };
+let address;
+const go = id => { openModel(id); clearTimeout(address); address = setTimeout(() => { try { history.replaceState(null, '', `#${id}`); } catch { /* not allowed here */ } }, 150); };                  // not at every step of an arrow key that is held down: browsers stop such changes
 $('models').addEventListener('change', e => { const kin = MODELS.filter(m => m.family === e.target.value); go(kin.length ? (kin.find(m => m.id === recent[e.target.value]) || kin[0]).id : e.target.value); });
 $('styles').addEventListener('change', e => go(e.target.value));
-addEventListener('hashchange', () => { if (linked()) openModel(linked()); });
+addEventListener('hashchange', () => { clearTimeout(address); openModel(linked() || (location.hash.length > 1 ? state.id : 'buggy')); });
 $('views').addEventListener('change', e => { state.view = e.target.value; scene.setView(state.view); for (const k of ['play', 'time', 'sound', 'moment']) $(k).disabled = state.view === 'bed'; });
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) player.tick(time, false); });
 const drawPlay = () => { $('play').textContent = playing ? 'Pause' : 'Play'; };
-$('play').addEventListener('click', () => { run = null; playing = !playing; drawPlay(); });
-$('time').addEventListener('input', e => { run = null; playing = false; drawPlay(); time = +e.target.value; });
+const byHand = () => { run = null; held = false; $('said').textContent = ''; };
+$('play').addEventListener('click', () => { byHand(); playing = !playing; drawPlay(); });
+$('time').addEventListener('input', e => { byHand(); playing = false; drawPlay(); time = +e.target.value; });
 // Some clocks show their idea only at certain times. The button turns the hands to a little before such a moment, runs up to it and stops there
-$('moment').addEventListener('click', () => {
-  const { from, at } = def().moment, all = model?.motion.duration; if (!all || shown !== state.id) return;
-  playing = false; drawPlay();
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) time = at % all;
+function toMoment() {
+  asked = !model || shown !== state.id; if (asked) return;            // it starts as soon as the clock is there
+  const { from, at } = def().moment, all = model.motion.duration;
+  held ||= playing; playing = false; drawPlay(); $('said').textContent = '';
+  if (state.view === 'inside' && model.look?.inside?.[1] > 0) $('v-assembled').click();       // nobody sees the hands from behind
+  if (calm.matches) { time = at % all; arrived(); }
   else run = { t: 0, start: time, lead: (from - time + all * 1.5) % all - all / 2, way: (at - from + all) % all };
-});
+}
+$('moment').addEventListener('click', toMoment);
+const arrived = () => { run = null; requestAnimationFrame(() => { $('said').textContent = `The hands stand at ${model.motion.label(time)} now.`; }); };     // for people who do not see the hands
 const soft = k => k * k * (3 - 2 * k);
 function towards(dt) {
   run.t += dt; const a = Math.min(1, run.t / 1.2), b = Math.min(1, Math.max(0, (run.t - 1.4) / 7)), all = model.motion.duration;
-  time = (run.start + run.lead * soft(a) + run.way * soft(b) + all) % all; if (b === 1) { time = def().moment.at % all; run = null; }   // exactly, or rounding shows the minute before
+  time = (run.start + run.lead * soft(a) + run.way * soft(b) + all) % all; if (b === 1) { time = def().moment.at % all; arrived(); }   // exactly, or rounding shows the minute before
 }
 $('sound').addEventListener('click', async () => {
   const on = !player.on; $('sound').setAttribute('aria-pressed', on);
@@ -266,7 +278,7 @@ else document.addEventListener('click', e => { const b = e.target.closest('butto
 
 // ---- Colours follow the page theme --------------------------------------------
 function paint() {
-  const own = def().stage; if (own) document.documentElement.style.setProperty('--stage', `light-dark(${own[0]}, ${own[1]})`); else document.documentElement.style.removeProperty('--stage');   // a clock in the color of the page gets its own wall
+  const own = (MODELS.find(m => m.id === shown) || def()).stage; if (own) document.documentElement.style.setProperty('--stage', `light-dark(${own[0]}, ${own[1]})`); else document.documentElement.style.removeProperty('--stage');   // a clock in the color of the page gets its own wall
   const probe = $('probe'), get = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
   scene.colours({ stage: get('--stage'), road: get('--road'), dash: get('--dash') });
 }
@@ -277,7 +289,7 @@ new MutationObserver(paint).observe(document.documentElement, { attributes: true
 // A clock does not repeat itself: its hands run to the real time by the shorter way and then stay with it
 function follow({ sync, duration }, dt) {
   const goal = sync(), gap = (goal - time + duration * 1.5) % duration - duration / 2;
-  return Math.abs(gap) < 0.4 ? goal : (time + gap * (1 - Math.exp(-dt * 2)) + duration) % duration;
+  return Math.abs(gap) < 0.4 || calm.matches ? goal : (time + gap * (1 - Math.exp(-dt * 2)) + duration) % duration;
 }
 let last = performance.now();
 function loop(now) {

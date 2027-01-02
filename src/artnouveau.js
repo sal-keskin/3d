@@ -22,16 +22,16 @@ export const artnouveau = {
   ],
   words: {
     title: 'Yusufçuklu masa saati',
-    parts: { ...HAND_WORDS, front: 'Ön yüz (göl ve çerçeve)', back: 'Arka gövde (ayaklı)', marks: '60 işaretli halka', lid: 'Arka kapak (nilüfer biçimli)', hour: ['Akrep (nilüfer sapı)', FINE], hourlily: ['Nilüfer çiçeği', FINE],
-      minutefly: ['Yusufçuk (yelkovan)', FINE], minute: ['Yusufçuk göbeği', FINE], minute1: ['Yedek göbek, dar delikli', FINE], minute2: ['Yedek göbek, geniş delikli', FINE] },
+    parts: { ...HAND_WORDS, front: 'Ön yüz (göl ve çerçeve)', back: 'Arka gövde (ayaklı)', marks: 'İşaret halkası', lid: 'Arka kapak (nilüfer biçimli)', hour: ['Akrep (nilüfer sapı)', FINE], hourlily: ['Nilüfer çiçeği', FINE],
+      minutefly: ['Yusufçuk (yelkovan)', FINE], minute: ['Yusufçuk göbeği', FINE], minute1: ['Yedek yusufçuk göbeği, dar delikli', FINE], minute2: ['Yedek yusufçuk göbeği, geniş delikli', FINE] },
     notes: [
-      'Ön yüz büyük bir parça, 220 x 220 mm tablaya ancak brim olmadan sığıyor. Kabartmalı yüzü yukarı bakacak şekilde, desteksiz basın.',
-      'Ön yüzün üstü en çok görünen yer. Üst yüzey desenini "monotonic" seçin.',
+      'Ön yüz tablanın neredeyse tamamını kaplıyor, brim eklemeyin. Kabartmalı yüzü yukarı bakacak şekilde, desteksiz basın.',
+      'Ön yüzün üstü en çok görünen yer. Üst katman desenini tek yönlü (monotonic) seçin, ütüleme (ironing) yapmayın.',
       'Yusufçuğun kanatları ince ve delikli. Tabla soğumadan sökmeyin, kanatlardan çekmeyin.',
       'Stokta varsa mat PLA kullanın. İpek (silk) ve parlak filament istemiyorum.',
       'Ön yüzü ve yusufçuğu iki düz karton arasında paketleyin.',
     ],
-    checks: () => ['Halkadaki 60 işaret, elle bastırınca ön yüzün yarıklarına arkadan oturmalı. Yarıklarda ip veya çapak kalmasın. Damlaların yanındaki ince çıkıntılar bilerek var, halkayı sıkı tutuyorlar.', 'Arka kapak, arka gövdedeki yuvarlak kutuya elle bastırınca hafif bir tık sesiyle geçmeli.', 'Yusufçuk, göbeğin yuvarlak çıkıntısına elle ve sıkıca geçmeli.', HAND_CHECK],
+    checks: () => ['İşaret halkasındaki 60 işaret, ön yüzün yarıklarına arkadan girmeli. Denerken yarıya kadar itmeniz yeterli. Yarıklarda iplik veya çapak kalmasın.', 'Damla biçimli 12 işaretin yanlarında ince çıkıntılar var. Halkayı onlar sıkı tutuyor, temizlemeyin.', 'Arka kapak, arka gövdedeki yuvarlak kutuya elle bastırınca hafif bir tık sesiyle geçmeli.', 'Yusufçuk, kendi göbeğinin yuvarlak çıkıntısına elle ve sıkıca geçmeli.', HAND_CHECK.replace('Akrep ve yelkovanların', 'Akreplerin ve yusufçuk göbeklerinin')],
   },
 };
 
@@ -141,9 +141,9 @@ export function buildArtnouveau(p) {
     lift(circle(8), 0, 3.2), ...Array.from({ length: 12 }, (_, i) => raise([spot, 0], [spot, 0.8], [[[-0.4, 7.7], [0.4, 7.7]], 3.2], [[[0, RIM]], 1.6]).rotate(0, 0, i * 30))]).subtract(core(POST + p.press, -1)).add(crush(POST, 0, 3.2, 6, 30)).subtract(cyl(0.7, POST + p.press + 0.7, POST + p.press)).translate(0, 0, low2 + 1);
   const cap = Math.max(hands.top, low2 + 5.2);
   for (const q of parts) {
-    if (q.id.startsWith('hour')) { q.solid = q.solid.add(hourTop); continue; }
+    if (q.id.startsWith('hour')) { q.solid = q.solid.add(hourTop).subtract(union([-11, -14].slice(0, +q.id.slice(4)).map(y => cyl(0.5, 0.8).translate(0, y, low1 - 0.01)))); continue; }          // dots below the spares
     const hollow = union(cyl(30, HUB.minute + 0.1).translate(0, 0, low2 - 0.1).subtract(q.solid).decompose().filter(c => c.boundingBox().min[2] < low2)), ringAt = (r, z) => [oval(0, 0, r, r, segs(POST)), z];                    // the hollow for the shaft stays free
-    q.solid = q.solid.add(raise(ringAt(POST, low2), ringAt(POST, low2 + 3.6), ringAt(POST - 0.5, low2 + 4.2), ringAt(4.4, (low2 + 4.2 + cap * 2) / 3), ringAt(2.2, cap)).subtract(hollow));
+    q.solid = q.solid.add(raise(ringAt(POST, low2), ringAt(POST, low2 + 3.6), ringAt(POST - 0.5, low2 + 4.2), ringAt(4.4, (low2 + 4.2 + cap * 2) / 3), ringAt(2.2, cap)).subtract(hollow)).subtract(union([-15, 15].slice(0, +q.id.slice(6)).map(a => cyl(0.5, 0.8).translate(0, 7.9, low2 - 0.01).rotate(0, 0, a))));
     q.name = q.id === 'minute' ? 'Hub of the dragonfly' : q.name.replace('minute hand', 'hub');
   }
 
@@ -159,20 +159,20 @@ export function buildArtnouveau(p) {
     ...parts,
   ];
   const inst = [{ part: 'front', at: still, away: [0, 0, 0] }, { part: 'marks', at: still, away: out(-40) }, { part: 'back', at: still, away: out(-90) }, { part: 'lid', at: still, away: out(-170), shell: true }, ...handInst(hands, stand, out, 45), { part: 'hourlily', at: s => turned(stand, s.h), away: out(52) }, { part: 'minutefly', at: s => turned(stand, s.m), away: out(108) }];
-  const placed = union([front, back]).transform(e), foot = placed.slice(0.1).bounds(), size = placed.boundingBox(), w0 = size.max[0] - size.min[0], tall = [size.min[2], size.max[2]];
+  const placed = union([front, back]).transform(e), foot = placed.slice(0.1).bounds(), size = placed.boundingBox(), w0 = size.max[0] - size.min[0], tall = [size.min[2], size.max[2]], three = p.sizes === 'three';
   return { parts: all, inst, bought: [...movementBought(p, WALL, stand, out, -130)], motion: clockMotion(), wall: WALL, inside: true, foot: [foot.min[0], foot.max[0], foot.min[1], foot.max[1]],
     look: { assembled: [0.35, -1.3, 0.25], exploded: [1.3, -0.95, 0.4], inside: [-0.7, 1.2, 0.5] },
     shopping: [BUY.movement, BUY.battery],
     steps: [
       'Lay the front on its face on a thick folded towel. Put the ring with the 60 marks on it, marks down, the long side without notches next to the feet. Press on the back of every drop until all marks stand out in front.',
       'Put the back part on top. Its two legs and two leaves drop into the four notches of the ring.',
-      `${HAND_STEPS.movement} This nut holds the whole clock together, so make it firm.`,
-      'Stand the clock up. Leave the metal hands in the bag. Try the hour hand on the shaft, still without its flower. If it is loose, take the one with one dot below. If it is too tight, take the one with two dots.',
-      'Press the water lily onto the round peg of the hand that fits. Then push the hand on again, so that the flower is at 12. Leave a gap as thin as a bank card to the pond.',
-      'Find the small round hub that fits the thin shaft in the same way. Press the dragonfly over it on a table, then push both on with the head at 12. Press on the middle, never on the wings.',
+      `${HAND_STEPS.movement.replace('Put the brass', 'Now hold all parts together and stand the clock on its feet. Put the brass')} This nut holds the whole clock together, so make it firm.`,
+      `Leave the metal hands in the bag.${three ? ' Try the hour hand on the shaft, still without its flower. If it is loose, take the one with one dot below. If it is too tight, take the one with two dots. Then pull it off again.' : ' This clock has no second hand.'}`,
+      `Press the water lily onto the round peg of the hour hand, so that the stem lies in the slot under the flower. Then push the hand on with the flower at 12. Leave about 3 mm between the stem and the flat pond, so that the flower passes over the lily leaves. Do not press the hand down to the stop.`,
+      `${three ? 'Find the small round hub that fits the thin shaft in the same way. Press the dragonfly over it on a table' : 'Put the small round hub on a table and press the dragonfly over it'}, then push both on with the head at 12. Press on the middle, never on the wings.`,
       'Turn the small wheel on the back of the movement through 12 hours and check that nothing touches. Then put the battery in and set the time.',
       'Click the lily lid onto the box behind, with its opening over the small wheel. So you can set the time without taking it off. For a new battery, pull the lid off at the tips of its petals.',
     ],
-    facts: () => [['Size', `${w0.toFixed(0)} × ${(tall[1] - tall[0]).toFixed(0)} × ${(foot.max[1] - foot.min[1]).toFixed(0)} mm`], ['Landings', '11 in 12 hours, one every 65 minutes'], ['Pieces', `8 for the clock${p.sizes === 'three' ? ', 4 spare sizes' : ''}`], ['Movement', 'Silent, 56 × 56 mm, one AA battery']] };
+    facts: () => [['Size', `${w0.toFixed(0)} × ${(tall[1] - tall[0]).toFixed(0)} × ${(size.max[1] - size.min[1]).toFixed(0)} mm`], ['Landings', '11 in 12 hours, one every 65 minutes'], ['Pieces', `8 for the clock${p.sizes === 'three' ? ', 4 spare sizes' : ''}`], ['Movement', 'Silent, 56 × 56 mm, one AA battery']] };
 }
 export default { ...artnouveau, build: buildArtnouveau };

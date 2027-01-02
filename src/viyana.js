@@ -24,15 +24,15 @@ export const viyana = {
   ],
   words: {
     title: 'Kareli duvar saati',
-    parts: { ...HAND_WORDS, front: 'Ön çerçeve (kare delikli)', back: 'Arka kasa (kadranlı)', hours: ['Saat işaretleri (12 kareli ince çerçeve)', FINE], minute: ['Yelkovan göbeği', FINE], minute1: ['Yedek yelkovan göbeği, dar delikli', FINE], minute2: ['Yedek yelkovan göbeği, geniş delikli', FINE], minuteplate: ['Yelkovan çerçevesi', FINE], second: ['Saniye göbeği', FINE], secondplate: ['Saniye çerçevesi', FINE] },
+    parts: { ...HAND_WORDS, front: 'Ön çerçeve (kare delikli)', back: 'Arka kasa (kadranlı)', hours: ['Saat işaretleri çerçevesi (12 kareli)', FINE], minute: ['Yelkovan göbeği', FINE], minute1: ['Yedek yelkovan göbeği, dar delikli', FINE], minute2: ['Yedek yelkovan göbeği, geniş delikli', FINE], minuteplate: ['Yelkovan çerçevesi', FINE], second: ['Saniye göbeği', FINE], secondplate: ['Saniye çerçevesi', FINE] },
     notes: [
       'Ön çerçeve ve arka kasa, önden görünen yüzleri tablaya bakacak şekilde basılıyor. Temiz ve dokulu (textured) PEI tabla kullanın.',
       'Ön çerçevede 340 kadar küçük delik var. İlk katmanı yavaş basın, deliklerin kenarı temiz çıksın.',
       'Ön çerçevenin arkasındaki sekiz ince tırnak kırılgan, parçayı tabladan alırken onlardan tutmayın.',
       'Stokta varsa mat PLA kullanın. İpek (silk) ve parlak filament istemiyorum.',
-      'İnce çerçeveleri tabla soğuyunca bükmeden alın, iki karton arasında düz paketleyin.',
+      'Üç ince çerçeveyi tabla soğuyunca bükmeden alın, iki karton arasında düz paketleyin.',
     ],
-    checks: () => ['Küçük kare deliklerin içinde iplik veya çapak kalmasın.', 'Saat işaretleri çerçevesi, arka kasanın ön yüzündeki kanala elle oturmalı. Tek bir konumda oturuyor.', 'Ön çerçevenin tırnaklarını arka kasaya tık sesine kadar itmeyin, geri çıkarmak zor.', 'Akrep ve iki ince çerçeve düz olmalı, masaya koyunca hiçbir yeri havada kalmamalı.', HAND_CHECK],
+    checks: () => ['Küçük kare deliklerin içinde iplik veya çapak kalmasın.', 'Saat işaretleri çerçevesi, arka kasanın ön yüzündeki kanala elle oturmalı. Tek bir konumda oturuyor.', 'Ön çerçeveyi arka kasaya tık sesine kadar itmeyin, geri çıkarmak zor.', 'Akrep, yelkovan çerçevesi ve saniye çerçevesi masaya koyunca tam düz oturmalı.', HAND_CHECK.replace('Akrep ve yelkovanların', 'Akreplerin ve yelkovan göbeklerinin')],
   },
 };
 
@@ -138,10 +138,10 @@ export function buildViyana(p) {
     shopping: [BUY.movement, BUY.battery, SHOP.screw, { ...BUY.glue, detail: 'One drop for the second hand, and a few more if something feels loose' }],
     steps: [
       'Put the back on the table with the dial up. Lay the thin frame with the 12 hours into the groove around the dial. The big square with four small ones beside it is 12. Only one of the pockets is wide enough for it, so the frame fits in one way only.',
-      'Put the front over the hour squares, with its eight tongues in the eight slots. Press beside each tongue until you have heard eight clicks. Now all three parts hold together. If a corner stands off a little, hold it with one tiny drop of glue.',
-      `Turn the clock over onto a soft towel. The hole for the screw is at the top, at 12. ${HAND_STEPS.movement}`,
-      'You do not need the metal hour and minute hands that came with the movement. Push the hour hand on with its filled corner at 12, and try the small round minute hub on the thin shaft. Start with the ones without a dot. If one is loose, take the one with one dot below. If it is too tight, take the one with two dots.',
-      'Pull the minute hub off again, put it on the table and press the big thin frame over it, flat side down, until it clicks. Then push both on with the filled corner at 12. Press in the middle only, and leave a gap as thin as a bank card to the hour hand.',
+      `Put the front over the hour squares, with its eight tongues in the eight slots.${tilt ? ' It fits in one way only: its four small holes that are not diamonds belong to the four small squares beside 12.' : ''} Press beside each tongue until you have heard eight clicks. Now all three parts hold together. If a corner stands off a little, hold it with one tiny drop of glue.`,
+      `Turn the clock over onto a soft towel. The hole for the screw is at the top, at 12. ${HAND_STEPS.movement.replace('Put the brass', 'Hold it and turn the clock on its back. Put the brass')}`,
+      `You do not need the metal hour and minute hands that came with the movement. Push the hour hand on with its filled corner at 12${p.sizes === 'three' ? ', and try the small round minute hub on the thin shaft. Start with the ones without a dot. If one is loose, take the one with one dot below. If it is too tight, take the one with two dots.' : '.'}`,
+      `${p.sizes === 'three' ? 'Pull the minute hub off again, put it' : 'Put the small round minute hub'} on the table and press the big thin frame over it, flat side down, until it clicks. Then push both on with the filled corner at 12. Press in the middle only, and leave a gap as thin as a bank card under the hour hand, and about 1 mm between the two.`,
       `${HAND_STEPS.middle.replace('the printed second hand', 'the small square hub')} Then press the small frame over the hub until it clicks. If a frame feels loose on its hub, one tiny drop of glue holds it.`,
       `${HAND_STEPS.set} For a perfect line-up, wait until the small frame points at 12 and put the big frame exactly on a minute at that moment.`,
       `Put the screw into the wall, ${hang.rest.toFixed(0)} mm above the place for the middle of the clock. That is about ${((H - hang.rest) / 10).toFixed(0)} cm below its top edge. Leave the head 3 mm out. Hold the clock flat on the wall so that the head goes into the wide hole at the back, and let the clock slide down. It finds the middle by itself.`,

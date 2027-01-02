@@ -23,15 +23,15 @@ export const cintemani = {
   words: {
     title: 'Çintemani duvar saati',
     parts: {
-      ...HAND_WORDS, dish: 'Tabak (saat gövdesi)', white: 'Kabartma desenli halka', dots: 'On sekiz noktalı halka', hourplate: ['Akrep diski', FINE], minuteplate: ['Yelkovan halkası', FINE],
+      ...HAND_WORDS, dish: 'Tabak (saat gövdesi)', white: 'Desenli halka (kabartmalı)', dots: 'Noktalı halka', second: ['Saniye ibresi (konik)', FINE], hourplate: ['Akrep diski', FINE], minuteplate: ['Yelkovan halkası', FINE],
       hour: ['Akrep göbeği', FINE], hour1: ['Yedek akrep göbeği, dar delikli', FINE], hour2: ['Yedek akrep göbeği, geniş delikli', FINE], minute: ['Yelkovan göbeği', FINE], minute1: ['Yedek yelkovan göbeği, dar delikli', FINE], minute2: ['Yedek yelkovan göbeği, geniş delikli', FINE],
     },
     notes: [
-      'Tabak, akrep diski ve yelkovan halkası yüzüstü basılıyor, görünen yüzleri tablaya bakıyor. Temiz tabla kullanın. Varsa düz (smooth) PEI tabla daha iyi, yüzey çini gibi parlak olur.',
+      'Tabak, akrep diski ve yelkovan halkası yüzüstü basılıyor, görünen yüzleri tablaya bakıyor. Temiz tabla kullanın. Varsa düz (smooth) PEI tabla daha iyi, yüzey çini gibi parlak olur. Parlaklık tabladan gelsin, ipek (silk) filament istemiyorum.',
       'Tabla düzeninde yelkovan halkası desenli halkanın ortasında, akrep diski noktalı halkanın ortasında duruyor. Böylece her renge bir tabla yetiyor.',
       'Yelkovan halkası çok ince. Tabla iyice soğuyunca bükmeden alın, iki karton arasında düz paketleyin.',
     ],
-    checks: () => ['Desenli halkayı arkadan bastırınca desen tabağın yarıklarını doldurmalı.', 'On sekiz nokta, desenli halkanın deliklerinden geçmeli. Noktalı halkayı tık sesine kadar itmeyin, geri çıkarmak zor.', 'Yelkovan halkası düz olmalı, masaya koyunca hiçbir yeri havada kalmamalı.', HAND_CHECK],
+    checks: () => ['Desenli halkayı arkadan bastırınca desen tabağın yarıklarını doldurmalı.', 'Noktalı halkadaki 18 nokta, desenli halkanın deliklerinden geçmeli. Halkayı tık sesine kadar itmeyin, geri çıkarmak zor.', 'Yelkovan halkası ve akrep diski yüzüstü masaya koyunca tam düz oturmalı.', HAND_CHECK.replace('yelkovanların', 'yelkovan göbeklerinin')],
   },
 };
 
@@ -129,10 +129,10 @@ export function buildCintemani(p) {
     steps: [
       'Lay the dish on its face on a folded towel. Press the ring with the pattern in from behind until the pattern fills all the slots. It fits in six positions and all of them are right.',
       'Put the ring with the 18 dots on from behind: every dot goes through a hole in the pattern. Press close to the round wall until it clicks all around. Now the three parts hold each other.',
-      `The hook inside the round wall is at 12. ${HAND_STEPS.movement}`,
-      'The disc and the big ring each sit on a small cone. Find the right cones first: the short ones go on the thick shaft, the tall ones on the thin shaft. Start with a cone without a dot. If it is loose, take the one with one dot. If it is too tight, take the one with two dots. Then pull the cones off again.',
+      `The hook inside the round wall is at 12. ${HAND_STEPS.movement.replace('Put the brass', 'Hold it and turn the clock on its back. Put the brass')}`,
+      `The disc and the big ring each sit on a small cone. ${p.sizes === 'three' ? 'Find the right cones first: the short ones go on the thick shaft, the tall ones on the thin shaft. Start with a cone without a dot. If it is loose, take the one with one dot. If it is too tight, take the one with two dots. Then pull the cones off again.' : 'The short one is for the thick shaft, the tall one for the thin shaft.'}`,
       'The low ribs are on the back of the disc and of the big ring. Put the disc over the short cone from the front, and the big ring over the tall one. Fix each with three tiny drops of glue from behind and let them dry lying flat.',
-      'Push the disc on so that its two stripes are at 12. Then push the ring on so that its three holes are at 12. Press in the middle only, and leave a gap as thin as a bank card between them.',
+      'Push the disc on so that its two stripes are at 12. Then push the ring on so that its three holes are at 12. Press in the middle only, and leave a gap as thin as a bank card under each of them.',
       HAND_STEPS.middle,
       HAND_STEPS.set,
       `Put the screw into the wall, ${hang.rest.toFixed(0)} mm above the place for the middle of the clock, and leave its head 3 mm out. Hold the clock flat on the wall so that the head goes into the wide hole of the hook, and let the clock slide down 6 mm. For a new battery, lift it off: the back is open.`,

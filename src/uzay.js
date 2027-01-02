@@ -9,7 +9,7 @@ import { HUB, FIT, PRESS, SLIDE, BUY, HAND_STEPS, HAND_WORDS, HAND_CHECK, MOVEME
 const DEG = Math.PI / 180, FINE = { layer: 0.12 };
 
 export const uzay = {
-  id: 'uzay', family: 'school', school: 'Space Age, 1957 to 1975',
+  id: 'uzay', family: 'school', school: 'Space Age, 1960s and early 1970s',
   title: 'Eclipse', tab: 'Eclipse',
   tagline: 'The sun shows the hour, the dash shows the minute. The dash also carries a dark moon that you do not see until it covers the sun, 11 times in 12 hours.',
   moment: { label: 'Cover the sun', at: 12 * 3600 / 11, from: 48 * 60 },
@@ -22,15 +22,15 @@ export const uzay = {
   ],
   words: {
     title: 'Güneş tutulmalı masa saati',
-    parts: { ...HAND_WORDS, hour: ['Güneşli akrep', FINE], hour1: ['Yedek güneşli akrep, dar delikli', FINE], hour2: ['Yedek güneşli akrep, geniş delikli', FINE], body: 'Saat gövdesi (halka)', foot: ['Saat ayağı', FINE], dial: 'Kadran', minuteplate: ['Ay plakası (yelkovanın üstüne geçer)', FINE], dot: ['Saniye noktası', FINE] },
+    parts: { ...HAND_WORDS, hour: ['Akrep (güneş diskli)', FINE], body: 'Saat gövdesi (halka)', foot: ['Saat ayağı', FINE], dial: 'Kadran', minuteplate: ['Ay plakası (yelkovanın üstüne geçer)', FINE], dot: ['Saniye noktası', FINE] },
     notes: [
-      'Saat gövdesi sırtüstü ve desteksiz basılıyor. Ön kenarı yuvarlak, orada katman basamakları kolay görünür. Üstteki 10 mm için katman yüksekliğini 0,12 mm yapın (değişken katman yüksekliği).',
+      'Saat gövdesi sırtüstü ve desteksiz basılıyor. Ön kenarı yuvarlak, orada katman basamakları kolay görünür. Üstteki 10 mm için katman kalınlığını 0,12 mm yapın (değişken katman yüksekliği).',
       'Gövdede dikiş izini (seam) ayak yuvasının olduğu tarafa getirin, orası altta kalıyor.',
       'Kadran ve ay plakası yüzüstü basılıyor, görünen yüzleri tablaya bakıyor. Temiz ve dokulu (textured) PEI tabla kullanın.',
       'Kadran, ay plakası ve saniye ibresi mat filamentle, aynı makaradan basılsın. Ay, kadranın önünde fark edilmemeli. Bu parçalarda parlak veya ipek (silk) filament istemiyorum. Gövde parlak olabilir.',
       'Akrep ve yelkovanların hepsini aynı anda basın, küçük parçalar arada soğusun.',
     ],
-    checks: () => ['Kadran gövdeye önden girmeli. 60 noktanın hepsi deliklerine denk gelmeli, arkadaki dört tırnak da tık diye oturmalı.', 'Kadranın arkasındaki dört tırnağı kırmayın, tabladan alırken plakanın kenarından kaldırın.', 'Ayak, gövdenin altındaki yuvaya elle girmeli ve tık diye oturmalı.', 'Ay plakası yelkovanın üstüne elle, sıkıca geçmeli.', HAND_CHECK],
+    checks: () => ['Kadran gövdeye önden girmeli. 60 noktanın hepsi deliklerine denk gelmeli, arkadaki dört tırnak da tık diye oturmalı. Çıkarmak için arkadan itin.', 'Kadranı tabladan alırken kenarından kaldırın, arkasındaki dört tırnağı kırmayın.', 'Saat ayağı, gövdenin altındaki yuvaya elle girmeli ve tık diye oturmalı.', 'Ay plakası yelkovanın üstüne elle, sıkıca geçmeli.', HAND_CHECK],
   },
 };
 
@@ -89,7 +89,7 @@ export function buildUzay(p) {
   for (const q of hands.parts) {
     if (q.id === 'minuteplate') { q.name = 'Moon plate'; q.solid = q.solid.add(up(edges, z2, z2 + 0.61)).subtract(up(under.offset(0.2, 'Miter', 2), z2, z2 + UNDER + 0.05)).subtract(slope); }
     else if (q.id.startsWith('minute')) { q.solid = q.solid.add(up(under, z2, z2 + UNDER)).add(up(bars, z2, z2 + 0.6 + PLATE + PROUD)); q.name = q.name.replace('hub', 'hand'); }
-    else if (q.id.startsWith('hour')) q.solid = q.solid.subtract(bevel).add(up(rect(-1.7, 1.7, HUB.hour + 0.7, R - sun + 1), z1, z1 + 1.2));
+    else if (q.id.startsWith('hour')) q.solid = q.solid.subtract(bevel).add(up(rect(-1.7, 1.7, HUB.hour + 0.7, R - sun + 1), z1, z1 + 1.2)).subtract(union([12, 15].slice(0, +q.id.slice(4)).map(y => cyl(0.5, 0.8).translate(0, y, z1 - 0.01))));          // dots below the spares
     else if (q.id === 'second') q.solid = q.solid.add(up(weight, z3, z3 + CW));
   }
   [14, 14, -14].forEach((a, i) => { const q = hands.parts.find(h => h.id === 'hour' + (i || '')); if (q) q.print = s => s.rotate(0, 0, 90 + a); });              // turned so that the three suns fit into the corners beside the body
@@ -112,13 +112,13 @@ export function buildUzay(p) {
     shopping: [BUY.movement, BUY.battery, BUY.glue],
     steps: [
       'Lay the body on its back. Put the dial in from the front, with its biggest hole over the biggest dot. Press near the edge, all around, until all 60 dots fill their holes and the dial has clicked four times.',
-      HAND_STEPS.movement,
-      'You do not need the metal hour and minute hands that came with the movement. First find the printed ones that fit: start with the hands without a dot. If one is loose, take the one with one dot below. If it is too tight, take the one with two dots.',
+      `The biggest dot is at the top, at 12. ${HAND_STEPS.movement}`,
+      `You do not need the metal hour and minute hands that came with the movement.${p.sizes === 'three' ? ' First find the printed ones that fit: start with the hands without a dot. If one is loose, take the one with one dot below. If it is too tight, take the one with two dots.' : ''}`,
       'Lay your minute hand on the table and press the moon plate onto it from above until it lies flat, with the dash in its slot. If the plate is loose, hold it with a tiny drop of super glue.',
-      'Push the hour hand on so that the sun stands at 12, then the minute hand, also at 12. Press straight and gently, and leave a gap as thin as a bank card between them.',
+      'Push the hour hand on so that the sun stands at 12, then the minute hand, also at 12. Press straight and gently, and leave a gap as thin as a bank card under each of them.',
       'Now look from right in front: the moon must stand in the middle of the sun, with the same thin ring all around. If not, hold the sun and turn the minute hand a little.',
       `${HAND_STEPS.middle} Press the round dot into the small hole at the other end.`,
-      'Push the second hand on, again with a thin gap. Then push the foot into the hole under the body until it clicks, and stand the clock up.',
+      'Push the second hand on, again with a thin gap. Then push the foot into the hole under the body until it clicks. It goes in one way round only. Stand the clock up.',
       'Turn the small wheel on the back of the movement through 12 hours and check that no hand touches another. Then put the battery in and set the time. You reach both from behind, nothing has to come off.',
       'If you ever want to take the dial out, push it from behind with both thumbs.',
     ],

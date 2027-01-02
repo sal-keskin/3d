@@ -5,24 +5,25 @@ export const MATERIALS = {
   PETG: { name: 'PETG', density: 1.27 },
   TPU: { name: 'TPU', density: 1.21 },
 };
-const LINE = 0.45, SKIN = 0.9;   // width of one wall line, thickness of solid top and bottom (mm)
+const LINE = 0.45;               // width of one wall line (mm)
 const SMALL = 70;                // slicers fill areas below this solid (mm2)
 
 export function layerStats(solid, walls) {
   const b = solid.boundingBox(), z0 = b.min[2], h = b.max[2] - z0;
-  const n = Math.max(3, Math.min(90, Math.round(h / SKIN))), dz = h / n;
+  const [step, skin] = h > 20 ? [0.9, 0.9] : [0.5, 1];               // thickness of a layer here, and of the solid top and bottom. Flat plates are mostly top and bottom, so low parts need finer layers
+  const n = Math.max(3, Math.min(90, Math.round(h / step))), dz = h / n;
   const inset = [], area = [];
   for (let i = 0; i < n; i++) {
     const s = solid.slice(z0 + (i + 0.5) * dz);
     area.push(s.area());
     inset.push(s.offset(-walls * LINE, 'Miter', 2));
   }
-  const reach = Math.max(1, Math.round(SKIN / dz));
+  const reach = Math.max(1, Math.round(skin / dz));
   let total = 0, sparse = 0;
   for (let i = 0; i < n; i++) {
     total += area[i] * dz;
     if (i < reach || i >= n - reach || inset[i].isEmpty()) continue;
-    const s = inset[i].intersect(inset[i - reach]).intersect(inset[i + reach]);
+    let s = inset[i]; for (let k = 1; k <= reach && !s.isEmpty(); k++) s = s.intersect(inset[i - k]).intersect(inset[i + k]);
     for (const c of s.decompose()) if (c.area() > SMALL) sparse += c.area() * dz;
   }
   const v = solid.volume();

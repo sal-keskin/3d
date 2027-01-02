@@ -32,7 +32,8 @@ export function createCamera(model, colors) {
       for (const i of model.inst) { const p = model.parts.find(q => q.id === i.part), m = new THREE.Mesh(made[p.id] ||= smooth(p.view, p.crease), mats[p.color]); m.matrixAutoUpdate = false; m.matrix.copy(i.at(s)); g.add(m); }
       const bought = paint('#eef0ee');                                 // without the monitor a hat would float in the air
       for (const b of model.bought) if (b.kind === 'monitor') { const m = new THREE.Mesh(made.monitor ||= new THREE.BoxGeometry(b.w, b.w, b.d).translate(0, 0, -b.d / 2), bought); m.matrixAutoUpdate = false; m.matrix.copy(b.at(s)); g.add(m); }
-      const pic = shoot(g, new THREE.Vector3(0.6, -1.25, 0.42), w, h); Object.values(made).forEach(q => q.dispose()); Object.values(mats).forEach(q => q.dispose()); return pic;
+      const front = model.look?.assembled; if (front) sun.position.set(-0.6, -1.3, 1);          // the same side as on the page, with light on the face
+      const pic = shoot(g, new THREE.Vector3(...(front || [0.6, -1.25, 0.42])), w, h); sun.position.set(-0.6, -0.5, 1.2); Object.values(made).forEach(q => q.dispose()); Object.values(mats).forEach(q => q.dispose()); return pic;
     },
     close() { renderer.dispose(); renderer.forceContextLoss(); },
   };

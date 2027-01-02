@@ -1,5 +1,5 @@
 export const variants = [{}, { wings: 'bold', screw: 10.5 }, { size: 181, screw: 12, slide: 0.3, press: 0 }, { size: 181, wings: 'bold', screw: 7, hourShaft: 6.2, minuteShaft: 4.2, press: 0.2 }, { size: 193, screw: 12, hourShaft: 6.2, minuteShaft: 4.2, slide: 0.1, press: 0 }, { size: 197, screw: 7, hourShaft: 4.8, minuteShaft: 2.8, sizes: 'one', slide: 0.3, press: 0.2 },
-  { size: 185, wings: 'bold', slide: 0.1 }, { size: 205, screw: 8 }, { size: 189, press: 0.2 }, { size: 201, wings: 'bold', slide: 0.3, press: 0 }];                  // every step of the size once
+  { size: 185, wings: 'bold', slide: 0.1 }, { size: 205, screw: 8 }, { size: 189, press: 0.2 }, { size: 201, wings: 'bold', slide: 0.3, press: 0 }, { screw: 7, hourShaft: 4.8, minuteShaft: 2.8 }];                  // every step of the size once, and the shortest grip of the hour hands
 export const allow = { 'front+marks': 3, 'hour+hourlily': 0.6, 'minute+minutefly': 1 };                     // thin ribs that are squeezed on purpose
 export const most = 12, beds = 4;                                                                          // green needs two beds: the frame fills one alone
 

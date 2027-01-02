@@ -102,6 +102,10 @@ function handsOf(name, model, p) {
   ok(wall > 1.9, `${name}: model.wall is missing`); if (!(wall > 0)) return;
   const at = (id, move = [0, 0, 0]) => { const i = model.inst.find(q => q.part === id.replace(/\d/, '')); return model.parts.find(q => q.id === id).solid.transform(i.at(rest).elements).translate(...move); };
   const all = k => model.parts.map(q => q.id).filter(q => new RegExp(`^${k}\\d?$`).test(q)), still = model.inst.filter(i => !/^(hour|minute|second)/.test(i.part) && !i.shell).map(i => at(i.part));
+  // The sizes of a hand look the same, only the small holes below tell them apart. And with the brass washer under it the nut stands 0.5 mm higher than drawn
+  const pips = id => { const s = model.parts.find(q => q.id === id).solid; return s.slice(s.boundingBox().min[2] + 0.2).toPolygons().filter(l => { const a = l.reduce((n, [x0, y0], i) => { const [x1, y1] = l[(i + 1) % l.length]; return n + (x0 * y1 - x1 * y0) / 2; }, 0); return a < -0.3 && a > -2.3; }).length; };
+  for (const k of ['hour', 'minute']) for (const id of all(k)) ok(pips(id) - pips(k) === (+id.slice(-1) || 0), `${name}: ${id} has ${pips(id) - pips(k)} dots below`);
+  for (const id of all('hour')) ok(model.parts.find(q => q.id === id).solid.intersect(cyl(3.05, 6.6)).volume() < 0.01, `${name}: ${id} touches the nut when the brass washer lies under it`);
   for (const k of ['hour', 'minute']) for (const id of all(k)) {                                                       // length of the straight hole that really sits on the shaft
     const s = model.parts.find(q => q.id === id).solid, end = p.screw - wall + MOVEMENT[k][1], b = p[k + 'Shaft'] / 2 + p.press + { '': 0, 1: HANDS[k][1], 2: HANDS[k][2] }[id.replace(k, '')] / 2;
     let grip = 0; for (let z = end - 0.25; z > 0 && s.slice(z).intersect(circle(b + 0.15)).area() > 0.3 * b; z -= 0.1) grip += 0.1;

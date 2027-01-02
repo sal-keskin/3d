@@ -23,18 +23,18 @@ export const konstruktivizm = {
   ],
   words: {
     title: 'Kamalı duvar saati',
-    parts: { ...HUB_WORDS, body: 'Eğik kare (saat kasası)', sheet: 'Arka parça (60 işaretli)', bar: 'Uzun çubuk', hourplate: ['Kama kesikli disk (akrep)', FINE], minute: ['Kama (yelkovan)', FINE], minute1: ['Yedek kama, dar delikli', FINE], minute2: ['Yedek kama, geniş delikli', FINE], second: ['Saniye ibresi', FINE], dot: ['Saniye noktası', FINE] },
+    parts: { ...HUB_WORDS, body: 'Eğik kare (saat kasası)', sheet: 'Arka parça (60 işaretli)', bar: 'Uzun çubuk', hourplate: ['Kesikli disk (akrep)', FINE], minute: ['Kama (yelkovan)', FINE], minute1: ['Yedek kama, dar delikli', FINE], minute2: ['Yedek kama, geniş delikli', FINE], second: ['Saniye ibresi', FINE], dot: ['Saniye noktası', FINE] },
     notes: [
-      'Arka parça neredeyse bütün tablayı kaplıyor, bu yüzden dosyada çapraz duruyor. Yönünü değiştirmeyin, düz çevrilirse tablaya sığmaz.',
-      'Kesikli disk, arka parçanın ortasındaki boşlukta aynı tablada basılabilir.',
+      'Arka parça neredeyse bütün tablayı kaplıyor. Taşmasın diye dosyada çapraz duruyor, yönünü değiştirmeyin.',
+      'Üç tabla yetiyor. Hazır tabla dosyasında kesikli disk, arka parçanın ortasındaki boşlukta duruyor.',
       'Eğik kare ve uzun çubuk yüzüstü basılıyor, görünen yüzleri tablaya bakıyor. Temiz ve dokulu (textured) PEI tabla kullanın.',
-      'Arka parçanın, diskin ve kamanın görünen yüzü üstte kalıyor. Üst katmanları yavaş basın, ütüleme (ironing) yapmayın.',
+      'Arka parçanın, kesikli diskin ve kamaların görünen yüzü üstte kalıyor. Üst katmanları yavaş basın, ütüleme (ironing) yapmayın.',
       'Stokta varsa mat PLA kullanın. İpek (silk) ve parlak filament istemiyorum.',
       'Eğik karenin içinde dört geniş ve iki küçük tırnak var, onları kırmayın. Parçayı tabladan alırken tırnaklardan tutmayın.',
-      'Disk, kama ve ibreler ince. Tabla soğuyunca bükmeden alın, iki karton arasında düz paketleyin.',
+      'Kesikli disk, akrep göbekleri ve saniye ibresi ince. Tabla soğuyunca bükmeden alın, balonlu naylona sarıp düz paketleyin.',
       'Arka parçanın kenarından üç ince çubuk çıkıyor. Paketlerken kırılmamalarına dikkat edin.',
     ],
-    checks: () => ['Arka parçadaki 60 işaret, eğik karenin yarıklarına elle bastırınca girmeli. Dört geniş tırnak tık diye oturuyor.', 'Yarıkların içinde iplik veya çapak kalmasın.', 'Disk düz olmalı, masaya koyunca hiçbir yeri havada kalmamalı.', 'Akrep göbeği, diskteki kesiğin içine boşluksuz ama zorlamadan oturmalı.', HAND_CHECK],
+    checks: () => ['Arka parçadaki 60 işaret, eğik karenin yarıklarına arkadan girmeli. Tık sesine kadar itmenize gerek yok.', 'Yarıkların içinde iplik veya çapak kalmasın.', 'Kesikli disk düz olmalı, masaya koyunca hiçbir yeri havada kalmamalı.', 'Akrep göbekleri, diskteki kesiğin içine zorlamadan oturmalı.', HAND_CHECK.replace('Akrep ve yelkovanların', 'Akrep göbeklerinin ve kamaların')],
   },
 };
 
@@ -95,8 +95,8 @@ export function buildKonstruktivizm(p) {
   const button = up(circle(3.8), 0, 0.4).add(up(circle(3.5), 0.39, 0.7)).add(up(circle(1.25), -THIN, 0.01)).translate(0, d.dot, z3 + THIN);
   for (const q of hands.parts) {
     if (q.id !== 'second') q.note = { 1: 'One dot below', 2: 'Two dots below' }[q.id.slice(-1)];                                              // hub and wedge lie flat on the bed and hold without a brim
-    if (q.id.startsWith('hour')) q.name = q.name.replace('hand', 'hub');
-    else if (q.id.startsWith('minute')) { q.solid = q.solid.add(roof); q.name = q.id === 'minute' ? 'Wedge' : `Spare wedge, ${q.id === 'minute1' ? 'narrow' : 'wide'} hole`; }
+    if (q.id.startsWith('hour')) q.name = q.name.replace('hand', 'cone');
+    else if (q.id.startsWith('minute')) { q.solid = q.solid.add(roof).subtract(union([13.5, 16.5].slice(0, +q.id.slice(6)).map(y => cyl(0.5, 0.8).translate(0, y, z2 - 0.01)))); q.name = q.id === 'minute' ? 'Wedge' : `Spare wedge, ${q.id === 'minute1' ? 'narrow' : 'wide'} hole`; }
     else {
       // The cap is an upright cone on a round plate that sits off the middle, just as far as the arm needs for its balance
       const cone = q.solid, hole = cone.intersect(cyl(40, HUB.rim + 0.01)).hull().subtract(cone), base = s => bevel(circle(CAM).translate(0, -s), z3, z3 + CAMT, 0.5), pull = list => { const g = middle(list); return g.y * g.grams; }, need = pull([cone, button]), full = s => base(s).subtract(cone).subtract(hole);
@@ -112,7 +112,7 @@ export function buildKonstruktivizm(p) {
     { id: 'bar', name: 'Long bar', qty: 1, color: 'c', solid: long, print: q => flip(q.rotate(0, 0, 238)), note: 'Prints on its face' },
     { id: 'hourplate', name: 'Disc with the cut', qty: 1, color: 'b', solid: plate, print: q => q },
     ...hands.parts,
-    { id: 'dot', name: 'Second dot', qty: 2, color: 'c', solid: button, print: flip, note: 'One is a spare. Use a brim' },
+    { id: 'dot', name: 'Dot of the second hand', qty: 2, color: 'c', solid: button, print: flip, note: 'One is a spare. Use a brim' },
   ];
   const inst = [{ part: 'body', at: still, away: [0, 0, 0] }, { part: 'sheet', at: still, away: out(-75) }, { part: 'bar', at: still, away: out(28) },
     { part: 'hourplate', at: ride('h'), away: out(55) }, { part: 'hour', at: ride('h'), away: out(85) }, { part: 'minute', at: ride('m'), away: out(120) }, { part: 'second', at: ride('s'), away: out(155) }, { part: 'dot', at: ride('s'), away: out(172) }];
@@ -124,9 +124,9 @@ export function buildKonstruktivizm(p) {
       'Lay the square on its face on a soft cloth. Put the sheet on it from above, with the 60 marks facing down. It fits in one way only: the sheet lies in the gaps of the side walls. Press near the four tongues until each one clicks.',
       'Turn the square over. Push the long bar into the two holes in its corner until it clicks. It does not matter which end is up.',
       `Hold the clock so that the long bar is at the bottom left. Now the top is up, and the plate with the wide hole for the screw is above the middle. ${HAND_STEPS.movement}`,
-      `${HAND_STEPS.hubs} Find the right wedge in the same way, then take both off again.`,
-      'Lay the disc on the table with its raised rim up. Put three very small drops of glue on the thin strips in the cut, away from the hole in the middle. Lay the hour hub on the strips, so that it fills the cut, press it down and let it dry.',
-      'Lay the clock on its back. Push the disc on so that its pointer shows 12, then the wedge, also at 12. Press straight and gently in the middle, and leave a gap as thin as a bank card between them.',
+      p.sizes === 'three' ? `The cones with flat arms are the hour cones, they go on the thick shaft. ${HAND_STEPS.hubs} Find the right wedge for the thin shaft in the same way, then take both off again.` : 'You do not need the metal hour and minute hands that came with the movement. The cone with flat arms is the hour cone.',
+      'Lay the disc on the table with its raised rim up. Put three very small drops of glue on the thin strips in the cut, away from the hole in the middle. Lay the hour cone on the strips, so that its flat arms lie in the cut, press it down and let it dry.',
+      'Lay the clock on its back. Push the disc on so that its pointer shows 12, then the wedge, also at 12. Press straight and gently in the middle, and leave a gap as thin as a bank card under each of them.',
       'Now look from right in front: the wedge must lie in the cut, with the same thin dark line on both sides. If not, hold the disc and turn the wedge a little.',
       `${HAND_STEPS.middle} Put a tiny drop of glue into the small hole at the other end and press the round dot on.`,
       HAND_STEPS.set,

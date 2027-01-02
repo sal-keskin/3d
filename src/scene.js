@@ -29,7 +29,7 @@ export function createScene(canvas, { onPick, covered = () => ({ top: 0, right: 
   let dirty = true;
   controls.addEventListener('change', () => { dirty = true; });
 
-  scene.add(new THREE.HemisphereLight('#ffffff', '#9fb0ae', 1.7));
+  const sky = new THREE.HemisphereLight('#ffffff', '#9fb0ae', 1.7); scene.add(sky);
   const sun = new THREE.DirectionalLight('#fff4e0', 2.2);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -187,7 +187,7 @@ export function createScene(canvas, { onPick, covered = () => ({ top: 0, right: 
     const bedGeo = m.parts.map(p => geo(p.bed, p.crease));
     plates.forEach(({ items }, n) => {
       const g = new THREE.Group(); bedGroup.add(g);
-      const sheet = add(g, new THREE.BoxGeometry(BED, BED, 3).translate(BED / 2, BED / 2, -1.55), new THREE.MeshStandardMaterial({ color: '#b9c6c9', roughness: 0.95 }), false);
+      const sheet = add(g, new THREE.BoxGeometry(BED, BED, 3).translate(BED / 2, BED / 2, -1.55), new THREE.MeshStandardMaterial({ color: '#c7d4d7', roughness: 0.95 }), false);
       sheet.userData.bed = true;
       const grid = new THREE.GridHelper(BED, 22, '#8c9ea2', '#a3b2b6'); grid.rotation.x = Math.PI / 2; grid.position.set(BED / 2, BED / 2, 0.02); g.add(grid);
       for (const it of items) {
@@ -315,7 +315,8 @@ export function createScene(canvas, { onPick, covered = () => ({ top: 0, right: 
   function dress() {
     undress();
     const hung = model?.look?.wall !== undefined && view !== 'bed'; floor.visible = !hung; wall.visible = hung && view === 'assembled'; if (hung) wall.position.y = model.look.wall;
-    root.visible = view !== 'bed'; bedGroup.visible = view === 'bed'; road.visible = view !== 'bed' && modelId === 'buggy';
+    root.visible = view !== 'bed'; bedGroup.visible = view === 'bed'; sky.intensity = view === 'bed' ? 1.45 : 1.7; sun.intensity = view === 'bed' ? 1.7 : 2.2;          // parts on the bed face the light, and light colors would turn white
+    road.visible = view !== 'bed' && modelId === 'buggy';
   }
   function setView(v, instant) {
     view = v; explodeTo = v === 'exploded' ? 1 : 0;

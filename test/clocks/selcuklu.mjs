@@ -1,6 +1,6 @@
 import { hangs } from '../hang.mjs';
 import { middle } from '../../src/hang.js';
-export const variants = [{}, { panels: 'plain', marks: 'none' }, { screw: 12, slide: 0.3, press: 0 }, { screw: 7, hourShaft: 6.2, minuteShaft: 4.2, press: 0.2, slide: 0.1 }, { screw: 12, hourShaft: 4.8, minuteShaft: 2.8, sizes: 'one', panels: 'plain', slide: 0.1 }, { screw: 8, slide: 0.2, marks: 'none', press: 0.15 }, { screw: 7, hourShaft: 4.8, minuteShaft: 2.8, press: 0, slide: 0.25, sizes: 'one' }];
+export const variants = [{}, { panels: 'plain', marks: 'none' }, { screw: 12, slide: 0.3, press: 0 }, { screw: 7, hourShaft: 6.2, minuteShaft: 4.2, press: 0.2, slide: 0.1 }, { screw: 12, hourShaft: 4.8, minuteShaft: 2.8, sizes: 'one', panels: 'plain', slide: 0.1 }, { screw: 8, slide: 0.2, marks: 'none', press: 0.15 }, { screw: 7, hourShaft: 4.8, minuteShaft: 2.8, press: 0, slide: 0.25, sizes: 'one' }, { screw: 9.5, hourShaft: 6.2, minuteShaft: 2.8, press: 0.1, slide: 0.1, panels: 'plain' }];
 export const most = 13, beds = 3;                                       // frame, front, back, two hubs with plates, second hand, its cap, four spare hubs. The round net fits into the opening of the frame, the small star into the hole of the front
 
 const R = 75, DEG = Math.PI / 180, at = (a, r) => [r * Math.sin(a * DEG), r * Math.cos(a * DEG)];

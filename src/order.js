@@ -42,8 +42,8 @@ export function orderOf(def, model, params, colors, print) {
   const notes = [
     'Parçalar desteksiz basılacak şekilde tasarlandı. Dilimleme programı uyarı verse de destek eklemeyin.',
     'Dosya adının sonundaki sayı, o parçadan kaç adet basılacağını gösterir.',
-    'Hazır tabla (3MF) dosyalarında yalnızca parçaların yerleşimi var. Baskı ayarlarını yukarıdaki listeden girin.',
-    'Brim kalıntılarını ve baskı ipliklerini (stringing) temizleyin. Zımpara, boya ve yapıştırma istemiyorum, montajı ben yapacağım.',
+    `Hazır tabla (3MF) dosyalarında yalnızca yerleşim var. Ayarları listeden girin${thin.length ? ', katmanı her parçada ayrı seçin' : ''}.`,
+    `${brim.length ? 'Brim kalıntılarını ve baskı' : 'Baskı'} ipliklerini (stringing) temizleyin. Zımpara, boya ve yapıştırma istemiyorum, montajı ben yapacağım.`,
     ...(words.first ? ['İpek (silk) filament kullanmayın, parçalar birbirine sürtünerek çalışıyor.', words.first] : []),
     ...(words.notes || []),
     `Renk kodları yaklaşık. Aynı renk stokta yoksa en yakın tonu yazın, onaylayayım.`,
@@ -51,7 +51,7 @@ export function orderOf(def, model, params, colors, print) {
   ];
   const checks = words.checks(params), pieces = groups.reduce((s, g) => s + g.pieces, 0), room = p => Math.max(p.size[0], p.size[1]) * 1e4 + p.size[0] * p.size[1] * p.size[2] / 1e4, biggest = model.parts.reduce((m, p) => room(p) > room(m) ? p : m).size;
   const tight = 'Parçaları denedikten sonra yine ayırın. Biri sıkı gelirse yatay ölçü telafisini (XY compensation) ayarlayıp yalnızca o parçayı yeniden basın.';
-  const facts = [['Parça', `${pieces} adet (${rows.length} STL dosyası)`], ['Toplam ağırlık', `yaklaşık ${heavy(total)} g`], ['Tablada en uzun parça', `${biggest.map(n => Math.ceil(n)).join(' × ')} mm`]];
+  const facts = [['Parça', `${pieces} adet (${rows.length} STL dosyası)`], ['Toplam ağırlık', `yaklaşık ${heavy(total)} g`], ['En büyük parça', `${biggest.map(n => Math.ceil(n)).join(' × ')} mm`]];
   const message = [
     'Merhaba,', '', 'Aşağıdaki 3D baskı işi için fiyat ve teslim süresi öğrenmek istiyorum. STL dosyaları, hazır tabla düzenleri (3MF) ve resimli sipariş formu ekteki ZIP dosyasında.', '',
     `İş: ${words.title}`, ...facts.map(([a, b]) => `${a}: ${b}`), ...groups.map(g => `${cap(g.colour)} ${g.material} (${g.hex}): ${g.pieces} adet, yaklaşık ${g.grams} g`), '',

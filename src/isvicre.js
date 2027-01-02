@@ -12,9 +12,9 @@ const FINE = { layer: 0.12 };
 export const isvicre = {
   id: 'isvicre', family: 'school', school: 'Swiss Style, 1950s and 1960s',
   title: 'Poster', tab: 'Poster',
-  tagline: 'Black rings with a gap, and the missing pieces are the hands. The front edge of each piece shows the time. At 12:00 both rings are complete.',
+  tagline: 'Two rings with a gap, and the missing pieces are the hands. The front edge of each piece shows the time. At 12:00 both rings are complete.',
   moment: { label: 'Close the rings', at: 0, from: 11.5 * 3600 },
-  colors: [['Page and second line', '#f7f6f2'], ['Rings, ticks and middle', '#101012'], ['Hour and minute hand', '#df1f18']],
+  colors: [['Page and line on the cap', '#f7f6f2'], ['Rings, ticks and middle', '#101012'], ['Hour and minute hand', '#df1f18']],
   palettes: [['Red arcs', ['#f7f6f2', '#101012', '#df1f18']], ['Red page', ['#d9281e', '#101012', '#f7f6f2']], ['Blue rings', ['#efece3', '#1d3f8f', '#f0601e']]],
   params: [
     { key: 'size', label: 'Width', unit: 'mm', min: 180, max: 200, step: 5, value: 200, group: 'Shape' },
@@ -23,16 +23,17 @@ export const isvicre = {
   ],
   words: {
     title: 'Poster duvar saati',
-    parts: { ...HAND_WORDS, second: ['Saniye kapağı (konik)', FINE], page: 'Ön yüz (kasasıyla birlikte)', arcs: 'Halkalı kadran plakası', line: ['Saniye çizgisi', FINE] },
+    parts: { ...HAND_WORDS, second: ['Saniye kapağı (konik)', FINE], page: 'Ön yüz (kasasıyla birlikte)', arcs: 'Kadran plakası (halkalı)', line: ['Saniye çizgisi', FINE] },
     notes: [
       'Ön yüz, düz yüzü tablaya bakacak şekilde basılıyor. En çok o yüz görünecek, bu yüzden temiz ve dokulu (textured) PEI tabla kullanın. Çizik olmasın.',
       'Ön yüzdeki dar yarıklar ve sığ çizgiler tasarımın parçası. İlk katmanı yavaş basın, kenarları keskin çıksın.',
       'Kadran plakasında kabartma halkaların üstü görünüyor. Üst katman desenini tek yönlü (monotonic) seçin. Ütüleme (ironing) yapmayın.',
       'Saniye kapağı ince duvarlı bir koni. İçine destek koymayın.',
       'Stokta varsa mat PLA kullanın. İpek (silk) ve parlak filament istemiyorum.',
-      'Akrep ve yelkovanlar ince. Tabla soğuyunca bükmeden alın, iki karton arasında düz paketleyin.',
+      'Akrep ve yelkovanlar ince. Tabla soğuyunca bükmeden alın, balonlu naylona sarıp düz paketleyin.',
+      'Saniye çizgisi çok küçük, kaybolmaması için ayrı bir poşete koyun.',
     ],
-    checks: () => ['Kadran plakasındaki bütün halkalar ve çizgiler, ön yüzün yarıklarına arkadan elle girmeli. Tek bir konumda giriyor.', 'Plakayı tık sesine kadar itmeyin, geri çıkarmak zor. Kenarındaki sekiz ince tırnağı kırmayın.', 'Yarıkların içinde iplik veya çapak kalmasın.', 'Akrep ve yelkovanlar düz olmalı, masaya koyunca hiçbir yeri havada kalmamalı.', HAND_CHECK],
+    checks: () => ['Kadran plakasındaki bütün halkalar ve çizgiler, ön yüzün yarıklarına arkadan elle girmeli. Tek bir konumda giriyor.', 'Kadran plakasını tık sesine kadar itmeyin, geri çıkarmak zor. Kenarındaki sekiz ince tırnağı kırmayın.', 'Yarıkların içinde iplik veya çapak kalmasın.', 'Akrep ve yelkovanlar düz olmalı, masaya koyunca hiçbir yeri havada kalmamalı.', HAND_CHECK],
   },
 };
 
@@ -93,25 +94,25 @@ export function buildIsvicre(p) {
   const L = hands.low[2], tip = hands.top, k = (tip - L - 1.2) / (C - 4.4), z = r => L + 0.7 + (C - r) * k, skin = 0.7 * Math.hypot(1, k), high = 0.6 * Math.hypot(1, k), band = (r0, r1, a, b) => poly([[r0, z(r0) + a], [r1, z(r1) + a], [r1, z(r1) + b], [r0, z(r0) + b]]);
   const cone = poly([[0, L], [C, L], [C, L + 0.7], ...Array.from({ length: 9 }, (_, i) => [4.4 - 0.55 * i, tip - 0.5 + k * (4.4 ** 2 - (4.4 - 0.55 * i) ** 2) / 8.8])]).subtract(poly([[0, L - 1], [C - 1.1, L - 1], [C - 1.1, z(C - 1.1) - skin], [4.8, z(4.8) - skin], [3.4, tip - 1], [0, tip - 1]])).revolve(128);
   const upright = (cs, w) => sideY(cs, -w, w).rotate(0, 0, 90), ends = [6, C - 0.6], held = [7.2, C - 2.2], line = upright(band(...ends, 0, high).add(band(...held, -skin, 0.05)), 0.7), cap = hands.parts.find(q => q.id === 'second');
-  cap.solid = cone.add(upright(band(...ends, -0.1, high), 0.7).rotate(0, 0, 180)).subtract(upright(band(held[0] - 0.05, held[1] + 0.05, -3, 3), 0.7 + p.press));
+  cap.name = 'Cap of the second hand'; cap.solid = cone.add(upright(band(...ends, -0.1, high), 0.7).rotate(0, 0, 180)).subtract(upright(band(held[0] - 0.05, held[1] + 0.05, -3, 3), 0.7 + p.press));
 
   const stand = new Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 0, edge + 20), e = stand.elements, out = k => [e[8] * k, e[9] * k, e[10] * k], still = () => stand.clone(), turn = (id, k, far) => ({ part: id, at: s => turned(stand, s[k]), away: out(far) });
   const parts = [
     { id: 'page', name: 'Page with box', qty: 1, color: 'a', solid: front, print: q => q.rotate(180, 0, 0), note: 'Prints on its face' },
     { id: 'arcs', name: 'Plate with the rings', qty: 1, color: 'b', solid: arcs, print: q => q.rotate(0, 0, 180) },
     ...hands.parts,
-    { id: 'line', name: 'Second line', qty: 1, color: 'a', solid: line, print: q => q.rotate(0, 90, 0), note: 'Prints on its side' },
+    { id: 'line', name: 'Line on the cap', qty: 1, color: 'a', solid: line, print: q => q.rotate(0, 90, 0), note: 'Prints on its side' },
   ];
   const inst = [{ part: 'page', at: still, away: [0, 0, 0] }, { part: 'arcs', at: still, away: out(-80) }, turn('hour', 'h', 38), turn('minute', 'm', 70), turn('second', 's', 104), turn('line', 's', 122)];
   const bought = [...movementBought(p, WALL, stand, out, -125), screwBought(() => stand.clone().multiply(new Matrix4().makeTranslation(x, hang.rest, -DEEP + SCREW.out)), out(-155))];
   return { parts, inst, bought, motion: clockMotion(), wall: WALL, dims: { ...d, FACE, DEEP, hang, low: hands.low, spots, SPRING, HOUR, MINUTE }, look: { assembled: [0.3, -1.3, 0.14], exploded: [1.25, -0.8, 0.5], inside: [-0.7, 1.2, 0.5], wall: DEEP },
-    shopping: [BUY.movement, BUY.battery, SHOP.screw, { ...BUY.glue, detail: 'Two drops, both for the cap with the second line' }],
+    shopping: [BUY.movement, BUY.battery, SHOP.screw, { ...BUY.glue, detail: 'Two drops, both for the cap of the second hand' }],
     steps: [
       'Lay the page on its face on a soft towel. Put the plate with the rings in from behind, it fits in one way only. Press with both thumbs, first around the middle, then along the edge, until you have heard eight clicks. Now page and rings are one flat surface.',
-      HAND_STEPS.movement,
-      'Turn the clock on its back. You do not need the metal hour and minute hands that came with the movement. First find the printed ones that fit: start with the hands without a dot. If one is loose, take the one with one dot below. If it is too tight, take the one with two dots.',
+      `The side with the small notch for the screw is the top. ${HAND_STEPS.movement}`,
+      `Turn the clock on its back. You do not need the metal hour and minute hands that came with the movement.${p.sizes === 'three' ? ' First find the printed ones that fit: start with the hands without a dot. If one is loose, take the one with one dot below. If it is too tight, take the one with two dots.' : ''}`,
       'Push the hour hand on so that its wide piece fills the gap in the wide ring. Then push the minute hand on so that its thin piece fills the gap in the thin ring. That is 12:00, and the fine marks in the gaps have disappeared. Press gently in the middle, and leave a gap as thin as a bank card under each hand.',
-      'Press the small line into the slot of the round cap, with one drop of glue.',
+      'The round cap is the second hand, and a small line on it shows the seconds. Press this line into the slot of the cap, with one drop of glue.',
       HAND_STEPS.middle.replace('the printed second hand', 'the cap'),
       HAND_STEPS.set.replace('the second hand', 'the cap'),
       `The screw sits ${(far - rest).toFixed(0)} mm below the top edge of the clock and ${(x + 17 * S).toFixed(0)} mm to the right of its middle. Without a ruler: lay a sheet of paper on the back of the clock, level with the top edge of the page, and push a pencil through it at the top of the small notch. Hold the paper on the wall with the side that touched the clock towards you, and mark the hole.`,

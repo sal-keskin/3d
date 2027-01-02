@@ -27,8 +27,8 @@ header { grid-template-columns: minmax(0, 1fr); gap: 8px 10px; justify-items: st
 @property --fade-start { syntax: "<length>"; inherits: false; initial-value: 0px }
 @property --fade-end { syntax: "<length>"; inherits: false; initial-value: 0px }
 .seg.slim { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-padding-inline: 40px; --fade: 40px;
-  mask: linear-gradient(black, black) no-clip subtract, linear-gradient(to right, black, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip, linear-gradient(to right, transparent, black) 100% 0 / var(--fade-end) 100% no-repeat no-clip;
-  animation: fade-start linear both, fade-end linear both; animation-timeline: scroll(self inline); animation-range: 0 var(--fade), calc(100% - var(--fade)) 100% }
+  mask: linear-gradient(black, black) no-clip subtract, linear-gradient(to right, black, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip, linear-gradient(to right, transparent, black) 100% 0 / var(--fade-end) 100% no-repeat no-clip }
+@supports (animation-timeline: scroll()) { .seg.slim { animation: fade-start linear both, fade-end linear both; animation-timeline: scroll(self inline); animation-range: 0 var(--fade), calc(100% - var(--fade)) 100% } }          /* older browsers would stop at the end of the first one and hide half of the first tab */
 @keyframes fade-start { to { --fade-start: var(--fade) } }
 @keyframes fade-end { from { --fade-end: var(--fade) } }
 .seg.slim label { flex: none }
@@ -143,7 +143,7 @@ body[data-stale] :is(#facts, .big, #sums, #plates, #message, #parts, #shop, #ste
 @container stage (inline-size >= 54rem) { header { grid-template: "models views" "styles styles" / minmax(0, 1fr) auto } #models { grid-area: models } #styles { grid-area: styles } #views { grid-area: views } }
 @container stage (inline-size < 58rem) { .seg span { padding: 0 .625rem; font-size: .9375rem } }
 @container foot (inline-size < 48rem) {
-  #transport { display: flex; flex-wrap: wrap; gap: 8px }
+  #transport { display: flex; flex-wrap: wrap; gap: 8px; reading-flow: flex-visual }          /* the Tab key follows the rows as they look */
   #phase { flex: 1 1 100%; padding-left: 8px }
   #phase:has(~ #sound:not([hidden])) { flex-basis: calc(100% - 9rem) }
   #phase:has(~ #moment:not([hidden])) { flex-basis: calc(100% - 13rem) }

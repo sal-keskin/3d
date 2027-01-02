@@ -22,15 +22,15 @@ export const brutalizm = {
     ...FIT, PRESS, SLIDE,
   ],
   words: {
-    title: 'Merdivenli duvar saati',
-    parts: { ...HAND_WORDS, stair: 'Basamaklı gövde', court: 'Kadran (kenarı basamaklı)', second: ['Orta başlık', FINE], secondplate: ['Saniye kolu', FINE], seconddot: ['Saniye noktası', FINE] },
+    title: 'Basamaklı duvar saati',
+    parts: { ...HAND_WORDS, stair: 'Basamaklı gövde', court: 'Kadran (kenarı basamaklı)', second: ['Saniye başlığı (basamaklı)', FINE], secondplate: ['Saniye kolu', FINE], seconddot: ['Saniye noktası', FINE] },
     notes: [
       'Gövde, açık arkası tablaya bakacak şekilde basılıyor. İçi bilerek boş: ince duvarlar ve kemer biçimli kaburgalar basamakları taşıyor. Destek gerekmiyor, en uzun köprü 22 mm.',
       'Gövdenin tablaya değen yüzü dar bir çerçeve. Köşeleri kalkmasın diye tablayı iyi temizleyin. Gerekirse 5 mm brim ekleyin, bu yüz arkada kalıyor.',
       'Gövde uzun süren bir baskı. Süreyi kısaltmak isterseniz bu parçayı 0,28 mm katmanla basabilirsiniz, yüzeyi zaten beton gibi dokulu.',
-      'Gövdedeki ince oluklar, derz çizgileri ve küçük yuvarlak çukurlar tasarımın parçası, hata değil.',
+      'Gövdedeki ince oluklar, derz çizgileri ve küçük yuvarlak çukurlar tasarımın parçası.',
       'Stokta varsa mat PLA kullanın. İpek (silk) ve parlak filament istemiyorum.',
-      'Saniye kolu çok ince. Tabladan alırken bükmeyin, en küçük parçaları ayrı bir poşete koyun.',
+      'Saniye kolu çok ince, tabladan alırken bükmeyin. Saniye noktası çok küçük, ayrı poşete koyun.',
       'Kadranın kenarındaki küçük çıkıntılar ile gövdenin iç kenarı darbe almasın. İki parçayı ayrı ayrı sarın.',
     ],
     checks: () => ['Kadran, gövdeye önden zorlamadan girmeli. Kenarındaki 60 küçük çıkıntı gövdedeki çentiklere oturuyor.', 'Gövdedeki 60 çentiğin içinde iplik veya çapak kalmasın.', 'Gövdenin ortasındaki dört küçük köşe plakası düzgün ve sarkmamış olsun, saat mekanizması onlara dayanıyor.', HAND_CHECK],
@@ -145,17 +145,17 @@ export function buildBrutalizm(p) {
   return { parts, inst, bought, motion: clockMotion(), wall: WALL, inside: true, dims: { DEEP, hang, x, rise, low: hands.low, tail: w, TIP, RC, ROOF, FLARE, top, size, post: -WALL + LEDGE }, look: { assembled: [0.3, -1.3, 0.14], exploded: [1.25, -0.95, 0.4], inside: [-0.5, 1.3, 0.35], wall: DEEP },
     shopping: [BUY.movement, BUY.battery, SHOP.screw, { ...BUY.glue, detail: 'Three tiny drops, all for the second hand' }],
     steps: [
-      'Lay the stair on its back. Lower the court into it from the front. The rim of the court is a small stair too: turn it until both stairs climb together and all marks drop into their notches.',
+      'Lay the stair on its back. Lower the court, the round dish with the marks, into it from the front. The rim of the court is a small stair too: turn it until both stairs climb together and all marks drop into their notches.',
       'Hold both parts together and stand them upright on a folded towel. The flat tongue with the hole for the screw is at the top.',
       `${HAND_STEPS.movement} The movement sits between the four posts of the stair. Its nut now holds stair, court and movement together.`,
-      `Lay the clock on its back. ${HAND_STEPS.hands}`,
-      'The second hand has three parts. Push the ring of the thin arm over the round cap until it lies flat on the lowest step. Push the small dot onto the peg at the end of the arm. Fix each with one tiny drop of glue and let it dry.',
+      `Lay the clock on its back. 12 is at the cliff, where the highest step ends. ${p.sizes === 'three' ? HAND_STEPS.hands : HAND_STEPS.hands.split(' Start with')[0]}`,
+      'The second hand has three parts. Push the ring of the thin arm over the round cap, with the small peg up, until it lies flat on the lowest step. Push the small dot onto the peg at the end of the arm. Fix each with one tiny drop of glue and let it dry.',
       HAND_STEPS.middle.replace('the printed second hand', 'the round cap'),
       `${HAND_STEPS.set} Hold the second hand by its cap, never by the thin arm.`,
-      `The screw sits ${hang.rest.toFixed(0)} mm above and ${(-x).toFixed(0)} mm to the left of the middle of the hands, because the left side of the clock is heavier. Without a ruler: lay a sheet of paper on the back of the clock, level with its top edge, and push a pencil through it at the narrow upper end of the hole. Hold the paper on the wall with the side that touched the clock towards you, and mark the hole.`,
+      `The screw sits ${hang.rest.toFixed(0)} mm above and ${(-x).toFixed(0)} mm to the left of the middle of the hands, because the left side of the clock is heavier. Without a ruler: lay a sheet of paper on the back of the clock, level with its highest edge, and push a pencil through it at the narrow upper end of the hole. Hold the paper on the wall with the side that touched the clock towards you, and mark the hole.`,
       'Put the screw into the wall and leave its head 3 mm out. Hold the clock flat on the wall so that the head goes into the wide hole, then let the clock slide down 6 mm. It finds its place by itself and hangs straight.',
       'For a new battery, or to set the time, lift the clock off the screw. The movement is open at the back.',
     ],
-    facts: () => [['Size', `191 × 200 mm, ${(DEEP + top(12)).toFixed(0)} mm deep`], ['Stair', `12 steps of ${p.step} mm, then a cliff of ${11 * p.step} mm`], ['Pieces', p.sizes === 'three' ? '7 printed and 4 spare hands' : '7 printed'], ['Movement', 'Silent, 56 × 56 mm, one AA battery'], ['Hangs on', 'One screw, hidden behind the court']] };
+    facts: () => [['Size', `191 × 200 mm, ${(DEEP + top(12)).toFixed(0)} mm deep`], ['Stair', `12 steps of ${p.step} mm, then a cliff of ${11 * p.step} mm`], ['Pieces', p.sizes === 'three' ? '7 printed and 4 spare hands' : '7 printed'], ['Movement', 'Silent, 56 × 56 mm, one AA battery'], ['Hangs on', 'One screw, hidden behind the court'], ['Good to know', 'The stair is a long print, about a day on a slow printer. Ask for the price first']] };
 }
 export default { ...brutalizm, build: buildBrutalizm };

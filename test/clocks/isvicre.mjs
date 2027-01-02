@@ -1,6 +1,6 @@
 import { hangs } from '../hang.mjs';
 import { middle } from '../../src/hang.js';
-export const variants = [{}, { size: 180, grid: 'fine', slide: 0.3, press: 0 }, { screw: 12, hourShaft: 6.2, minuteShaft: 4.2, press: 0.2, slide: 0.1 }, { screw: 7, size: 185, grid: 'none', hourShaft: 4.8, minuteShaft: 2.8, press: 0, sizes: 'one' }, { size: 190, screw: 7, hourShaft: 6.2, minuteShaft: 4.2, grid: 'fine' }, { size: 195, screw: 12, slide: 0.3 }, { grid: 'fine', slide: 0.1, press: 0.2 }, { size: 180, screw: 12, hourShaft: 6.2, minuteShaft: 4.2, press: 0.2 }];
+export const variants = [{}, { size: 180, grid: 'fine', slide: 0.3, press: 0 }, { screw: 12, hourShaft: 6.2, minuteShaft: 4.2, press: 0.2, slide: 0.1 }, { screw: 7, size: 185, grid: 'none', hourShaft: 4.8, minuteShaft: 2.8, press: 0, sizes: 'one' }, { size: 190, screw: 7, hourShaft: 6.2, minuteShaft: 4.2, grid: 'fine' }, { size: 195, screw: 12, slide: 0.3 }, { grid: 'fine', slide: 0.1, press: 0.2 }, { size: 180, screw: 12, hourShaft: 6.2, minuteShaft: 4.2, press: 0.2 }, { size: 185, screw: 7, hourShaft: 4.8, minuteShaft: 3.6, press: 0.1 }];
 export const most = 10, beds = 3;                                                                                     // page, plate, two arcs, cap, line and four spare hands
 
 export function extra(model, p, tools) {

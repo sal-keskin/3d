@@ -11,7 +11,7 @@ import { SHOP, SCREW, screwBought } from './extras.js';
 export const kubizm = {
   id: 'kubizm', family: 'school', school: 'Czech Cubism, Prague, 1911 to 1914',
   title: 'Crystal', tab: 'Crystal',
-  tagline: 'A broken stone with a brass crystal for every hour. Every five minutes the minute hand completes one of them.',
+  tagline: 'A broken stone with a crystal for every hour. Every five minutes the minute hand completes one of them.',
   moment: { label: 'Complete the crystal', at: 10 * 3600 + 600, from: 9 * 3600 + 58 * 60 },
   colors: [['Stone', '#dcd2bd'], ['Crystals and hands', '#c8922b'], ['Dial', '#211f20']],
   palettes: [['Sandstone', ['#dcd2bd', '#c8922b', '#211f20']], ['Garnet', ['#e6e0d6', '#c2373b', '#241d20']], ['Slate', ['#a3adb0', '#e3b64a', '#1c2226']]],
@@ -21,17 +21,17 @@ export const kubizm = {
     ...FIT, PRESS, SLIDE,
   ],
   words: {
-    title: 'Kristal duvar saati',
-    parts: { ...HAND_WORDS, second: ['Saniye ibresi (altıgen başlıklı)', { layer: 0.12 }], body: ['Taş görünümlü gövde', { layer: 0.16 }], star: ['12 kristalli halka', { layer: 0.16 }], dial: 'Kadran (arkası askılı)' },
+    title: 'Kristalli duvar saati',
+    parts: { ...HAND_WORDS, second: ['Saniye ibresi (altıgen başlıklı)', { layer: 0.12 }], body: ['Altıgen gövde', { layer: 0.16 }], star: ['Kristalli halka', { layer: 0.16 }], dial: 'Kadran (arkası askılı)' },
     notes: [
-      'Gövde ve kristalli halka, sivri tarafı yukarı bakacak şekilde basılıyor. Dosyadaki yönü değiştirmeyin, destek gerekmiyor.',
-      'Bu iki parçanın yüzü eğik düzlemlerden oluşuyor. Katman izi az görünsün diye ince katman (0,16 mm) istiyorum.',
-      'Gövde en büyük boyda 210 mm oluyor, 220 mm tablaya ancak sığıyor. Tam ortaya yerleştirin.',
+      'Gövde ve kristalli halka, sivri tarafı yukarı bakacak şekilde basılıyor.',
+      'Eğik yüzlerde katman izi az görünsün diye bu iki parçada 0,16 mm katman istiyorum.',
+      'Gövde tablanın neredeyse tamamını kaplıyor. Tam ortaya yerleştirin.',
       'Kadranın görünen yüzü tablaya bakıyor. Temiz ve dokulu (textured) PEI tabla kullanın.',
       'Stokta varsa mat PLA kullanın. İpek (silk) ve parlak filament istemiyorum.',
       'Kristallerin uçları ince. Kutuda üstlerine ağır bir şey koymayın.',
     ],
-    checks: () => ['Kadran gövdeye arkadan girmeli. Gövdenin içindeki tek çıkıntı, kadranın kenarındaki çentiğe denk geliyor.', '12 kristal, gövdenin yarıklarından zorlamadan geçmeli. Yarıklarda iplik veya çapak kalmasın.', 'Gövdenin içindeki altı ince dili kırmayın. Halka onların arkasına tık diye oturuyor.', HAND_CHECK],
+    checks: () => ['Kadran gövdeye arkadan girmeli. Gövdenin içindeki dik kaburga, kadranın kenarındaki çentiğe denk geliyor.', '12 kristal, gövdenin yarıklarından zorlamadan geçmeli. Yarıklarda iplik veya çapak kalmasın.', 'Kristalli halkayı tık sesine kadar itmeyin, geri çıkarmak zor. Gövdenin içindeki altı ince tırnağı kırmayın.', HAND_CHECK],
   },
 };
 
@@ -138,9 +138,9 @@ export function buildKubizm(p) {
     shopping: [BUY.movement, BUY.battery, SHOP.screw, BUY.glue],
     steps: [
       'Lay the stone body on its face on a soft towel. Put the dial in from behind, face down, and turn it until the hook points to a corner and the dial drops in. Only one corner fits: this is the top.',
-      'Put the star in from behind. Its crystals go through the twelve slots and its small marks through the dial. Press on the ring all around until the six tongues click.',
-      HAND_STEPS.movement,
-      `Turn the clock over, with a folded cloth under the movement. ${HAND_STEPS.hands} The minute hand sits right when its edges are level with the edges of the crystals.`,
+      'Put the star in from behind, crystals down. Turn it until one of the two notches in its ring sits over the rib inside the stone. Then its crystals go through the twelve slots and its small marks through the dial. Press on the ring all around until the six tongues click.',
+      HAND_STEPS.movement.replace('Put the brass', 'Hold it, turn the clock over and put a folded cloth under the movement. Put the brass'),
+      `${(p.sizes === 'three' ? HAND_STEPS.hands : HAND_STEPS.hands.replace(/ Start with.*$/, '')).replace('another one under the minute hand', 'about 2 mm under the minute hand')} The minute hand sits right when its edges are level with the edges of the crystals.`,
       HAND_STEPS.middle,
       `${HAND_STEPS.set} At every full five minutes the minute hand and a crystal stand in one line.`,
       `Put the screw into the wall, ${hang.rest.toFixed(0)} mm above the place for the middle of the clock, and leave its head 3 mm out. Hold the clock flat on the wall so that the head goes into the wide hole above the movement, then let the clock slide down 6 mm. It finds the middle by itself.`,
