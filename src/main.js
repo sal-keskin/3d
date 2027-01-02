@@ -33,6 +33,7 @@ function clean(m, old) {                                         // keep saved v
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ params: state.params, print: state.print, dyes: state.colors, recent })); } catch { /* private window */ } };
 const def = () => MODELS.find(m => m.id === state.id);
 
+let run = null;                                                        // the hands are on their way to the moment of this clock
 let model = null, plates = [], order = null, time = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, picked = null;
 const player = createPlayer();
 const scene = createScene($('stage'), { onPick: id => pick(id === picked ? null : id, true), covered: () => {                    // how far the controls reach into the picture. On a low screen they stand beside it
@@ -84,6 +85,8 @@ const fill = el => el.style.setProperty('--p', `${(el.value - el.min) / (el.max 
 const show = (p, v) => `${+(+v).toFixed(2)}${p.unit ? ` ${p.unit}` : ''}`;
 function drawParams() {
   const d = def(), v = state.params[d.id], groups = [...new Set(d.params.map(p => p.group))];
+  $('moment').hidden = !d.moment; $('moment').textContent = d.moment?.label || ''; run = null;
+  $('school').hidden = !d.school; $('school').textContent = d.school || '';
   $('title').textContent = d.title; $('tagline').textContent = d.tagline; document.title = `${d.title} · Motion Lab`;
   $('params').innerHTML = groups.map(g => `<fieldset><legend>${esc(g)}</legend>${d.params.filter(p => p.group === g).map(p => p.options
     ? `<div class="field"><span id="l-${p.key}">${esc(p.label)}</span><div class="seg" role="radiogroup" aria-labelledby="l-${p.key}">${p.options.map(([k, n]) => `<label><input type="radio" id="p-${p.key}-${k}" name="p-${p.key}" value="${k}" data-key="${p.key}"${v[p.key] === k ? ' checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div></div>`
@@ -115,7 +118,7 @@ $('params').addEventListener('input', e => {
 $('reset').addEventListener('click', () => { state.params[state.id] = defaults(def()); state.colors[state.id] = def().colors.map(c => c[1]); save(); drawParams(); again = 'open'; rebuild(); });
 
 // Objects of one family share a tab, and a second row picks one of them
-const FAMILIES = { clock: 'Clocks' }, tabs = MODELS.filter((m, i) => !m.family || MODELS.findIndex(q => q.family === m.family) === i);
+const FAMILIES = { clock: 'Clocks', school: 'Design schools' }, tabs = MODELS.filter((m, i) => !m.family || MODELS.findIndex(q => q.family === m.family) === i);
 const chip = (name, id, value, text, on) => `<label><input type="radio" name="${name}" id="${id}" value="${value}"${on ? ' checked' : ''}><span>${esc(text)}</span></label>`;
 const recent = { ...saved.recent };                                    // the last one opened in every family
 $('models').innerHTML = tabs.map(m => chip('model', `m-${m.family || m.id}`, m.family || m.id, FAMILIES[m.family] || m.tab || m.title, false)).join('');
@@ -123,11 +126,12 @@ function drawTabs() {
   const d = def(), kin = d.family ? MODELS.filter(m => m.family === d.family) : [], row = $('styles');
   $(`m-${d.family || d.id}`).checked = true; row.hidden = !kin.length;
   if (row.dataset.family !== (d.family || '')) { row.dataset.family = d.family || ''; row.innerHTML = kin.map(m => chip('style', `s-${m.id}`, m.id, m.tab || m.title, false)).join(''); }
-  const show = id => $(id).parentElement.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' });
-  show(`m-${d.family || d.id}`);
-  if (!d.family) return;
-  recent[d.family] = d.id; $(`s-${d.id}`).checked = true; show(`s-${d.id}`);
+  if (d.family) { recent[d.family] = d.id; $(`s-${d.id}`).checked = true; }
+  ['models', 'styles'].forEach(reveal);
 }
+const reveal = id => $(id).querySelector(':checked')?.parentElement.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' });
+const narrower = new ResizeObserver(list => list.forEach(e => reveal(e.target.id)));          // a row that gets narrower keeps the chosen tab in sight
+for (const id of ['models', 'styles']) narrower.observe($(id));
 function openModel(id) {
   if (id === state.id) return;
   state.id = id; picked = null; scene.highlight(null); document.body.toggleAttribute('data-stale', shown !== id);
@@ -137,12 +141,24 @@ const go = id => { openModel(id); history.replaceState(null, '', `#${id}`); };
 $('models').addEventListener('change', e => { const kin = MODELS.filter(m => m.family === e.target.value); go(kin.length ? (kin.find(m => m.id === recent[e.target.value]) || kin[0]).id : e.target.value); });
 $('styles').addEventListener('change', e => go(e.target.value));
 addEventListener('hashchange', () => { if (linked()) openModel(linked()); });
-$('views').addEventListener('change', e => { state.view = e.target.value; scene.setView(state.view); for (const k of ['play', 'time', 'sound']) $(k).disabled = state.view === 'bed'; });
+$('views').addEventListener('change', e => { state.view = e.target.value; scene.setView(state.view); for (const k of ['play', 'time', 'sound', 'moment']) $(k).disabled = state.view === 'bed'; });
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) player.tick(time, false); });
 const drawPlay = () => { $('play').textContent = playing ? 'Pause' : 'Play'; };
-$('play').addEventListener('click', () => { playing = !playing; drawPlay(); });
-$('time').addEventListener('input', e => { playing = false; drawPlay(); time = +e.target.value; });
+$('play').addEventListener('click', () => { run = null; playing = !playing; drawPlay(); });
+$('time').addEventListener('input', e => { run = null; playing = false; drawPlay(); time = +e.target.value; });
+// Some clocks show their idea only at certain times. The button turns the hands to a little before such a moment, runs up to it and stops there
+$('moment').addEventListener('click', () => {
+  const { from, at } = def().moment, all = model?.motion.duration; if (!all || shown !== state.id) return;
+  playing = false; drawPlay();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) time = at % all;
+  else run = { t: 0, start: time, lead: (from - time + all * 1.5) % all - all / 2, way: (at - from + all) % all };
+});
+const soft = k => k * k * (3 - 2 * k);
+function towards(dt) {
+  run.t += dt; const a = Math.min(1, run.t / 1.2), b = Math.min(1, Math.max(0, (run.t - 1.4) / 7)), all = model.motion.duration;
+  time = (run.start + run.lead * soft(a) + run.way * soft(b) + all) % all; if (b === 1) run = null;
+}
 $('sound').addEventListener('click', async () => {
   const on = !player.on; $('sound').setAttribute('aria-pressed', on);
   if (on && !playing) { playing = true; drawPlay(); }                 // the tune follows the motion, so the motion has to run
@@ -266,7 +282,8 @@ let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.2, (now - last) / 1000); last = now;
   if (model) {
-    if (playing && state.view !== 'bed') time = model.motion.sync ? follow(model.motion, dt) : (time + dt * (document.hidden ? 0 : 1)) % model.motion.duration;
+    if (run) towards(dt);
+    else if (playing && state.view !== 'bed') time = model.motion.sync ? follow(model.motion, dt) : (time + dt * (document.hidden ? 0 : 1)) % model.motion.duration;
     const el = $('time'); if (Math.abs(el.value - time) > 0.02) { el.value = time; }
     fill(el);
     const label = model.motion.label(time); if ($('phase').textContent !== label) { $('phase').textContent = label; el.setAttribute('aria-valuetext', label); }
@@ -279,4 +296,4 @@ drawTabs(); drawParams(); drawPrint(); drawPlay(); paint(); scene.resize();
 again = 'open';
 initKit({ wasmBinary }).then(rebuild).then(() => { requestAnimationFrame(loop); document.body.dataset.ready = '1'; })
   .catch(e => { console.error(e); again = null; $('busy').textContent = ''; $('error').hidden = false; $('error').textContent = 'This browser could not start the 3D engine. Try a recent version of Chrome, Firefox or Safari.'; });
-window.motionLab = { state, player, get model() { return model; }, get order() { return order; }, seek: t => { playing = false; drawPlay(); time = t; } };
+window.motionLab = { state, player, get model() { return model; }, get order() { return order; }, seek: t => { run = null; playing = false; drawPlay(); time = t; } };

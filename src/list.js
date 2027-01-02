@@ -11,6 +11,12 @@ import daisy from './daisy.js';
 import cuckoo from './cuckoo.js';
 import lowsun from './lowsun.js';
 import pierrot from './pierrot.js';
+import selcuklu from './selcuklu.js';
+import artnouveau from './artnouveau.js';
+import kubizm from './kubizm.js';
+import viyana from './viyana.js';
+import cintemani from './cintemani.js';
+import uzay from './uzay.js';
 import { fittest, buildFittest } from './fittest.js';
 
 export const MODELS = [
@@ -26,5 +32,11 @@ export const MODELS = [
   setback,
   ghost,
   pierrot,
+  selcuklu,
+  artnouveau,
+  kubizm,
+  viyana,
+  cintemani,
+  uzay,
   { ...fittest, build: buildFittest },
 ];

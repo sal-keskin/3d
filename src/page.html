@@ -31,6 +31,7 @@
       <button id="play" type="button">Pause</button>
       <label for="time" id="phase">Ready</label>
       <input type="range" id="time" min="0" max="14" step="0.01" value="0" aria-label="Motion position">
+      <button id="moment" type="button" hidden></button>
       <button id="sound" type="button" class="quiet" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="horn" d="M3 9h4l5-4.5v15L7 15H3z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>Sound</button>
       <button id="home" type="button" class="quiet">Reset view</button>
     </div>
@@ -39,6 +40,7 @@
   <aside>
     <section>
       <h1 id="title">Muscle buggy</h1>
+      <p id="school" hidden></p>
       <p id="tagline">Push it along the floor to spin up the steel flywheel, then let go.</p>
       <dl id="facts"></dl>
     </section>

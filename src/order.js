@@ -23,13 +23,13 @@ export function orderOf(def, model, params, colors, print) {
     groups.push({ hex, colour, material, rows, folder: `${plain(colour)}-${material}`, pieces: rows.reduce((s, r) => s + r.qty, 0), grams: heavy(sum) });
   }
   const seen = {}; for (const g of groups) { seen[g.folder] = (seen[g.folder] || 0) + 1; if (seen[g.folder] > 1) g.folder += `-${seen[g.folder]}`; }   // two colours with the same name keep their own folder
-  const rows = groups.flatMap(g => g.rows), fine = rows.filter(r => r.layer < 0.2), strong = rows.filter(r => r.walls > print.walls), brim = rows.filter(r => r.brim);
+  const rows = groups.flatMap(g => g.rows), thin = [...new Set(rows.map(r => r.layer))].filter(l => l < 0.2).sort((a, b) => b - a), strong = rows.filter(r => r.walls > print.walls), brim = rows.filter(r => r.brim);
   const list = q => q.map(r => r.no).join(', ').replace(/, (\d+)$/, ' ve $1') + ` numaralı ${q.length > 1 ? 'dosyalarda' : 'dosyada'}`, soft = groups.filter(g => g.material !== print.material);
   const settings = [
     ['Malzeme', print.material + (soft.length ? `, lastikler ${soft[0].material}` : '')],
     ['Dolgu oranı', `%${print.infill}`],
     ['Dolgu deseni', 'Gyroid'],
-    ['Katman kalınlığı', `0,20 mm${fine.length ? ` (${list(fine)} 0,12 mm)` : ''}`],
+    ['Katman kalınlığı', `0,20 mm${thin.length ? ` (${thin.map(l => `${list(rows.filter(r => r.layer === l))} ${tr(l.toFixed(2)).padEnd(4, '0')} mm`).join('; ')})` : ''}`],
     ['Duvar sayısı', `${print.walls}${strong.length ? ` (${list(strong)} ${strong[0].walls})` : ''}`],
     ['Üst ve alt katman', '5'],
     ['Nozül', '0,4 mm'],

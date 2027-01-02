@@ -23,13 +23,13 @@ export function createCamera(model, colors) {
   }
   return {
     part(p, hex, w, h) {
-      const g = new THREE.Group(), m = new THREE.Mesh(smooth(p.bed), paint(hex)); g.add(m);
+      const g = new THREE.Group(), m = new THREE.Mesh(smooth(p.bed, p.crease), paint(hex)); g.add(m);
       const flat = p.size[2] < 0.2 * Math.max(p.size[0], p.size[1]), pic = shoot(g, new THREE.Vector3(-0.35, -1, flat ? 1.7 : 0.75), w, h);
       m.geometry.dispose(); m.material.dispose(); return pic;
     },
     whole(w, h) {
       const g = new THREE.Group(), s = model.motion.at(model.motion.start), mats = Object.fromEntries(['a', 'b', 'c'].map((k, i) => [k, paint(colors[i] || colors[0])])), made = {};
-      for (const i of model.inst) { const p = model.parts.find(q => q.id === i.part), m = new THREE.Mesh(made[p.id] ||= smooth(p.view), mats[p.color]); m.matrixAutoUpdate = false; m.matrix.copy(i.at(s)); g.add(m); }
+      for (const i of model.inst) { const p = model.parts.find(q => q.id === i.part), m = new THREE.Mesh(made[p.id] ||= smooth(p.view, p.crease), mats[p.color]); m.matrixAutoUpdate = false; m.matrix.copy(i.at(s)); g.add(m); }
       const bought = paint('#eef0ee');                                 // without the monitor a hat would float in the air
       for (const b of model.bought) if (b.kind === 'monitor') { const m = new THREE.Mesh(made.monitor ||= new THREE.BoxGeometry(b.w, b.w, b.d).translate(0, 0, -b.d / 2), bought); m.matrixAutoUpdate = false; m.matrix.copy(b.at(s)); g.add(m); }
       const pic = shoot(g, new THREE.Vector3(0.6, -1.25, 0.42), w, h); Object.values(made).forEach(q => q.dispose()); Object.values(mats).forEach(q => q.dispose()); return pic;

@@ -7,11 +7,11 @@ import { TRACK } from './buggy.js';
 const PAINT = { a: '#d3271b', b: '#2a2d33', c: '#b9bec4', rubber: '#15171a' };
 const BED = 220;
 
-export function smooth(mesh) {                                         // round faces shade softly, real edges stay sharp
+export function smooth(mesh, crease = 0.6) {                           // round faces shade softly, real edges stay sharp. `crease`: folds flatter than this (radians) look round
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(mesh.pos, 3));
   g.setIndex(new THREE.BufferAttribute(mesh.tri, 1));
-  return toCreasedNormals(g, 0.6);
+  return toCreasedNormals(g, crease);
 }
 
 export function createScene(canvas, { onPick, covered = () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }) {
@@ -173,7 +173,7 @@ export function createScene(canvas, { onPick, covered = () => ({ top: 0, right: 
     model = m; modelId = id;
     for (const g of [bedGroup, extras]) clear(g);
     for (const { mesh } of parts) root.remove(mesh);
-    const shared = Object.fromEntries(m.parts.map(p => [p.id, geo(p.view)]));
+    const shared = Object.fromEntries(m.parts.map(p => [p.id, geo(p.view, p.crease)]));
     for (const p of parts) p.mesh.geometry.dispose();
     parts = m.inst.map(inst => {
       const part = m.parts.find(p => p.id === inst.part), mesh = new THREE.Mesh(shared[part.id], mats[part.color]);
@@ -184,7 +184,7 @@ export function createScene(canvas, { onPick, covered = () => ({ top: 0, right: 
     });
     boughtMeshes = m.bought.map(b => ({ b, g: makeBought(b) }));
 
-    const bedGeo = m.parts.map(p => geo(p.bed));
+    const bedGeo = m.parts.map(p => geo(p.bed, p.crease));
     plates.forEach(({ items }, n) => {
       const g = new THREE.Group(); bedGroup.add(g);
       const sheet = add(g, new THREE.BoxGeometry(BED, BED, 3).translate(BED / 2, BED / 2, -1.55), new THREE.MeshStandardMaterial({ color: '#b9c6c9', roughness: 0.95 }), false);

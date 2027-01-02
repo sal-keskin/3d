@@ -162,7 +162,7 @@ const variants = {
 };
 // Newer clocks keep their own list next to this file: export { variants, most, beds, allow, extra(model, p, tools) }
 const own = {};
-for (const f of readdirSync(new URL('./clocks/', import.meta.url)).filter(f => f.endsWith('.mjs'))) { const id = f.slice(0, -4); own[id] = await import(`./clocks/${f}`); if (byId(id)) variants[id] = own[id].variants; }
+for (const f of readdirSync(new URL('./clocks/', import.meta.url)).filter(f => f.endsWith('.mjs') && (!only || f === `${only}.mjs`))) { const id = f.slice(0, -4); own[id] = await import(`./clocks/${f}`); if (byId(id)) variants[id] = own[id].variants; }
 const tools = { ok, place, near, cyl, circle, box, union, Manifold,
   // A part must reach its place in a straight line: list of distances along dir at which it may not touch the others by more than `snap` mm3
   slides(name, model, id, dir, others, { snap = 0.05, ks = [0.5, 1, 2, 4, 8, 16, 32, 64, 120], state = model.motion.at(0) } = {}) {
@@ -189,7 +189,7 @@ for (const [id, list] of Object.entries(variants)) {
     else if (id === 'pencil') for (let k = 0; k < (Object.keys(v).length ? 5 : 16); k++) { const t = k / (Object.keys(v).length ? 5 : 16) * 8; states.push([`t=${t.toFixed(1)}`, model.motion.at(t)]); }
     else if (id === 'clock') { for (let k = 0; k < (Object.keys(v).length ? 6 : 16); k++) states.push([`step ${k}`, model.motion.at(k * 2717.3)]); clockworks(name, model, p); }
     else if (own[id]) for (let k = 0, n = Object.keys(v).length ? 6 : 16; k < n; k++) states.push([`step ${k}`, model.motion.at((k * 0.0629 + 0.004) % 1 * model.motion.duration)]);
-    if (def.family === 'clock') { handsOf(name, model, p); stands(name, model); }
+    if (['clock', 'school'].includes(def.family)) { handsOf(name, model, p); stands(name, model); }
     if (own[id]?.extra) own[id].extra(model, p, { ...tools, name });
     if (id === 'pencil') for (const a of [-4, 304]) {                       // the dial must stop at both ends before the lift can push the base off
       const at = i => model.parts.find(q => q.id === i).solid.transform(model.inst.find(q => q.part === i).at({ a, take: 0 }).elements), hit = at('dial').intersect(at('housing')).volume();

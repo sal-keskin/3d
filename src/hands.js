@@ -30,6 +30,7 @@ export const SLIDE = { key: 'slide', label: 'Gap for loose parts', unit: 'mm', m
 //   gap     air between dial, hour, minute and second hand;  bar: thickness of the flat hands
 //   hour, minute, second = { shape, color, dotAt, hub }   shape: a CrossSection seen from the front at 12 o'clock. It may cover the centre (a disc) or start at HUB.hour / HUB.minute / HUB.second
 //     hub: 'b'  prints the cone as its own part in that color and the shape as a flat plate that is pressed over it from the front. Only the cones then need spare sizes
+//   minute.up, second.up: more air under that hand (mm), for a fixed plate that stands between two hands. The hole in such a plate needs 0.6 mm more than the cone it goes around
 //   minute.closed: the minute hand gets a roof and there is no second hand on top of it
 //   second.cap: 'cone' (default), 'drum' (straight sides, flat top) or 'dome'. second: null leaves it out, for clocks without a second hand
 export function handSet(p, { wall, gap = 0.8, bar: BAR = 1.2, hour: H, minute: M, second: Q }) {
@@ -39,9 +40,9 @@ export function handSet(p, { wall, gap = 0.8, bar: BAR = 1.2, hour: H, minute: M
   const cone = (r0, z0, r1, z1) => poly([[0, z0], [r0, z0], [r0, z0 + BAR], [r1, z1], [0, z1]]);
   const steep = (r0, z0, r1, top) => z0 + (r0 - r1) * Math.min(0.95, Math.max(0.7, (top - 1.2 - z0) / (r0 - r1)));                      // where the bore starts: at least 1.2 mm of grip, never flatter than 35 degrees
   const up = MOVEMENT.nut + (p.screw < 8 ? 0 : MOVEMENT.washer) + 0.2, hourTop = T + MOVEMENT.hour[1] - 0.2, minuteTop = T + MOVEMENT.minute[1];
-  const low1 = gap, low2 = low1 + tall(H) + gap, low3 = low2 + tall(M) + gap, top3 = Math.max(minuteTop + 3, low3 + BAR + 4), wide = HUB.hour, r2 = HUB.minute, r3 = HUB.second, rim = HUB.rim;
+  const low1 = gap, low2 = low1 + tall(H) + gap + (M.up || 0), low3 = low2 + tall(M) + gap + (Q?.up || 0), top3 = Math.max(minuteTop + 3, low3 + BAR + 4), wide = HUB.hour, r2 = HUB.minute, r3 = HUB.second, rim = HUB.rim;
   const hours = p.sizes === 'three' ? HANDS.hour : [0], minutes = p.sizes === 'three' ? HANDS.minute : [0], thick = Math.max(...hours), thickM = Math.max(...minutes);
-  const hourIn = extra => { const b = bore(p.hourShaft, extra); return funnel(wide, up, b, steep(wide, up, b, hourTop)).add(funnel(MOVEMENT.thread + 0.5, T + 0.2, b, T + 0.2 + MOVEMENT.thread + 0.5 - b).intersect(layer(-30, hourTop))); };
+  const hourIn = extra => { const b = bore(p.hourShaft, extra); return funnel(wide, up, b, steep(wide, up, b, hourTop)).add(funnel(MOVEMENT.thread + 0.5, T + 0.2, b, T + 0.2 + Math.min(2.05, MOVEMENT.thread + 0.5 - b)).intersect(layer(-30, hourTop))); };
   const hourOut = extra => grow(hourIn(extra), WALL).intersect(layer(low1, hourTop)), widest = grow(hours.map(hourOut).reduce((a, b) => a.add(b)), AIR), neck = bore(p.hourShaft, thick) + WALL + AIR;
   const minuteIn = extra => { const b = bore(p.minuteShaft, extra), z = hourTop + AIR; return widest.add(rect(0, r2, -30, low2)).add(funnel(neck, z, b, steep(neck, z, b, minuteTop))); };
   const roof = minuteTop + 1.7, open = extra => grow(minuteIn(extra), WALL).intersect(layer(low2, minuteTop));                          // the pin of the second hand stands 1.2 mm above the minute shaft
@@ -76,7 +77,7 @@ export function handSet(p, { wall, gap = 0.8, bar: BAR = 1.2, hour: H, minute: M
 // Places for the hands. `stand` puts the dial into the world, `out(k)` is a step of k mm away from the dial
 export const turned = (stand, a) => stand.clone().multiply(new Matrix4().makeRotationZ(-a * DEG));
 export function handInst(set, stand, out, step = 25) {
-  const has = id => set.parts.some(q => q.id === id), list = [['hour', 'h'], ['hourplate', 'h'], ['minute', 'm'], ['minuteplate', 'm'], ['second', 's']].filter(([id]) => has(id));
+  const has = id => set.parts.some(q => q.id === id), list = [['hour', 'h'], ['hourplate', 'h'], ['minute', 'm'], ['minuteplate', 'm'], ['second', 's'], ['secondplate', 's']].filter(([id]) => has(id));
   return list.map(([part, k], i) => ({ part, at: s => turned(stand, s[k]), away: out(30 + i * step) }));
 }
 // Movement and nut. The movement's front lies `wall` behind the dial
@@ -102,6 +103,7 @@ export const BUY = {
 export const HAND_STEPS = {
   movement: 'Take the rubber ring off the movement. Push its shaft through from behind, with the battery at the top. Put the brass washer on from the front and tighten the nut.',
   hands: 'You do not need the metal hour and minute hands that came with the movement. Push the hour hand on so it points at 12, then the minute hand, also at 12. Press straight and gently, and leave a gap as thin as a bank card between them. Start with the hands without a dot. If one is loose, take the one with one dot below. If it is too tight, take the one with two dots.',
+  hubs: 'You do not need the metal hour and minute hands that came with the movement. Find the right cone first: push the cone without a dot onto the shaft. If it is loose, take the one with one dot below. If it is too tight, take the one with two dots.',
   middle: 'Cut both arms off the metal second hand that came with the movement. Glue its little round middle into the hollow of the printed second hand with one drop, and let it dry.',
   closed: 'Leave the metal second hand in the bag, this clock does not need it. Turn the small wheel on the back of the movement through 12 hours and check that nothing touches. Then put the battery in and set the time.',
   set: 'Push the second hand on, again with a thin gap. Turn the small wheel on the back of the movement through 12 hours and check that no hand touches another. Then put the battery in and set the time.',
@@ -110,5 +112,10 @@ export const HAND_STEPS = {
 const FINE = { layer: 0.12 };
 export const HAND_WORDS = {
   hour: ['Akrep', FINE], minute: ['Yelkovan', FINE], second: ['Saniye ibresi', FINE], hour1: ['Yedek akrep, dar delikli', FINE], hour2: ['Yedek akrep, geniş delikli', FINE], minute1: ['Yedek yelkovan, dar delikli', FINE], minute2: ['Yedek yelkovan, geniş delikli', FINE],
+};
+// The same for hands whose cone is its own part (hub: 'b'): the shape is called hourplate, minuteplate or secondplate
+export const HUB_WORDS = {
+  ...HAND_WORDS, hour: ['Akrep göbeği', FINE], minute: ['Yelkovan göbeği', FINE], second: ['Saniye göbeği', FINE], hour1: ['Yedek akrep göbeği, dar delikli', FINE], hour2: ['Yedek akrep göbeği, geniş delikli', FINE], minute1: ['Yedek yelkovan göbeği, dar delikli', FINE], minute2: ['Yedek yelkovan göbeği, geniş delikli', FINE],
+  hourplate: ['Akrep', FINE], minuteplate: ['Yelkovan', FINE], secondplate: ['Saniye ibresi', FINE],
 };
 export const HAND_CHECK = 'Akrep ve yelkovanların delik ölçüleri bilerek farklı. Delmeyin, genişletmeyin.';
