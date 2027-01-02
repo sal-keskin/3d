@@ -116,7 +116,7 @@ export function buildKubizm(p) {
   const hands = handSet(p, { wall: WALL, gap: AIR, bar: BAR, hour: { shape: outline(hour), color: 'b' }, minute: { shape: outline(minute), color: 'b', up: k * wh }, second: { shape: needle.add(stem).add(gem(lo)), color: 'b', bar: thick, up: k * wide(FLY) } }), [low1, , low3] = hands.low;
   for (const q of hands.parts) {
     if (/^hour/.test(q.id)) q.solid = q.solid.add(fold(hour, low1 + BAR)).subtract(groove([[19 * f, 4.9 * f + (wh - 4.9 * f) * (19 * f - HUB.hour) / (27 * f - HUB.hour)], [27 * f, wh], [39 * f, 3.5 * f]], low1));
-    if (/^minute/.test(q.id)) q.solid = q.solid.add(fold(minute, low2 + BAR)).subtract(groove([[19 * f, wide(19 * f)], [TIP - 2, wide(TIP - 2)]], low2));
+    if (/^minute/.test(q.id)) q.solid = q.solid.add(fold(minute, low2 + BAR)).subtract(groove([[Math.max(18, 19 * f), wide(Math.max(18, 19 * f))], [TIP - 2, wide(TIP - 2)]], low2));          // the hollow begins outside the second dot of the spare
   }
   // The cap is a six-sided crystal around the cone. Inside, a short tube with a lower, sloping roof holds the metal middle when the hand sits high above the shaft. It is wide enough for the neck of the minute hand, even if that sits 0.5 mm too high
   const second = hands.parts.find(q => q.id === 'second'), a0 = HUB.rim + 0.1, steep = Math.max(...[[HUB.rim, low3 + BAR], [4.4, hands.top - 0.5], [3.8, hands.top]].map(([r, z]) => (z - low3 - 1) / (a0 - r))) + 0.02, hex = [0, 1, 2, 3, 4, 5].map(i => at(i * 60 + 10, a0 / Math.cos(30 * RAD))), peak = low3 + 1 + steep * a0;
